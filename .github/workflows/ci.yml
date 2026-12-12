@@ -1,0 +1,30 @@
+name: CI
+on:
+  # تشغيل يدوي فقط (Actions ← CI ← Run workflow). لتفعيله تلقائياً أضف push/pull_request هنا
+  workflow_dispatch:
+env:
+  # مرآة AWS العامة للصور الأساسية في بناء Docker: تتجنب حدّ السحب (429) على Docker Hub
+  MIRROR: public.ecr.aws/docker/library
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: pnpm build
+  docker:
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/Dockerfile.api --build-arg NODE_IMAGE=${{ env.MIRROR }}/node:22-alpine -t afaq-api .
+      - run: docker build -f infra/Dockerfile.gateway --build-arg NODE_IMAGE=${{ env.MIRROR }}/node:22-alpine --build-arg NGINX_IMAGE=${{ env.MIRROR }}/nginx:alpine -t afaq-gateway .

@@ -1,0 +1,79 @@
+# التشغيل: cp .env.example .env ثم عدّل كلمة المرور، ثم:
+#   docker compose -f infra/docker-compose.yml --env-file .env up -d --build
+name: afaq
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+    # لا منافذ منشورة: القاعدة داخل الشبكة الخاصة فقط
+
+  # خطوة الترحيل (تعمل مرة عند كل نشر ثم تنتهي)؛ الـ API ينتظر نجاحها
+  migrate:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    command:
+      - node_modules/.bin/node-pg-migrate
+      - -m
+      - migrations
+      - --migration-file-language
+      - sql
+      - -d
+      - DATABASE_URL
+      - up
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+    networks: [internal]
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # المرحلة 2 تضيف دور تطبيق مستقلاً خاضعاً لـ RLS بدل حساب المالك
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --spider http://localhost:3000/health/live || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [internal]
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.gateway
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${GATEWAY_PORT:-8080}:80' # يستقبل نفق Cloudflare محلياً
+    depends_on: [api]
+    networks: [internal]
+
+volumes:
+  pgdata:
+networks:
+  internal:

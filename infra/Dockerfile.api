@@ -1,0 +1,27 @@
+# مصدر الصورة الأساسية قابل للتبديل (يستعمله CI لتفادي حدّ سحب Docker Hub)
+ARG NODE_IMAGE=node:22-alpine
+FROM ${NODE_IMAGE} AS build
+WORKDIR /repo
+RUN corepack enable
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY apps/api/package.json apps/api/
+COPY packages/shared/package.json packages/shared/
+RUN pnpm install --frozen-lockfile --filter @afaq/api...
+COPY packages/shared packages/shared
+COPY apps/api apps/api
+RUN pnpm --filter @afaq/api build
+
+FROM ${NODE_IMAGE}
+ENV NODE_ENV=production
+WORKDIR /app
+RUN corepack enable
+COPY --from=build /repo/pnpm-lock.yaml /repo/pnpm-workspace.yaml /repo/package.json ./
+COPY --from=build /repo/apps/api/package.json apps/api/
+COPY --from=build /repo/packages/shared/package.json packages/shared/
+RUN pnpm install --prod --frozen-lockfile --filter @afaq/api...
+COPY --from=build /repo/apps/api/dist apps/api/dist
+COPY apps/api/migrations apps/api/migrations
+USER node
+WORKDIR /app/apps/api
+EXPOSE 3000
+CMD ["node", "dist/server.js"]
