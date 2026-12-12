@@ -7,6 +7,7 @@ import {
   createAuthRouter,
   type AuthSettings,
 } from './modules/identity/index.js';
+import { createCatalogAdminRouter, createCatalogPublicRouter } from './modules/catalog/index.js';
 import { createErrorHandler, notFoundHandler } from './shared/errors.js';
 import { requestIdMiddleware } from './shared/logging.js';
 
@@ -47,6 +48,8 @@ export const createApp = ({ logger, checkDb, identity }: AppDeps): Express => {
   if (identity) {
     api.use('/auth', createAuthRouter(identity));
     api.use('/admin', createAdminRouter(identity.db, identity.settings.jwtSecret));
+    api.use('/admin', createCatalogAdminRouter(identity.db, identity.settings.jwtSecret));
+    api.use('/catalog', createCatalogPublicRouter(identity.db));
   }
 
   app.use(notFoundHandler);

@@ -10,6 +10,7 @@ export const PERMISSIONS = [
   'students.manage',
   'applications.read',
   'applications.manage',
+  'universities.read',
   'universities.manage',
   'content.manage',
 ] as const;
@@ -17,9 +18,15 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 /** صلاحيات الأدوار المبدئية غير الإدارية (مدير النظام يملك الكل دائماً) */
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, Permission[]> = {
-  counselor: ['students.read', 'students.manage', 'applications.read', 'applications.manage'],
-  editor: ['content.manage', 'universities.manage'],
-  viewer: ['students.read', 'applications.read'],
+  counselor: [
+    'students.read',
+    'students.manage',
+    'applications.read',
+    'applications.manage',
+    'universities.read',
+  ],
+  editor: ['content.manage', 'universities.read', 'universities.manage'],
+  viewer: ['students.read', 'applications.read', 'universities.read'],
 };
 
 export const USER_KINDS = ['staff', 'student'] as const;

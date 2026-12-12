@@ -14,7 +14,7 @@ import {
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
-import { notifications } from '@mantine/notifications';
+import { notify } from '../../ui/notify';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,14 +55,14 @@ export const UsersPage = () => {
   const roleById = new Map((roles.data ?? []).map((r) => [r.id, r]));
 
   const onError = (err: unknown) =>
-    notifications.show({ color: 'red', message: errorText(t, err, 'admin.errors') });
+    notify({ color: 'red', message: errorText(t, err, 'admin.errors') });
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] });
 
   const update = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Record<string, unknown> }) =>
       api.patch(`/api/v1/admin/users/${id}`, body),
     onSuccess: () => {
-      notifications.show({ color: 'teal', message: t('admin.users.saved') });
+      notify({ color: 'teal', message: t('admin.users.saved') });
       setEditing(null);
       void refresh();
     },

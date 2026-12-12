@@ -13,7 +13,7 @@ import {
   Title,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { notifications } from '@mantine/notifications';
+import { notify } from '../../ui/notify';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,7 +34,7 @@ export const RolesPage = () => {
     queryFn: () => api.get<RoleRow[]>('/api/v1/admin/roles'),
   });
   const onError = (err: unknown) =>
-    notifications.show({ color: 'red', message: errorText(t, err, 'admin.errors') });
+    notify({ color: 'red', message: errorText(t, err, 'admin.errors') });
   const done = () => {
     setEditing(null);
     void qc.invalidateQueries({ queryKey: ['admin'] });
@@ -43,7 +43,7 @@ export const RolesPage = () => {
     mutationFn: ({ id, body }: { id?: string; body: Record<string, unknown> }) =>
       id ? api.patch(`/api/v1/admin/roles/${id}`, body) : api.post('/api/v1/admin/roles', body),
     onSuccess: () => {
-      notifications.show({ color: 'teal', message: t('admin.users.saved') });
+      notify({ color: 'teal', message: t('admin.users.saved') });
       done();
     },
     onError,
@@ -51,7 +51,7 @@ export const RolesPage = () => {
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/admin/roles/${id}`),
     onSuccess: () => {
-      notifications.show({ color: 'teal', message: t('admin.roles.deleted') });
+      notify({ color: 'teal', message: t('admin.roles.deleted') });
       done();
     },
     onError,

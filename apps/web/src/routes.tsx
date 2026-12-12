@@ -10,6 +10,9 @@ import { AppLayout } from './layout/AppLayout';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AuditPage } from './pages/admin/AuditPage';
+import { CountriesPage } from './pages/admin/catalog/CountriesPage';
+import { UniversitiesPage } from './pages/admin/catalog/UniversitiesPage';
+import { UniversityDetailPage } from './pages/admin/catalog/UniversityDetailPage';
 import { RolesPage } from './pages/admin/RolesPage';
 import { UsersPage } from './pages/admin/UsersPage';
 import { ChangePasswordPage } from './pages/auth/ChangePasswordPage';
@@ -100,6 +103,37 @@ const adminAuditRoute = createRoute({
   ),
 });
 
+const adminUniversitiesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/universities',
+  component: () => (
+    <RequireAuth kind="staff" permission="universities.read">
+      <UniversitiesPage />
+    </RequireAuth>
+  ),
+});
+const adminUniversityRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/universities/$id',
+  component: function AdminUniversity() {
+    const { id } = adminUniversityRoute.useParams();
+    return (
+      <RequireAuth kind="staff" permission="universities.read">
+        <UniversityDetailPage key={id} id={id} />
+      </RequireAuth>
+    );
+  },
+});
+const adminCountriesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/countries',
+  component: () => (
+    <RequireAuth kind="staff" permission="universities.read">
+      <CountriesPage />
+    </RequireAuth>
+  ),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   studentLoginRoute,
@@ -107,7 +141,15 @@ const routeTree = rootRoute.addChildren([
   passwordRoute,
   portalRoute,
   staffLoginRoute,
-  adminRoute.addChildren([adminIndexRoute, adminUsersRoute, adminRolesRoute, adminAuditRoute]),
+  adminRoute.addChildren([
+    adminIndexRoute,
+    adminUsersRoute,
+    adminRolesRoute,
+    adminAuditRoute,
+    adminUniversitiesRoute,
+    adminUniversityRoute,
+    adminCountriesRoute,
+  ]),
 ]);
 
 export const createAppRouter = (history?: RouterHistory) => createRouter({ routeTree, history });

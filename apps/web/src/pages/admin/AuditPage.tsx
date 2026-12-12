@@ -6,7 +6,16 @@ import type { AuditRow } from '@afaq/shared';
 import { apiRequest } from '../../api/client';
 
 const PAGE_SIZE = 50;
-const ENTITIES = ['auth', 'users', 'roles', 'role_permissions', 'user_roles'];
+const ENTITIES = [
+  'auth',
+  'users',
+  'roles',
+  'role_permissions',
+  'user_roles',
+  'countries',
+  'universities',
+  'programs',
+];
 
 /** ملخص قصير للتغيير: الحقول التي اختلفت بين قبل وبعد */
 const summarize = (row: AuditRow): string => {

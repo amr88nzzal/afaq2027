@@ -1,5 +1,11 @@
 import { Grid, NavLink, Stack } from '@mantine/core';
-import { IconListDetails, IconShieldLock, IconUsers } from '@tabler/icons-react';
+import {
+  IconBuildingBank,
+  IconListDetails,
+  IconShieldLock,
+  IconUsers,
+  IconWorld,
+} from '@tabler/icons-react';
 import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { Permission } from '@afaq/shared';
@@ -9,6 +15,18 @@ import { can, useAuth } from '../../auth/store';
 const ITEMS: { to: string; label: string; permission: Permission; icon: typeof IconUsers }[] = [
   { to: '/admin/users', label: 'admin.nav.users', permission: 'users.read', icon: IconUsers },
   { to: '/admin/roles', label: 'admin.nav.roles', permission: 'users.read', icon: IconShieldLock },
+  {
+    to: '/admin/universities',
+    label: 'admin.nav.universities',
+    permission: 'universities.read',
+    icon: IconBuildingBank,
+  },
+  {
+    to: '/admin/countries',
+    label: 'admin.nav.countries',
+    permission: 'universities.read',
+    icon: IconWorld,
+  },
   { to: '/admin/audit', label: 'admin.nav.audit', permission: 'audit.read', icon: IconListDetails },
 ];
 

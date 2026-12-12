@@ -3,8 +3,11 @@ import type { Database, Db } from './index.js';
 
 export type Trx = Transaction<Database>;
 
-/** نوع الفاعل: system لمسارات الدخول والمهام الداخلية فقط */
-export type ActorKind = 'staff' | 'student' | 'system';
+/**
+ * نوع الفاعل: system لمسارات الدخول والمهام الداخلية فقط،
+ * وanonymous للزائر في المسارات العامة (يرى المنشور فقط عبر RLS)
+ */
+export type ActorKind = 'staff' | 'student' | 'system' | 'anonymous';
 
 export type Actor = {
   kind: ActorKind;
