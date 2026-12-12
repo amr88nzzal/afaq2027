@@ -1,22 +1,114 @@
-import type { ApiErrorBody } from '@afaq/shared';
+import type { ApiErrorBody, Session } from '@afaq/shared';
 
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: string,
     message: string,
+    public readonly details?: unknown,
   ) {
     super(message);
   }
 }
 
-/** طلب JSON موحّد: يفك غلاف { data } ويحوّل الأخطاء إلى ApiError */
-export const apiGet = async <T>(path: string): Promise<T> => {
-  const res = await fetch(path, { headers: { accept: 'application/json' } });
+/** توكن الوصول في الذاكرة فقط (لا localStorage)؛ التحديث بكوكي httpOnly */
+let accessToken: string | null = null;
+let onSession: ((s: Session | null) => void) | null = null;
+export const setAccessToken = (token: string | null): void => {
+  accessToken = token;
+};
+/** يربط مخزن المصادقة ليعلم بكل جلسة جديدة أو انتهاء الجلسة */
+export const bindSessionListener = (fn: ((s: Session | null) => void) | null): void => {
+  onSession = fn;
+};
+
+const parse = async <T>(res: Response): Promise<T> => {
+  if (res.status === 204) return undefined as T;
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = (body as ApiErrorBody | null)?.error;
-    throw new ApiError(res.status, err?.code ?? 'HTTP_ERROR', err?.message ?? res.statusText);
+    throw new ApiError(
+      res.status,
+      err?.code ?? 'HTTP_ERROR',
+      err?.message ?? res.statusText,
+      err?.details,
+    );
   }
-  return (body as { data: T }).data;
+  return body as T;
+};
+
+/** طلب JSON موحّد: يفك غلاف { data } ويحوّل الأخطاء إلى ApiError */
+export const apiGet = async <T>(path: string): Promise<T> => {
+  const res = await fetch(path, { headers: { accept: 'application/json' } });
+  return (await parse<{ data: T }>(res)).data;
+};
+
+// مسارات لا يُعاد فيها الطلب بعد التجديد (هي نفسها تصدر الجلسة)
+const NO_RETRY = /^\/api\/v1\/auth\/(staff|student|refresh|logout)/;
+
+let refreshing: Promise<Session | null> | null = null;
+/** يجدد الجلسة من كوكي التحديث؛ طلب واحد مهما تزامنت الاستدعاءات */
+export const refreshSession = (): Promise<Session | null> => {
+  refreshing ??= (async () => {
+    try {
+      const res = await fetch('/api/v1/auth/refresh', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { accept: 'application/json' },
+      });
+      if (!res.ok) {
+        setAccessToken(null);
+        onSession?.(null);
+        return null;
+      }
+      const { data } = (await res.json()) as { data: Session };
+      if (!data?.accessToken || !data.user) throw new Error('bad session');
+      setAccessToken(data.accessToken);
+      onSession?.(data);
+      return data;
+    } catch {
+      setAccessToken(null);
+      onSession?.(null);
+      return null;
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+};
+
+/**
+ * طلب مصادَق: يرسل توكن الوصول، وعند 401 يجدد مرة واحدة ثم يعيد المحاولة.
+ * يعيد الغلاف كاملاً { data, meta }.
+ */
+export const apiRequest = async <T, M = Record<string, unknown>>(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<{ data: T; meta?: M }> => {
+  const send = () =>
+    fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        accept: 'application/json',
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  let res = await send();
+  if (res.status === 401 && !NO_RETRY.test(path)) {
+    if (await refreshSession()) res = await send();
+  }
+  return (await parse<{ data: T; meta?: M }>(res)) ?? { data: undefined as T };
+};
+
+export const api = {
+  get: async <T>(path: string) => (await apiRequest<T>('GET', path)).data,
+  post: async <T>(path: string, body?: unknown) => (await apiRequest<T>('POST', path, body)).data,
+  patch: async <T>(path: string, body?: unknown) => (await apiRequest<T>('PATCH', path, body)).data,
+  delete: async (path: string) => {
+    await apiRequest<void>('DELETE', path);
+  },
 };

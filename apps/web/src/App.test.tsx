@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { authStore } from './auth/store';
 import { setLang } from './i18n';
 import { createAppRouter } from './routes';
 
@@ -11,11 +12,14 @@ const renderAt = (path: string) =>
   render(<App router={createAppRouter(createMemoryHistory({ initialEntries: [path] }))} />);
 
 beforeEach(async () => {
+  authStore.reset();
   await setLang('ar');
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () =>
-      Response.json({ data: { status: 'ok', checks: { db: 'up' } } }, { status: 200 }),
+    vi.fn(async (url: string) =>
+      url.startsWith('/api/v1/auth/refresh')
+        ? Response.json({ error: { code: 'INVALID_REFRESH' } }, { status: 401 })
+        : Response.json({ data: { status: 'ok', checks: { db: 'up' } } }, { status: 200 }),
     ),
   );
 });

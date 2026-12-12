@@ -1,0 +1,64 @@
+import { Alert, Center, Container, Loader } from '@mantine/core';
+import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Permission, UserKind } from '@afaq/shared';
+import { authStore, can, useAuth } from './store';
+
+type Props = { kind: UserKind; permission?: Permission; children: ReactNode };
+
+/**
+ * حارس الواجهة: يوجّه لصفحة الدخول المناسبة أو لتغيير كلمة المرور المؤقتة.
+ * هذا للتجربة فقط؛ الحماية الفعلية على الخادم.
+ * التوجيه مرة واحدة لكل تركيب: الشجرة القديمة تبقى معروضة أثناء الانتقال،
+ * فلو أُعيد التوجيه مع كل عرض لدخلنا حلقة.
+ */
+export const RequireAuth = ({ kind, permission, children }: Props) => {
+  const auth = useAuth();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = useRef(location.href);
+  const redirected = useRef(false);
+
+  const target =
+    auth.status === 'anonymous'
+      ? kind === 'staff'
+        ? '/admin/login'
+        : '/login'
+      : auth.status === 'authenticated' && auth.user.mustChangePassword
+        ? '/account/password'
+        : null;
+
+  useEffect(() => {
+    if (auth.status === 'loading') void authStore.restore();
+  }, [auth.status]);
+
+  useEffect(() => {
+    if (!target || redirected.current) return;
+    redirected.current = true;
+    void navigate({
+      to: target,
+      search: target === '/account/password' ? undefined : { redirect: from.current },
+      replace: true,
+    });
+  }, [target, navigate]);
+
+  if (auth.status !== 'authenticated' || target) {
+    return (
+      <Center py="xl">
+        <Loader aria-label={t('auth.loading')} />
+      </Center>
+    );
+  }
+  if (auth.user.kind !== kind || (permission && !can(auth.user, permission))) {
+    return (
+      <Container size="sm" py="xl">
+        <Alert color="red" role="alert">
+          {t('auth.forbidden')}
+        </Alert>
+      </Container>
+    );
+  }
+  return <>{children}</>;
+};

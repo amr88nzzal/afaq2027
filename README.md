@@ -22,12 +22,22 @@ pnpm dev:api   # http://localhost:3000/health/ready
 pnpm dev:web   # http://localhost:5173
 ```
 
-الخادم يعمل بلا قاعدة بيانات (فحص الصحة يعرضها `skipped`). لتوصيله بقاعدة محلية انسخ `.env.example` إلى `.env` واضبط `DATABASE_URL` ثم `pnpm --filter @afaq/api migrate up`.
+الخادم يعمل بلا قاعدة بيانات (فحص الصحة يعرضها `skipped`، ولا مسارات مصادقة). لتوصيله بقاعدة محلية انسخ `.env.example` إلى `.env` واضبط القيم، ثم:
+
+```bash
+pnpm --filter @afaq/api migrate up                       # بحساب المالك (MIGRATE_DATABASE_URL)
+pnpm --filter @afaq/api cli post-migrate                 # يفعّل دور afaq_app بكلمة APP_DB_PASSWORD
+pnpm --filter @afaq/api cli create-admin you@example.com "الاسم"   # أول مدير بكلمة مؤقتة
+```
+
+للتطوير عبر http اضبط `COOKIE_SECURE=false`.
 
 ## الفحوص
 
 ```bash
 pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
+# اختبارات التكامل على PostgreSQL حقيقي (خادم بصلاحيات superuser)
+TEST_PG_ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm --filter @afaq/api test:integration
 ```
 
 الـ CI يدوي: Actions ← CI ← Run workflow.
@@ -39,4 +49,10 @@ cp .env.example .env   # عدّل كلمات المرور
 docker compose -f infra/docker-compose.yml --env-file .env up -d --build
 ```
 
-الترحيلات تعمل تلقائياً قبل الـ API. منفذ القاعدة غير منشور، والبوابة على `127.0.0.1:8080` خلف نفق Cloudflare.
+الترحيلات تعمل تلقائياً قبل الـ API، ثم يُفعَّل دور `afaq_app` الذي يتصل به الـ API (خاضع لـ RLS). أول مدير يُنشأ مرة واحدة:
+
+```bash
+docker compose -f infra/docker-compose.yml --env-file .env run --rm migrate node dist/cli.js create-admin you@example.com "الاسم"
+```
+
+منفذ القاعدة غير منشور، والبوابة على `127.0.0.1:8080` خلف نفق Cloudflare.
