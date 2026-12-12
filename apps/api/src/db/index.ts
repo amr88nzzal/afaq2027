@@ -74,6 +74,58 @@ export interface AuditLogsTable {
   requestId: string | null;
 }
 
+export interface CountriesTable {
+  id: Generated<string>;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  currency: string;
+  isActive: Generated<boolean>;
+  sortOrder: Generated<number>;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface UniversitiesTable {
+  id: Generated<string>;
+  countryCode: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  cityAr: string | null;
+  cityEn: string | null;
+  website: string | null;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  worldRanking: number | null;
+  isPublished: Generated<boolean>;
+  isFeatured: Generated<boolean>;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface ProgramsTable {
+  id: Generated<string>;
+  universityId: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  level: string;
+  field: string;
+  studyMode: Generated<string>;
+  durationMonths: number | null;
+  intakes: Generated<number[]>;
+  tuitionFee: number | null;
+  currency: string | null;
+  // numeric يعود نصاً من pg
+  ieltsOverall: ColumnType<string | null, number | null, number | null>;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  isPublished: Generated<boolean>;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
 /** أنواع الجداول؛ تُضاف مع كل مرحلة */
 export interface Database {
   users: UsersTable;
@@ -82,6 +134,9 @@ export interface Database {
   userRoles: UserRolesTable;
   refreshTokens: RefreshTokensTable;
   auditLogs: AuditLogsTable;
+  countries: CountriesTable;
+  universities: UniversitiesTable;
+  programs: ProgramsTable;
 }
 
 export type Db = Kysely<Database>;

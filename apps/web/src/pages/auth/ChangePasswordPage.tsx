@@ -1,5 +1,5 @@
 import { Alert, Button, Container, PasswordInput, Stack, Title } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
+import { notify } from '../../ui/notify';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,7 +38,7 @@ export const ChangePasswordPage = () => {
     setError(null);
     try {
       await authStore.changePassword(current, next);
-      notifications.show({ color: 'teal', message: t('auth.changed') });
+      notify({ color: 'teal', message: t('auth.changed') });
       const kind = authStore.get().user?.kind;
       await navigate({ to: kind === 'staff' ? '/admin' : '/portal' });
     } catch (err) {

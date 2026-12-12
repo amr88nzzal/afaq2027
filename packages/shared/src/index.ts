@@ -24,3 +24,4 @@ export type Health = z.infer<typeof healthSchema>;
 export const LANGS = ['ar', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 export * from './identity';
+export * from './catalog';
