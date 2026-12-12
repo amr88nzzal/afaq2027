@@ -1,0 +1,13 @@
+/* رابط التخطي يظهر عند التركيز فقط (لوحة المفاتيح) */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: -3rem;
+  z-index: 1000;
+  padding: 0.5rem 1rem;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+}
+.skip-link:focus {
+  inset-block-start: 0.5rem;
+}
