@@ -1,6 +1,12 @@
 import express, { Router, type Express } from 'express';
 import type { Logger } from 'pino';
 import type { ApiEnvelope, Health } from '@afaq/shared';
+import type { Db } from './db/index.js';
+import {
+  createAdminRouter,
+  createAuthRouter,
+  type AuthSettings,
+} from './modules/identity/index.js';
 import { createErrorHandler, notFoundHandler } from './shared/errors.js';
 import { requestIdMiddleware } from './shared/logging.js';
 
@@ -8,9 +14,16 @@ export type AppDeps = {
   logger: Logger;
   /** فحص جاهزية القاعدة؛ غيابه = تشغيل بلا قاعدة (skipped) */
   checkDb?: () => Promise<boolean>;
+  /** المصادقة والإدارة؛ غيابها = تشغيل بلا قاعدة (الهيكل فقط) */
+  identity?: {
+    db: Db;
+    settings: AuthSettings;
+    cookieSecure: boolean;
+    loginRateLimit?: { windowMs: number; max: number };
+  };
 };
 
-export const createApp = ({ logger, checkDb }: AppDeps): Express => {
+export const createApp = ({ logger, checkDb, identity }: AppDeps): Express => {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback, linklocal, uniquelocal');
@@ -31,6 +44,10 @@ export const createApp = ({ logger, checkDb }: AppDeps): Express => {
   // مسارات الـ API تحت /api/v1؛ تُضاف الوحدات هنا مع كل مرحلة
   const api = Router();
   app.use('/api/v1', api);
+  if (identity) {
+    api.use('/auth', createAuthRouter(identity));
+    api.use('/admin', createAdminRouter(identity.db, identity.settings.jwtSecret));
+  }
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

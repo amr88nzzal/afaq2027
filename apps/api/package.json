@@ -9,12 +9,17 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "migrate": "node-pg-migrate -m migrations --migration-file-language sql -d DATABASE_URL",
-    "migrate:create": "node-pg-migrate -m migrations --migration-file-language sql create"
+    "migrate": "node-pg-migrate -m migrations --migration-file-language sql -d MIGRATE_DATABASE_URL",
+    "migrate:create": "node-pg-migrate -m migrations --migration-file-language sql create",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "cli": "tsx src/cli.ts"
   },
   "dependencies": {
     "@afaq/shared": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
+    "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
+    "jose": "^6.3.1",
     "kysely": "^0.29.6",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
@@ -22,6 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.4",
     "@types/pg": "^8.23.1",

@@ -12,3 +12,16 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ LOG_LEVEL: 'loud' })).toThrow();
   });
 });
+
+describe('loadConfig: المصادقة', () => {
+  it('يشترط JWT_SECRET حين توجد قاعدة', () => {
+    expect(() => loadConfig({ DATABASE_URL: 'postgresql://a:b@h/d' })).toThrow(/JWT_SECRET/);
+    const c = loadConfig({ DATABASE_URL: 'postgresql://a:b@h/d', JWT_SECRET: 'x'.repeat(32) });
+    expect(c.ACCESS_TTL_SECONDS).toBe(900);
+    expect(c.COOKIE_SECURE).toBe(true);
+  });
+
+  it('يقرأ COOKIE_SECURE=false', () => {
+    expect(loadConfig({ COOKIE_SECURE: 'false' }).COOKIE_SECURE).toBe(false);
+  });
+});

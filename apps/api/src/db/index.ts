@@ -1,15 +1,96 @@
-import { Kysely, PostgresDialect, sql } from 'kysely';
+import {
+  CamelCasePlugin,
+  Kysely,
+  PostgresDialect,
+  sql,
+  type ColumnType,
+  type Generated,
+} from 'kysely';
 import pg from 'pg';
 
-/** أنواع الجداول؛ تُضاف مع كل مرحلة (تبدأ فارغة) */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface Database {}
+type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
+
+export interface UsersTable {
+  id: Generated<string>;
+  kind: 'staff' | 'student';
+  email: string;
+  fullName: string;
+  phone: string | null;
+  passwordHash: string;
+  status: Generated<'active' | 'disabled'>;
+  mustChangePassword: Generated<boolean>;
+  permissionsVersion: Generated<number>;
+  failedLogins: Generated<number>;
+  lockedUntil: Date | null;
+  lastLoginAt: Date | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface RolesTable {
+  id: Generated<string>;
+  key: string;
+  nameAr: string;
+  nameEn: string;
+  isSystem: Generated<boolean>;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface RolePermissionsTable {
+  roleId: string;
+  permission: string;
+}
+
+export interface UserRolesTable {
+  userId: string;
+  roleId: string;
+}
+
+export interface RefreshTokensTable {
+  id: Generated<string>;
+  userId: string;
+  familyId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  replacedAt: Date | null;
+  revokedAt: Date | null;
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: Timestamp;
+}
+
+export interface AuditLogsTable {
+  id: Generated<string>;
+  at: Timestamp;
+  actorId: string | null;
+  actorKind: string | null;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  before: unknown;
+  after: unknown;
+  ip: string | null;
+  requestId: string | null;
+}
+
+/** أنواع الجداول؛ تُضاف مع كل مرحلة */
+export interface Database {
+  users: UsersTable;
+  roles: RolesTable;
+  rolePermissions: RolePermissionsTable;
+  userRoles: UserRolesTable;
+  refreshTokens: RefreshTokensTable;
+  auditLogs: AuditLogsTable;
+}
 
 export type Db = Kysely<Database>;
 
-export const createDb = (connectionString: string): Db =>
+// bigint (معرّف سجل التدقيق) يعود نصاً، وهذا يكفي للعرض
+export const createDb = (connectionString: string, max = 10): Db =>
   new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: 10 }) }),
+    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max }) }),
+    plugins: [new CamelCasePlugin()],
   });
 
 /** فحص اتصال سريع لمسار /health/ready */

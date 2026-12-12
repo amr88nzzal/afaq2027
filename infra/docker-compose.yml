@@ -24,17 +24,16 @@ services:
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
+    # يرحّل بحساب المالك ثم يفعّل دور التطبيق afaq_app (خاضع لـ RLS)
     command:
-      - node_modules/.bin/node-pg-migrate
-      - -m
-      - migrations
-      - --migration-file-language
-      - sql
-      - -d
-      - DATABASE_URL
-      - up
+      - sh
+      - -c
+      - node_modules/.bin/node-pg-migrate -m migrations --migration-file-language sql -d DATABASE_URL up
+        && node dist/cli.js post-migrate
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      MIGRATE_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set in .env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,9 +49,13 @@ services:
       NODE_ENV: production
       PORT: 3000
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      # المرحلة 2 تضيف دور تطبيق مستقلاً خاضعاً لـ RLS بدل حساب المالك
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # التطبيق يتصل بدور afaq_app (ليس المالك) فتسري عليه سياسات RLS
+      DATABASE_URL: postgresql://afaq_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PUBLIC_URL: ${PUBLIC_URL:-}
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      ACCESS_TTL_SECONDS: ${ACCESS_TTL_SECONDS:-900}
+      REFRESH_TTL_DAYS: ${REFRESH_TTL_DAYS:-30}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
     depends_on:
       migrate:
         condition: service_completed_successfully

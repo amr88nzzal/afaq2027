@@ -1,0 +1,49 @@
+import { Grid, NavLink, Stack } from '@mantine/core';
+import { IconListDetails, IconShieldLock, IconUsers } from '@tabler/icons-react';
+import { Link, Outlet, useLocation } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import type { Permission } from '@afaq/shared';
+import { RequireAuth } from '../../auth/RequireAuth';
+import { can, useAuth } from '../../auth/store';
+
+const ITEMS: { to: string; label: string; permission: Permission; icon: typeof IconUsers }[] = [
+  { to: '/admin/users', label: 'admin.nav.users', permission: 'users.read', icon: IconUsers },
+  { to: '/admin/roles', label: 'admin.nav.roles', permission: 'users.read', icon: IconShieldLock },
+  { to: '/admin/audit', label: 'admin.nav.audit', permission: 'audit.read', icon: IconListDetails },
+];
+
+const AdminNav = () => {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  return (
+    <nav aria-label={t('admin.title')}>
+      <Stack gap={4}>
+        {ITEMS.filter((i) => can(user, i.permission)).map((item) => (
+          <NavLink
+            key={item.to}
+            component={Link}
+            to={item.to}
+            label={t(item.label)}
+            leftSection={<item.icon size={18} aria-hidden />}
+            active={pathname.startsWith(item.to)}
+            aria-current={pathname.startsWith(item.to) ? 'page' : undefined}
+          />
+        ))}
+      </Stack>
+    </nav>
+  );
+};
+
+export const AdminLayout = () => (
+  <RequireAuth kind="staff">
+    <Grid gap="lg">
+      <Grid.Col span={{ base: 12, sm: 3 }}>
+        <AdminNav />
+      </Grid.Col>
+      <Grid.Col span={{ base: 12, sm: 9 }}>
+        <Outlet />
+      </Grid.Col>
+    </Grid>
+  </RequireAuth>
+);
