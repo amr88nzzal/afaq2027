@@ -269,17 +269,30 @@ export const updateUniversity = async (ctx: Ctx, id: string, input: UniversityUp
 
 /** لا تُحذف جامعة لها تخصصات: يُطلب حذفها أو إلغاء نشر الجامعة */
 export const deleteUniversity = async (ctx: Ctx, id: string) => {
-  const res = await ctx.trx
+  // فحص صريح قبل الحذف (رمز خطأ المفتاح يختلف بين RESTRICT وNO ACTION)، والقيد يبقى حارساً أخيراً
+  const uni = await ctx.trx
+    .selectFrom('universities')
+    .select([
+      'id',
+      sql<boolean>`exists (select 1 from programs p where p.university_id = universities.id)`.as(
+        'hasPrograms',
+      ),
+    ])
+    .where('id', '=', id)
+    .forUpdate()
+    .executeTakeFirst();
+  if (!uni) throw notFound();
+  const hasPrograms = () =>
+    new AppError('HAS_PROGRAMS', 409, 'للجامعة تخصصات؛ احذفها أو ألغِ النشر');
+  if (uni.hasPrograms) throw hasPrograms();
+  await ctx.trx
     .deleteFrom('universities')
     .where('id', '=', id)
-    .executeTakeFirst()
+    .execute()
     .catch((err) => {
-      if (pgCode(err) === '23503') {
-        throw new AppError('HAS_PROGRAMS', 409, 'للجامعة تخصصات؛ احذفها أو ألغِ النشر');
-      }
+      if (pgCode(err) === '23503' || pgCode(err) === '23001') throw hasPrograms();
       throw err;
     });
-  if (Number(res.numDeletedRows) === 0) throw notFound();
 };
 
 // ───────────── التخصصات ─────────────
