@@ -1,7 +1,13 @@
 import nodemailer from 'nodemailer';
 import type { Logger } from 'pino';
 
-export type MailMessage = { to: string; subject: string; text: string; html: string };
+export type MailMessage = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  attachments?: { filename: string; content: string; contentType: string }[];
+};
 
 /** وسيط إرسال البريد: SMTP في الإنتاج، وذاكرة في الاختبارات */
 export type MailTransport = { send: (msg: MailMessage) => Promise<void> };

@@ -1,6 +1,9 @@
+import { buildIcs } from './ics.js';
 import {
   APPLICATION_STATUSES,
   BRAND_NAME,
+  DEFAULT_TIMEZONE,
+  isValidTimeZone,
   type ApplicationStatus,
   type Lang,
   type NotificationTemplate,
@@ -19,6 +22,8 @@ export type Rendered = {
   action?: { label: string; url: string };
   /** رسالة تيليجرام (نص عادي) */
   telegram: string;
+  /** مرفق البريد (ملف ics للاجتماعات) */
+  attachment?: { filename: string; content: string; contentType: string };
 };
 
 export type RenderInput = {
@@ -69,6 +74,149 @@ const statusLabel = (locale: Lang, v: unknown): string =>
   (APPLICATION_STATUSES as readonly string[]).includes(str(v))
     ? STATUS_LABELS[locale][v as ApplicationStatus]
     : str(v, 50);
+
+/** تحية بالاسم إن وُجد (الزائر بلا حساب يُحيّا بلا اسم: الاسم من نموذج عام) */
+const hello = (locale: Lang, name: string): string =>
+  locale === 'ar' ? (name ? `مرحباً ${name}،` : 'مرحباً،') : name ? `Hello ${name},` : 'Hello,';
+
+/** وقت الاجتماع بمنطقة المستلم الزمنية، مع اسم المنطقة */
+export const whenText = (locale: Lang, iso: unknown, tz: unknown): string => {
+  const zone = typeof tz === 'string' && isValidTimeZone(tz) ? tz : DEFAULT_TIMEZONE;
+  const d = new Date(str(iso, 40));
+  if (Number.isNaN(d.getTime())) return '';
+  const text = new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en-GB', {
+    dateStyle: 'full',
+    timeStyle: 'short',
+    timeZone: zone,
+  }).format(d);
+  return `${text} (${zone})`;
+};
+
+const safeUrl = (v: unknown): string | null => {
+  const u = str(v, 500);
+  return /^https:\/\/[^\s]+$/.test(u) ? u : null;
+};
+const optLink = (i: RenderInput): string | null =>
+  typeof i.payload['path'] === 'string' ? linkOf(i.publicUrl, i.payload['path']) : null;
+
+type MeetingKind = 'scheduled' | 'updated' | 'cancelled' | 'reminder';
+
+/** قوالب الاجتماعات: للحاضر (طالب أو زائر) وللمستشار، مع ملف ics إلا في التذكير */
+const meeting = (kind: MeetingKind): Record<Lang, Builder> =>
+  ({
+    ar: (i, brand) => meetingText(kind, 'ar', i, brand),
+    en: (i, brand) => meetingText(kind, 'en', i, brand),
+  }) as Record<Lang, Builder>;
+
+const meetingText = (kind: MeetingKind, locale: Lang, i: RenderInput, brand: string): Rendered => {
+  const p = i.payload;
+  const counselorView = p['role'] === 'counselor';
+  const other = str(p['otherName'], 200);
+  const when = whenText(locale, p['startsAt'], p['timezone']);
+  const url = safeUrl(p['url']);
+  const topic = str(p['topic'], 200);
+  const reason = str(p['reason'], 500);
+  const link = optLink(i);
+  const ar = locale === 'ar';
+  const subjects: Record<MeetingKind, string> = ar
+    ? {
+        scheduled: `تأكيد استشارة ${brand}: ${when}`,
+        updated: `تعديل موعد استشارة ${brand}: ${when}`,
+        cancelled: `إلغاء استشارة ${brand}`,
+        reminder: `تذكير باستشارة ${brand}: ${when}`,
+      }
+    : {
+        scheduled: `${brand} consultation confirmed: ${when}`,
+        updated: `${brand} consultation changed: ${when}`,
+        cancelled: `${brand} consultation cancelled`,
+        reminder: `Reminder: ${brand} consultation ${when}`,
+      };
+  const leads: Record<MeetingKind, string> = ar
+    ? {
+        scheduled: counselorView
+          ? `حُجزت استشارة جديدة معك مع ${other}.`
+          : `تأكّد موعد استشارتك مع ${other || `فريق ${brand}`}.`,
+        updated: counselorView
+          ? `تغيّرت تفاصيل استشارتك مع ${other}.`
+          : `تغيّرت تفاصيل استشارتك مع ${other || `فريق ${brand}`}.`,
+        cancelled: counselorView
+          ? `أُلغيت استشارتك مع ${other}.`
+          : `أُلغيت استشارتك مع ${other || `فريق ${brand}`}.`,
+        reminder: counselorView
+          ? `تذكير: لديك استشارة مع ${other}.`
+          : `تذكير: موعد استشارتك مع ${other || `فريق ${brand}`} يقترب.`,
+      }
+    : {
+        scheduled: counselorView
+          ? `A new consultation with ${other} was booked with you.`
+          : `Your consultation with ${other || `the ${brand} team`} is confirmed.`,
+        updated: counselorView
+          ? `Your consultation with ${other} was changed.`
+          : `Your consultation with ${other || `the ${brand} team`} was changed.`,
+        cancelled: counselorView
+          ? `Your consultation with ${other} was cancelled.`
+          : `Your consultation with ${other || `the ${brand} team`} was cancelled.`,
+        reminder: counselorView
+          ? `Reminder: you have a consultation with ${other}.`
+          : `Reminder: your consultation with ${other || `the ${brand} team`} is coming up.`,
+      };
+  const lines = [
+    hello(locale, i.name),
+    leads[kind],
+    `${ar ? 'الموعد' : 'When'}: ${when}`,
+    ...(topic ? [`${ar ? 'الموضوع' : 'Topic'}: ${topic}`] : []),
+    ...(kind === 'cancelled'
+      ? reason
+        ? [`${ar ? 'السبب' : 'Reason'}: ${reason}`]
+        : []
+      : url
+        ? [`${ar ? 'رابط الاجتماع' : 'Meeting link'}: ${url}`]
+        : [
+            ar
+              ? 'سيصلك رابط الاجتماع قبل الموعد.'
+              : 'You will get the meeting link before the time.',
+          ]),
+    ...(kind === 'scheduled' || kind === 'updated'
+      ? [
+          ar
+            ? 'أضف الموعد إلى تقويمك من الملف المرفق.'
+            : 'Add it to your calendar with the attached file.',
+        ]
+      : []),
+  ];
+  const summary = ar ? `استشارة ${brand}` : `${brand} consultation`;
+  const validTimes =
+    !Number.isNaN(new Date(str(p['startsAt'], 40)).getTime()) &&
+    !Number.isNaN(new Date(str(p['endsAt'], 40)).getTime());
+  const ics =
+    kind === 'reminder' || !validTimes
+      ? undefined
+      : buildIcs({
+          uid: str(p['meetingId'], 40),
+          sequence: typeof p['sequence'] === 'number' ? p['sequence'] : 0,
+          startsAt: str(p['startsAt'], 40),
+          endsAt: str(p['endsAt'], 40),
+          summary: counselorView && other ? `${summary}: ${other}` : summary,
+          description: topic || undefined,
+          url,
+          cancelled: kind === 'cancelled',
+        });
+  const action =
+    url && kind !== 'cancelled'
+      ? { label: ar ? 'دخول الاجتماع' : 'Join meeting', url }
+      : link
+        ? { label: ar ? 'عرض الموعد' : 'View booking', url: link }
+        : undefined;
+  return {
+    subject: subjects[kind],
+    text: lines.join('\n\n'),
+    action,
+    telegram: `${brand}: ${leads[kind]}\n${when}${url && kind !== 'cancelled' ? `\n${url}` : ''}`,
+    attachment: ics
+      ? { filename: 'consultation.ics', content: ics, contentType: 'text/calendar; charset=utf-8' }
+      : undefined,
+  };
+};
 
 type Builder = (i: RenderInput, brand: string) => Rendered;
 
@@ -225,6 +373,54 @@ const T: Record<NotificationTemplate, Record<Lang, Builder>> = {
       };
     },
   },
+  inquiry_received: {
+    ar: (i, brand) => ({
+      subject: `استلمنا استفسارك ${str(i.payload['reference'], 30)}`,
+      text: `${hello('ar', i.name)}\n\nشكراً لتواصلك مع ${brand}. استلمنا استفسارك برقم ${str(i.payload['reference'], 30)}، وسيتواصل معك أحد مستشارينا خلال يوم عمل.\n\nإن لم ترسل هذا الطلب فتجاهل الرسالة.`,
+      telegram: '',
+    }),
+    en: (i, brand) => ({
+      subject: `We received your enquiry ${str(i.payload['reference'], 30)}`,
+      text: `${hello('en', i.name)}\n\nThank you for contacting ${brand}. We received your enquiry ${str(i.payload['reference'], 30)} and a counsellor will get back to you within one working day.\n\nIf you did not send this, ignore this email.`,
+      telegram: '',
+    }),
+  },
+  inquiry_new_staff: {
+    ar: (i, brand) => {
+      const ref = str(i.payload['reference'], 30);
+      const who = str(i.payload['visitorName'], 200);
+      const booked = i.payload['startsAt']
+        ? whenText('ar', i.payload['startsAt'], i.payload['timezone'])
+        : '';
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      const what = booked ? `حجز ${who} استشارة (${booked})` : `استفسار جديد من ${who}`;
+      return {
+        subject: `${what}: ${ref}`,
+        text: `${hello('ar', i.name)}\n\n${what} برقم ${ref}.`,
+        action: { label: 'فتح الاستفسار', url },
+        telegram: `${brand}: ${what} (${ref}).\n${url}`,
+      };
+    },
+    en: (i, brand) => {
+      const ref = str(i.payload['reference'], 30);
+      const who = str(i.payload['visitorName'], 200);
+      const booked = i.payload['startsAt']
+        ? whenText('en', i.payload['startsAt'], i.payload['timezone'])
+        : '';
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      const what = booked ? `${who} booked a consultation (${booked})` : `New enquiry from ${who}`;
+      return {
+        subject: `${what}: ${ref}`,
+        text: `${hello('en', i.name)}\n\n${what}, reference ${ref}.`,
+        action: { label: 'Open enquiry', url },
+        telegram: `${brand}: ${what} (${ref}).\n${url}`,
+      };
+    },
+  },
+  meeting_scheduled: meeting('scheduled'),
+  meeting_updated: meeting('updated'),
+  meeting_cancelled: meeting('cancelled'),
+  meeting_reminder: meeting('reminder'),
 };
 
 export const isKnownTemplate = (t: string): t is NotificationTemplate => t in T;

@@ -11,6 +11,11 @@ import {
 } from './modules/identity/index.js';
 import { createCatalogAdminRouter, createCatalogPublicRouter } from './modules/catalog/index.js';
 import { createApplicationsAdminRouter, createPortalRouter } from './modules/applications/index.js';
+import {
+  createConsultationsAdminRouter,
+  createPortalMeetingsRouter,
+  createPublicConsultationsRouter,
+} from './modules/consultations/index.js';
 import type { FileStore } from './shared/files.js';
 import { createErrorHandler, notFoundHandler } from './shared/errors.js';
 import { requestIdMiddleware } from './shared/logging.js';
@@ -27,6 +32,8 @@ export type AppDeps = {
     loginRateLimit?: { windowMs: number; max: number };
     /** اسم بوت تيليجرام (بلا @)؛ غيابه = الربط غير متاح */
     telegramBotUsername?: string;
+    /** حد معدّل النموذج العام للاستفسارات */
+    publicRateLimit?: { windowMs: number; max: number };
   };
   /** تخزين المستندات المشفّر؛ غيابه = الرفع والتنزيل يردّان 503 */
   files?: FileStore;
@@ -64,7 +71,16 @@ export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Expres
       '/admin',
       createApplicationsAdminRouter(identity.db, identity.settings.jwtSecret, files),
     );
+    // الاستشارات قبل البوابة: حارسها مقصور على /portal/meetings
+    api.use('/portal', createPortalMeetingsRouter(identity.db, identity.settings.jwtSecret));
     api.use('/portal', createPortalRouter(identity.db, identity.settings.jwtSecret, files));
+    api.use('/admin', createConsultationsAdminRouter(identity.db, identity.settings.jwtSecret));
+    api.use(
+      '/public',
+      createPublicConsultationsRouter(identity.db, identity.settings.jwtSecret, {
+        publicRateLimit: identity.publicRateLimit,
+      }),
+    );
   }
 
   app.use(notFoundHandler);

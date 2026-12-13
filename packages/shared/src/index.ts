@@ -27,3 +27,4 @@ export * from './identity';
 export * from './catalog';
 export * from './applications';
 export * from './accounts';
+export * from './consultations';

@@ -1,5 +1,11 @@
 import { Container, Group, NavLink, Stack, Text, Title } from '@mantine/core';
-import { IconFileText, IconId, IconListDetails, IconUserCircle } from '@tabler/icons-react';
+import {
+  IconCalendarEvent,
+  IconFileText,
+  IconId,
+  IconListDetails,
+  IconUserCircle,
+} from '@tabler/icons-react';
 import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RequireAuth } from '../../auth/RequireAuth';
@@ -10,6 +16,7 @@ const ITEMS = [
   { to: '/portal', label: 'portal.nav.home', icon: IconListDetails, exact: true },
   { to: '/portal/profile', label: 'portal.nav.profile', icon: IconId },
   { to: '/portal/documents', label: 'portal.nav.documents', icon: IconFileText },
+  { to: '/portal/meetings', label: 'portal.nav.meetings', icon: IconCalendarEvent },
   { to: '/portal/account', label: 'portal.nav.account', icon: IconUserCircle },
 ] as const;
 

@@ -26,6 +26,7 @@ import { DocumentsPanel } from '../../../features/applications/DocumentsPanel';
 import { countryName, dateText, intakeText } from '../../../features/applications/format';
 import { ProfileForm } from '../../../features/applications/ProfileForm';
 import { StatusBadge } from '../../../features/applications/StatusBadge';
+import { StudentMeetings } from '../../../features/consultations/StudentMeetings';
 import { notify } from '../../../ui/notify';
 import { loc } from '../catalog/format';
 
@@ -212,6 +213,8 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
           </Table.ScrollContainer>
         )}
       </Card>
+
+      {can(user, 'meetings.manage') && <StudentMeetings studentId={id} name={p.fullName} />}
 
       <Card withBorder>
         <Title order={3} size="h4" mb="sm">

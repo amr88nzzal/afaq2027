@@ -92,5 +92,11 @@ export const NOTIFICATION_TEMPLATES = [
   'application_status',
   'application_message',
   'application_message_staff',
+  'inquiry_received',
+  'inquiry_new_staff',
+  'meeting_scheduled',
+  'meeting_updated',
+  'meeting_cancelled',
+  'meeting_reminder',
 ] as const;
 export type NotificationTemplate = (typeof NOTIFICATION_TEMPLATES)[number];
