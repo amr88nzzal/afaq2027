@@ -56,3 +56,5 @@ docker compose -f infra/docker-compose.yml --env-file .env run --rm migrate node
 ```
 
 منفذ القاعدة غير منشور، والبوابة على `127.0.0.1:8080` خلف نفق Cloudflare.
+
+النسخ الاحتياطي والاستعادة والتنبيه ونقل النطاق: [docs/RUNBOOK.md](docs/RUNBOOK.md).

@@ -1,0 +1,109 @@
+# دليل التشغيل
+
+> ما يُنفَّذ على الخادم (Oracle Ubuntu خلف نفق Cloudflare) لا من الكود. الأوامر من مجلد المستودع على الخادم.
+> اختصار: `dc="docker compose -f infra/docker-compose.yml --env-file .env"`
+
+## 1. النشر والتحديث
+
+```bash
+git pull
+$dc up -d --build                    # migrate ثم api ثم gateway (وbackup إن كان مفعّلاً بـ --profile backup)
+curl -fsS https://afaq2027.amrodev.com/health/ready
+```
+
+`/health/live`: العملية تعمل. `/health/ready`: يرد 503 إن تعطلت القاعدة أو مجلد المستندات (حرجان)، و200 بحالة `degraded` إن تأخر طابور الإشعارات أو النسخ الاحتياطي:
+
+```json
+{"data":{"status":"ok","checks":{"db":"up","notifications":"up","files":"up","backup":"up"}}}
+```
+
+**التراجع:** خذ نسخة قبل كل ترقية (`$dc --profile backup exec backup /opt/backup/run.sh backup`)، ثم `git checkout <الإصدار السابق>` وأعد البناء. إن أضافت الترقية ترحيلات فاستعد النسخة (القسم 2) بدل `migrate down`.
+
+## 2. النسخ الاحتياطي والاستعادة
+
+خدمة `backup` تأخذ كل يوم عند `BACKUP_HOUR_UTC` (الافتراضي 01:00 UTC، أي 04:00 بتوقيت السعودية): `pg_dump` للقاعدة (تشمل صور الوسائط والصلاحيات وسياسات RLS) + أرشيف مستندات الطلاب (مشفّرة أصلاً)، الاثنان مشفّران AES-256 بعبارة سرية مع بصمة SHA-256، وتدوير 7 يومية و4 أسبوعية و6 شهرية. كل أحد تُجري **استعادة تجريبية** في قاعدة مؤقتة وتفحص الجداول والترحيلات ووجود موظف وRLS وصلاحيات `afaq_app` وسلامة أرشيف المستندات. النتيجة في `status.json` يقرؤها الـ API فتظهر في `/health/ready` ويصل التنبيه عند الفشل أو مرور أكثر من 26 ساعة بلا نسخة ناجحة.
+
+### الإعداد لمرة واحدة
+
+```bash
+sudo install -d -m 700 /etc/afaq /etc/afaq/rclone
+openssl rand -base64 48 | sudo tee /etc/afaq/backup.passphrase >/dev/null
+sudo chmod 600 /etc/afaq/backup.passphrase
+sudo cat /etc/afaq/backup.passphrase     # احفظها في مدير كلمات المرور: بدونها لا استعادة
+$dc --profile backup up -d --build backup
+$dc --profile backup exec backup /opt/backup/run.sh backup     # أول نسخة الآن
+$dc --profile backup exec backup /opt/backup/run.sh verify     # وأول استعادة تجريبية
+```
+
+احفظ أيضاً `FILES_ENCRYPTION_KEYS` من `.env` خارج الخادم: النسخة تحوي المستندات مشفّرة به.
+
+**وجهة خارج الخادم (موصى بها):** نسخة على الخادم نفسه لا تنفع إن ضاع الخادم. أنشئ `rclone.conf` على جهازك (`rclone config`، مثلاً Google Drive لحساب Workspace) وانسخه إلى `/etc/afaq/rclone/rclone.conf`، ثم في `.env`: `BACKUP_REMOTE=gdrive:afaq-backups` وأعد تشغيل `backup`.
+
+**نبض خارجي (موصى به):** حساب مجاني في healthchecks.io بفحص يومي، وضع رابطه في `BACKUP_PING_URL`. إن لم يصل النبض (فشل النسخ أو توقف الخادم كله) يراسلك الموقع.
+
+### الحالة والأوامر
+
+```bash
+$dc --profile backup exec backup cat /backups/status.json
+$dc --profile backup exec backup ls -lh /backups
+$dc --profile backup logs --tail 50 backup
+```
+
+### الاستعادة الفعلية (⚠️ تستبدل البيانات الحالية)
+
+```bash
+$dc stop api
+$dc --profile backup exec backup /opt/backup/restore.sh --yes latest        # أو الطابع: 20261213T010000Z
+$dc up -d migrate api                                                       # migrate يعيد كلمة afaq_app
+curl -fsS https://afaq2027.amrodev.com/health/ready
+```
+
+على خادم جديد: انسخ ملفات النسخة إلى وحدة `afaq_backups` (أو نزّلها بـ `rclone copy`)، وضع العبارة و`.env` نفسه (بالمفاتيح نفسها)، ثم `up -d postgres` والأوامر أعلاه. السكربت ينشئ دور `afaq_app` إن لم يوجد.
+
+اختبار ذهاب وإياب كامل يعمل في CI (`infra/backup/test-restore.sh`): نسخة، تحقق، إتلاف، استعادة، مطابقة، دخول `afaq_app` بعزل RLS، ورفض العبارة الخاطئة والنسخة العابثة.
+
+## 3. المراقبة والتنبيه
+
+الـ API يفحص كل 5 دقائق (`ALERT_INTERVAL_MINUTES`) ويرسل مباشرة (لا عبر طابور الإشعارات) عند ظهور عطل، وتذكيراً كل 6 ساعات ما دام قائماً، ورسالة عند التعافي:
+
+| الفحص | يعني العطل |
+|---|---|
+| `db` | القاعدة لا ترد |
+| `files` | وحدة المستندات غير مركّبة أو للقراءة فقط |
+| `notifications` | رسالة معلّقة أكثر من 15 دقيقة أو فشلت نهائياً اليوم: SMTP أو تيليجرام لا يعمل |
+| `backup` | آخر نسخة ناجحة أقدم من 26 ساعة، أو فشل آخر نسخ أو آخر استعادة تجريبية |
+
+في `.env` (أحدهما أو كلاهما) ثم `$dc up -d api`:
+
+```bash
+ALERT_TELEGRAM_CHAT_ID=123456789     # رقم محادثتك مع البوت، أو رقم مجموعة يبدأ بـ -100
+ALERT_EMAIL=you@amrodev.com          # يحتاج SMTP_URL
+```
+
+لمعرفة رقم المحادثة: أرسل أي رسالة للبوت، ثم افتح `https://api.telegram.org/bot<TOKEN>/getUpdates` وخذ `chat.id`. هو رقم لا اسم مستخدم.
+
+**إن توقف الخادم كله** فلن يرسل الـ API شيئاً: لذلك النبض الخارجي في القسم 2، ويُنصح بفحص خارجي على `https://<النطاق>/health/ready` كل 5 دقائق (Cloudflare Health Checks أو UptimeRobot المجاني).
+
+## 4. النقل إلى النطاق النهائي
+
+من `afaq2027.amrodev.com` إلى `afaq.amrodev.com` أو نطاق خاص:
+
+1. **Cloudflare:** في Zero Trust ← Tunnels ← النفق الحالي ← Public Hostname، أضف المضيف الجديد إلى الخدمة نفسها `http://localhost:8080`. لنطاق خاص: أضفه إلى Cloudflare أولاً وغيّر خوادم الأسماء عند المسجّل.
+2. **`.env`:** `PUBLIC_URL=https://afaq.amrodev.com` ثم `$dc up -d api` (روابط البريد وsitemap والوسوم تُبنى منه).
+3. **تحويل القديم:** في Cloudflare ← Rules ← Redirect Rules: من `afaq2027.amrodev.com/*` إلى `https://afaq.amrodev.com/${1}` بـ 301، واحذف المضيف القديم من النفق بعد أسبوع.
+4. **الفهرسة:** لوحة الإدارة ← الإعدادات ← SEO ← «السماح بالفهرسة» عند الإطلاق، ثم أضف الموقع إلى Google Search Console وأرسل `/sitemap.xml`.
+5. **تحقق:** `curl -fsS https://afaq.amrodev.com/health/ready`، دخول موظف وطالب، بريد استعادة كلمة المرور يحمل الرابط الجديد.
+
+الجلسات مرتبطة بالمضيف: سيسجّل الجميع الدخول مرة واحدة بعد النقل. روابط البريد القديمة (دعوات، تأكيد) تعمل عبر التحويل.
+
+## 5. قائمة أمان الخادم قبل الإطلاق
+
+يُنفَّذ مرة على الخادم (خارج الكود؛ نتائج فحص التطبيق في `docs/security/pentest-2026-12.md`):
+
+- [ ] SSH بالمفاتيح فقط (`PasswordAuthentication no`)، و`ufw` يغلق كل المنافذ الواردة عدا SSH (النفق صادر فقط).
+- [ ] `unattended-upgrades` مفعّل، و`docker` محدّث.
+- [ ] `.env` بصلاحية 600، و`/etc/afaq/backup.passphrase` بصلاحية 600.
+- [ ] أسرار الإنتاج مختلفة عن التجريبي: `JWT_SECRET` و`POSTGRES_PASSWORD` و`APP_DB_PASSWORD` (`openssl rand -base64 48`).
+- [ ] Cloudflare: SSL «Full (strict)»، «Always Use HTTPS»، WAF Managed Rules، وBot Fight Mode.
+- [ ] كل موظف بحساب خاص، ومدير النظام بتحقق ثنائي (إلزامي)، ولا حسابات تجريبية.
+- [ ] أول نسخة احتياطية وأول استعادة تجريبية نجحتا، ووصل تنبيه تجريبي (أوقف `postgres` دقيقة واحدة في نافذة صيانة).

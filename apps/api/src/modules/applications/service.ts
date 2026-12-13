@@ -649,6 +649,9 @@ export const listStudents = async (
     .selectFrom('users as u')
     .leftJoin('studentProfiles as p', 'p.userId', 'u.id')
     .where('u.kind', '=', 'student');
+  if (q.erasure === 'requested') {
+    base = base.where('u.erasureRequestedAt', 'is not', null).where('u.erasedAt', 'is', null);
+  }
   if (q.search) {
     const term = escapeLike(q.search);
     base = base.where((eb) =>
@@ -670,6 +673,8 @@ export const listStudents = async (
       'u.phone',
       'u.status',
       'u.createdAt',
+      'u.erasureRequestedAt',
+      'u.erasedAt',
       'p.nationality',
       sql<string>`(select count(*) from applications a where a.student_id = u.id)`.as(
         'applicationCount',
@@ -684,6 +689,8 @@ export const listStudents = async (
       ...r,
       applicationCount: Number(r.applicationCount),
       createdAt: iso(r.createdAt)!,
+      erasureRequestedAt: iso(r.erasureRequestedAt),
+      erasedAt: iso(r.erasedAt),
     })),
     total: Number(total.n),
   };
@@ -697,13 +704,15 @@ export const getStudent = async (ctx: Ctx, id: string): Promise<StudentDetail> =
   ]);
   const user = await ctx.trx
     .selectFrom('users')
-    .select(['emailVerifiedAt', 'status'])
+    .select(['emailVerifiedAt', 'status', 'erasureRequestedAt', 'erasedAt'])
     .where('id', '=', id)
     .executeTakeFirst();
   const account = {
     status: user?.status ?? 'disabled',
     emailVerified: !!user?.emailVerifiedAt,
     invitePending: await isInvitePending(ctx, id),
+    erasureRequestedAt: iso(user?.erasureRequestedAt ?? null),
+    erasedAt: iso(user?.erasedAt ?? null),
   };
   return { account, profile, applications, documents };
 };

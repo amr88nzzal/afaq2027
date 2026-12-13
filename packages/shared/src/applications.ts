@@ -199,7 +199,13 @@ export const adminApplicationsQuerySchema = z.object({
 });
 export type AdminApplicationsQuery = z.infer<typeof adminApplicationsQuerySchema>;
 
-export const adminStudentsQuerySchema = z.object({ search, page, pageSize });
+export const adminStudentsQuerySchema = z.object({
+  search,
+  /** "requested" = طلبوا حذف بياناتهم ولم تُمسح بعد */
+  erasure: z.literal('requested').optional(),
+  page,
+  pageSize,
+});
 export type AdminStudentsQuery = z.infer<typeof adminStudentsQuerySchema>;
 
 /** لقطة التخصص وقت التقديم: تبقى صحيحة ولو أُلغي نشر التخصص أو عُدّل */
@@ -267,11 +273,21 @@ export type StudentRow = {
   status: 'active' | 'disabled';
   applicationCount: number;
   createdAt: string;
+  /** طلب الطالب حذف بياناته (لم يُنفَّذ بعد) */
+  erasureRequestedAt: string | null;
+  /** مُسحت بياناته الشخصية: الصف شاهد مجهول للتقارير */
+  erasedAt: string | null;
 };
 
 export type StudentDetail = {
   /** حالة الحساب: البريد مؤكَّد، ودعوة لم تُقبل بعد */
-  account: { status: 'active' | 'disabled'; emailVerified: boolean; invitePending: boolean };
+  account: {
+    status: 'active' | 'disabled';
+    emailVerified: boolean;
+    invitePending: boolean;
+    erasureRequestedAt: string | null;
+    erasedAt: string | null;
+  };
   profile: StudentProfile;
   applications: ApplicationRow[];
   documents: DocumentRow[];

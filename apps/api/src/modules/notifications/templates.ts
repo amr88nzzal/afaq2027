@@ -502,6 +502,28 @@ const T: Record<NotificationTemplate, Record<Lang, Builder>> = {
       };
     },
   },
+  erasure_requested_staff: {
+    ar: (i, brand) => {
+      const who = str(i.payload['studentName'], 200);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      return {
+        subject: `طلب حذف بيانات من الطالب ${who}`,
+        text: `${hello('ar', i.name)}\n\nطلب الطالب ${who} حذف بياناته الشخصية. راجع ملفه ونفّذ الحذف أو تواصل معه إن كان عليه التزام قائم.`,
+        action: { label: 'فتح ملف الطالب', url },
+        telegram: `${brand}: طلب الطالب ${who} حذف بياناته.\n${url}`,
+      };
+    },
+    en: (i, brand) => {
+      const who = str(i.payload['studentName'], 200);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      return {
+        subject: `Data erasure request from ${who}`,
+        text: `${hello('en', i.name)}\n\nThe student ${who} asked for their personal data to be erased. Review their file and erase it, or contact them if something is still in progress.`,
+        action: { label: 'Open student file', url },
+        telegram: `${brand}: ${who} asked for their data to be erased.\n${url}`,
+      };
+    },
+  },
 };
 
 export const isKnownTemplate = (t: string): t is NotificationTemplate => t in T;

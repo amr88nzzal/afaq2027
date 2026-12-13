@@ -397,6 +397,8 @@ describe('دعوة الطلاب', () => {
     expect(detail.body.data.account).toEqual({
       status: 'active',
       emailVerified: false,
+      erasureRequestedAt: null,
+      erasedAt: null,
       invitePending: true,
     });
     // لا يدخل بأي كلمة قبل القبول
@@ -449,6 +451,8 @@ describe('دعوة الطلاب', () => {
     expect(detail.body.data.account).toEqual({
       status: 'active',
       emailVerified: true,
+      erasureRequestedAt: null,
+      erasedAt: null,
       invitePending: false,
     });
     const resend = await request(app)

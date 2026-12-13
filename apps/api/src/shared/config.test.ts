@@ -58,3 +58,18 @@ describe('loadConfig: المستندات', () => {
     ).toThrow(/MAIL_FROM/);
   });
 });
+
+describe('loadConfig: التنبيه التشغيلي', () => {
+  const bot = { TELEGRAM_BOT_TOKEN: `123:${'a'.repeat(35)}`, TELEGRAM_BOT_USERNAME: 'afaq_bot' };
+  it('يقبل رقم محادثة (والمجموعة بإشارة سالبة) مع توكن البوت', () => {
+    expect(
+      loadConfig({ ...bot, ALERT_TELEGRAM_CHAT_ID: '-1001234567' }).ALERT_TELEGRAM_CHAT_ID,
+    ).toBe('-1001234567');
+    expect(loadConfig({}).ALERT_INTERVAL_MINUTES).toBe(5);
+  });
+  it('يرفض اسم مستخدم بدل الرقم، والرقم بلا بوت', () => {
+    expect(() => loadConfig({ ...bot, ALERT_TELEGRAM_CHAT_ID: '@amr' })).toThrow();
+    expect(() => loadConfig({ ALERT_TELEGRAM_CHAT_ID: '12345' })).toThrow(/TELEGRAM_BOT_TOKEN/);
+    expect(() => loadConfig({ ALERT_EMAIL: 'not-an-email' })).toThrow();
+  });
+});

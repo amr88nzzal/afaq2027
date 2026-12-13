@@ -104,5 +104,6 @@ export const NOTIFICATION_TEMPLATES = [
   'meeting_reminder',
   'deposit_reminder',
   'deposit_reminder_staff',
+  'erasure_requested_staff',
 ] as const;
 export type NotificationTemplate = (typeof NOTIFICATION_TEMPLATES)[number];

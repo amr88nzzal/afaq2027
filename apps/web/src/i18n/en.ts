@@ -79,12 +79,30 @@ export const en: Messages = {
       TOTP_NOT_STARTED: 'Start the setup first',
       TELEGRAM_UNAVAILABLE: 'Telegram notifications are not set up on the server yet',
       INVITE_NOT_PENDING: 'This student has no pending invitation',
+      INVALID_PASSWORD: 'The password is incorrect',
       VALIDATION_ERROR: 'Check the fields you entered',
       generic: 'Something went wrong, please try again',
     },
   },
   account: {
     title: 'My account',
+    dataRights: {
+      title: 'My data and privacy',
+      body: 'Download a copy of everything we hold about you, or ask us to erase your data.',
+      export: 'Download my data',
+      exported: 'Your data was downloaded',
+      filesNote:
+        'The file lists your documents; download the documents themselves from the Documents page.',
+      request: 'Ask to erase my data',
+      requestTitle: 'Erase my data',
+      requestBody:
+        'The admissions team will erase your profile, documents and messages and close your account. If you have an application in progress, a counsellor may contact you first. Enter your password to confirm.',
+      send: 'Send request',
+      requested: 'You asked for your data to be erased on {{date}}. The team will process it soon.',
+      cancel: 'Withdraw request',
+      cancelled: 'Request withdrawn',
+      sent: 'Request sent',
+    },
     backToLogin: 'Back to sign in',
     studentLogin: 'Student sign in',
     staffLogin: 'Staff sign in',
@@ -201,7 +219,7 @@ export const en: Messages = {
           title: 'Your rights',
           items: [
             'See and correct your data from your profile.',
-            'Ask for a copy of your data or for your account to be deleted by contacting us.',
+            'Download a copy of your data, or ask for it to be erased, from "My account" in the portal.',
           ],
         },
         contact: {
@@ -453,6 +471,7 @@ export const en: Messages = {
     },
     errors: {
       FORBIDDEN: 'You are not allowed to do this',
+      CONFIRMATION_MISMATCH: 'The email you typed does not match the student’s email',
       LAST_ADMIN: 'At least one active system administrator must remain',
       CANNOT_DISABLE_SELF: 'You cannot disable your own account',
       ROLE_IN_USE: 'The role is assigned to users; remove it from them first',
@@ -602,6 +621,25 @@ export const en: Messages = {
         'Disabling {{name}} blocks portal sign-in immediately and ends their sessions. Their applications and documents stay as they are. Continue?',
       enabled: 'Account enabled',
       disabledDone: 'Account disabled',
+      filterAll: 'All students',
+      filterErasure: 'Erasure requests',
+      filterLabel: 'Show',
+      erasureRequested: 'Erasure requested',
+      erased: 'Data erased',
+      erasedName: 'Erased student',
+      exportData: 'Download their data',
+      exported: 'Data export downloaded',
+      erase: 'Erase data permanently',
+      eraseTitle: 'Erase student data permanently',
+      eraseBody:
+        'Their profile, documents, messages and enquiry and meeting details are deleted and the account is closed for good. Applications stay without personal data so reports remain correct. This cannot be undone.',
+      eraseHint:
+        'Download their data first if they asked for it. To confirm, type the student’s email:',
+      eraseConfirmLabel: 'Student email',
+      erasedDone: 'Student data erased ({{count}} documents)',
+      erasureRequestedAlert: 'The student asked for their data to be erased on {{date}}.',
+      erasedAlert:
+        'This student’s personal data was erased on {{date}}. Their applications remain anonymised for reports.',
     },
     content: {
       pages: 'Pages',
@@ -739,7 +777,7 @@ export const en: Messages = {
     users: { read: 'View staff', manage: 'Manage staff' },
     roles: { manage: 'Manage roles' },
     audit: { read: 'View audit log' },
-    students: { read: 'View students', manage: 'Manage students' },
+    students: { read: 'View students', manage: 'Manage students', erase: 'Erase student data' },
     applications: { read: 'View applications', manage: 'Manage applications' },
     universities: {
       read: 'View universities and programs',

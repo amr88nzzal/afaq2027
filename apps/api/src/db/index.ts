@@ -32,6 +32,9 @@ export interface UsersTable {
   totpEnabledAt: Date | null;
   // bigint يعود نصاً من pg
   totpLastStep: ColumnType<string | null, number | null, number | null>;
+  erasureRequestedAt: Date | null;
+  // يُضبط بالدالة erase_student فقط
+  erasedAt: ColumnType<Date | null, never, never>;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

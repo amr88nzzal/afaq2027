@@ -46,6 +46,23 @@ const envSchema = z.object({
   ),
   /** التحقق الثنائي إلزامي لمدير النظام */
   REQUIRE_ADMIN_TOTP: bool.default(true),
+  /** التنبيه التشغيلي (المرحلة 9): محادثة تيليجرام للمسؤول (رقم، والمجموعات بإشارة سالبة) */
+  ALERT_TELEGRAM_CHAT_ID: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .regex(/^-?\d{3,20}$/)
+      .optional(),
+  ),
+  /** بريد المسؤول للتنبيهات التشغيلية (يحتاج SMTP_URL) */
+  ALERT_EMAIL: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string().email().max(254).optional(),
+  ),
+  /** دقائق بين فحوص المراقبة */
+  ALERT_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
+  /** ملف حالة النسخ الاحتياطي الذي تكتبه حاوية backup (وحدة backups مركّبة للقراءة) */
+  BACKUP_STATUS_FILE: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   /** عامل طابور الإشعارات داخل عملية الـ API (مثيل واحد) */
   WORKER_ENABLED: bool.default(true),
 });
@@ -61,6 +78,9 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
     throw new Error('FILES_ENCRYPTION_KEYS is required when UPLOAD_DIR is set');
   }
   if (config.FILES_ENCRYPTION_KEYS) parseFileKeys(config.FILES_ENCRYPTION_KEYS);
+  if (config.ALERT_TELEGRAM_CHAT_ID && !config.TELEGRAM_BOT_TOKEN) {
+    throw new Error('ALERT_TELEGRAM_CHAT_ID needs TELEGRAM_BOT_TOKEN');
+  }
   if (!!config.TELEGRAM_BOT_TOKEN !== !!config.TELEGRAM_BOT_USERNAME) {
     throw new Error('TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME go together');
   }

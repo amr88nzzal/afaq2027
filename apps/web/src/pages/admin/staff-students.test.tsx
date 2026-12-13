@@ -26,7 +26,13 @@ const session = (user: Me): Session => ({ accessToken: 'tok', expiresIn: 900, us
 const STUDENT_ID = '11111111-1111-4111-8111-111111111111';
 let studentStatus: 'active' | 'disabled' = 'active';
 const studentDetail = (): StudentDetail => ({
-  account: { status: studentStatus, emailVerified: true, invitePending: false },
+  account: {
+    status: studentStatus,
+    emailVerified: true,
+    invitePending: false,
+    erasureRequestedAt: null,
+    erasedAt: null,
+  },
   profile: {
     userId: STUDENT_ID,
     email: 'sara@example.com',

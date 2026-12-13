@@ -77,6 +77,8 @@ export const uploadDocument = async (
     .select(['id', 'fullName'])
     .where('id', '=', input.studentId)
     .where('kind', '=', 'student')
+    // لا مستندات جديدة لطالب مُسحت بياناته
+    .where('erasedAt', 'is', null)
     .executeTakeFirst();
   if (!student) throw notFound();
   if (input.applicationId) {

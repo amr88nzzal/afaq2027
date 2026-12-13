@@ -16,7 +16,8 @@ export type ApiErrorBody = {
 
 export const healthSchema = z.object({
   status: z.enum(['ok', 'degraded']),
-  checks: z.record(z.string(), z.enum(['up', 'down', 'skipped'])),
+  /** up/down/skipped، وdegraded لفحص غير حرج متأخر (الطابور، النسخ الاحتياطي) */
+  checks: z.record(z.string(), z.enum(['up', 'down', 'skipped', 'degraded'])),
 });
 export type Health = z.infer<typeof healthSchema>;
 
@@ -31,3 +32,4 @@ export * from './consultations';
 export * from './content';
 export * from './site';
 export * from './reports';
+export * from './privacy';

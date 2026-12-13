@@ -1,6 +1,6 @@
 import { BRAND_NAME } from '@afaq/shared';
 import { createApp } from './app.js';
-import { createDb, pingDb } from './db/index.js';
+import { createDb } from './db/index.js';
 import { enqueueDepositReminders } from './modules/applications/index.js';
 import { startReminderWorker } from './modules/consultations/index.js';
 import { startOutboxWorker } from './modules/notifications/outbox.js';
@@ -10,6 +10,16 @@ import {
   createSmtpTransport,
   createTelegramApi,
 } from './modules/notifications/transports.js';
+import {
+  backupProbe,
+  createMonitor,
+  dbProbe,
+  filesProbe,
+  outboxProbe,
+  runProbes,
+  startMonitor,
+  type Probe,
+} from './modules/ops/index.js';
 import { loadConfig } from './shared/config.js';
 import { createLocalFileStore } from './shared/files.js';
 import { createLogger } from './shared/logging.js';
@@ -34,10 +44,18 @@ const telegram =
     ? { api: createTelegramApi(config.TELEGRAM_BOT_TOKEN), username: config.TELEGRAM_BOT_USERNAME }
     : undefined;
 
+// فحوص الجاهزية: القاعدة والمستندات حرجة، والطابور والنسخ الاحتياطي غير حرجين
+const probes: Probe[] = [
+  ...(db ? [dbProbe(db), outboxProbe(db)] : []),
+  ...(files && config.UPLOAD_DIR ? [filesProbe(config.UPLOAD_DIR)] : []),
+  backupProbe(config.BACKUP_STATUS_FILE),
+];
+const health = () => runProbes(probes);
+
 const app = createApp({
   logger,
   files,
-  checkDb: db ? () => pingDb(db) : undefined,
+  health: db ? health : undefined,
   identity:
     db && config.JWT_SECRET
       ? {
@@ -89,6 +107,30 @@ const depositReminders =
         60 * 60_000,
       )
     : undefined;
+// التنبيه التشغيلي للمسؤول: مباشرة عبر تيليجرام و/أو البريد، لا عبر الطابور
+const alertChannels = {
+  telegram:
+    telegram && config.ALERT_TELEGRAM_CHAT_ID
+      ? { api: telegram.api, chatId: config.ALERT_TELEGRAM_CHAT_ID }
+      : undefined,
+  mail:
+    config.ALERT_EMAIL && config.SMTP_URL ? { transport: mail, to: config.ALERT_EMAIL } : undefined,
+};
+const monitor =
+  db && config.WORKER_ENABLED && (alertChannels.telegram || alertChannels.mail)
+    ? startMonitor(
+        createMonitor({
+          check: health,
+          channels: alertChannels,
+          logger,
+          host: config.PUBLIC_URL ?? 'http://localhost:3000',
+        }),
+        config.ALERT_INTERVAL_MINUTES * 60_000,
+        logger,
+      )
+    : undefined;
+if (production && !monitor)
+  logger.warn('ops alerts are off: set ALERT_TELEGRAM_CHAT_ID or ALERT_EMAIL');
 const poller =
   db && config.WORKER_ENABLED && telegram
     ? startTelegramPoller(db, telegram.api, logger)
@@ -103,6 +145,7 @@ const server = app.listen(config.PORT, () => {
       smtp: Boolean(config.SMTP_URL),
       telegram: Boolean(telegram),
       worker: Boolean(worker),
+      alerts: Boolean(monitor),
     },
     'api listening',
   );
@@ -112,6 +155,7 @@ const server = app.listen(config.PORT, () => {
 const shutdown = (signal: string) => {
   logger.info({ signal }, 'shutting down');
   poller?.stop();
+  monitor?.stop();
   reminders?.stop();
   depositReminders?.stop();
   server.close(() => {

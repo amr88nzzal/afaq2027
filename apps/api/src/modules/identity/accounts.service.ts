@@ -268,6 +268,8 @@ export const setStudentStatus = async (
     .set({ status, updatedAt: sql`now()` })
     .where('id', '=', userId)
     .where('kind', '=', 'student')
+    // الحساب الممسوح لا يُفعَّل (والقاعدة ترفضه أيضاً)
+    .where('erasedAt', 'is', null)
     .returning('id')
     .executeTakeFirst();
   if (!updated) throw new AppError('NOT_FOUND', 404, 'العنصر غير موجود');

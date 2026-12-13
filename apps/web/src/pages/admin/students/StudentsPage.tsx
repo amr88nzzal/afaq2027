@@ -4,6 +4,7 @@ import {
   Button,
   Group,
   Pagination,
+  SegmentedControl,
   Stack,
   Table,
   Text,
@@ -30,11 +31,13 @@ export const StudentsPage = () => {
   const [debounced] = useDebouncedValue(search, 300);
   const [page, setPage] = useState(1);
   const [inviting, setInviting] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'erasure'>('all');
   const { user } = useAuth();
   const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
   if (debounced) params.set('search', debounced);
+  if (filter === 'erasure') params.set('erasure', 'requested');
   const list = useQuery({
-    queryKey: ['admin', 'students', debounced, page],
+    queryKey: ['admin', 'students', debounced, page, filter],
     queryFn: () =>
       apiRequest<StudentRow[], { total: number }>('GET', `/api/v1/admin/students?${params}`),
   });
@@ -49,16 +52,30 @@ export const StudentsPage = () => {
         )}
       </Group>
       <InviteStudentModal opened={inviting} onClose={() => setInviting(false)} />
-      <TextInput
-        label={t('admin.students.search')}
-        type="search"
-        value={search}
-        onChange={(e) => {
-          setSearch(e.currentTarget.value);
-          setPage(1);
-        }}
-        maw={320}
-      />
+      <Group align="flex-end" wrap="wrap">
+        <TextInput
+          label={t('admin.students.search')}
+          type="search"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.currentTarget.value);
+            setPage(1);
+          }}
+          maw={320}
+        />
+        <SegmentedControl
+          aria-label={t('admin.students.filterLabel')}
+          value={filter}
+          onChange={(v) => {
+            setFilter(v as 'all' | 'erasure');
+            setPage(1);
+          }}
+          data={[
+            { value: 'all', label: t('admin.students.filterAll') },
+            { value: 'erasure', label: t('admin.students.filterErasure') },
+          ]}
+        />
+      </Group>
       <Table.ScrollContainer minWidth={720}>
         <Table striped highlightOnHover>
           <Table.Thead>
@@ -81,9 +98,19 @@ export const StudentsPage = () => {
                         <Link {...props} to="/admin/students/$id" params={{ id: s.id }} />
                       )}
                     >
-                      {s.fullName}
+                      {s.erasedAt ? t('admin.students.erasedName') : s.fullName}
                     </Anchor>
-                    {s.status === 'disabled' && (
+                    {s.erasedAt && (
+                      <Badge color="gray" variant="outline">
+                        {t('admin.students.erased')}
+                      </Badge>
+                    )}
+                    {!s.erasedAt && s.erasureRequestedAt && (
+                      <Badge color="orange" variant="light">
+                        {t('admin.students.erasureRequested')}
+                      </Badge>
+                    )}
+                    {!s.erasedAt && s.status === 'disabled' && (
                       <Badge color="gray" variant="light">
                         {t('admin.students.disabled')}
                       </Badge>
@@ -91,7 +118,7 @@ export const StudentsPage = () => {
                   </Group>
                 </Table.Td>
                 <Table.Td dir="ltr" style={{ textAlign: 'start' }}>
-                  {s.email}
+                  {s.erasedAt ? '—' : s.email}
                 </Table.Td>
                 <Table.Td dir="ltr" style={{ textAlign: 'start' }}>
                   {s.phone ?? '—'}
