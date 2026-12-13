@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -97,11 +97,11 @@ describe('تنزيل صور Commons', () => {
         subjectAr: 'جامعة تجريبية',
         subjectEn: 'Test University',
         titles: ['Picked.jpg'],
-        search: 'test campus',
+        searches: ['test campus'],
       },
     ];
 
-    const r = await fetchCommonsImages(dir, { fetchImpl: fakeFetch, targets });
+    const r = await fetchCommonsImages(dir, { fetchImpl: fakeFetch, targets, delayMs: 0 });
     expect(r.missing).toEqual([]);
     expect(r.downloaded[0]).toMatchObject({
       title: 'Found campus.jpg',
@@ -112,10 +112,49 @@ describe('تنزيل صور Commons', () => {
     expect(await readCredits(dir)).toHaveLength(1);
 
     calls.length = 0;
-    const again = await fetchCommonsImages(dir, { fetchImpl: fakeFetch, targets });
+    const again = await fetchCommonsImages(dir, {
+      fetchImpl: fakeFetch,
+      targets,
+      delayMs: 0,
+    });
     expect(again.downloaded).toEqual([]);
     expect(calls).toEqual([]);
     expect(JSON.parse(await readFile(join(dir, 'credits.json'), 'utf8'))).toHaveLength(1);
+  });
+
+  it('يعيد المحاولة عند 429، ويستبدل صورة موضوعها غير مقبول أو حذفها المراجع', async () => {
+    let throttled = 1;
+    const fakeFetch = (async (input: string | URL) => {
+      const url = String(input);
+      if (url.startsWith('https://upload.example/')) return new Response(Buffer.from('IMG'));
+      if (throttled-- > 0)
+        return new Response('', { status: 429, headers: { 'retry-after': '0' } });
+      const q = new URL(url).searchParams;
+      if (q.get('list') === 'search') {
+        return Response.json({
+          query: {
+            search: [{ title: 'File:Gromit sculpture at campus.jpg' }, { title: 'File:Hall.jpg' }],
+          },
+        });
+      }
+      const titles = q.get('titles')!.split('|');
+      return Response.json({ query: { pages: titles.map((t) => info(t, 'CC BY 2.0')) } });
+    }) as typeof fetch;
+    const targets: ImageTarget[] = [
+      { file: 'universities/a', subjectAr: 'أ', subjectEn: 'A', titles: [], searches: ['a'] },
+      { file: 'universities/b', subjectAr: 'ب', subjectEn: 'B', titles: [], searches: ['b'] },
+    ];
+    // نسبة قديمة لتمثال (من نسخة سابقة) وأخرى حُذف ملفها
+    await writeFile(
+      join(dir, 'credits.json'),
+      JSON.stringify([
+        { file: 'universities/a', title: 'Gromit sculpture.jpg' },
+        { file: 'universities/b', title: 'Deleted.jpg' },
+      ]),
+    );
+    const r = await fetchCommonsImages(dir, { fetchImpl: fakeFetch, targets, delayMs: 0 });
+    expect(r.missing).toEqual([]);
+    expect(r.downloaded.map((d) => d.title)).toEqual(['Hall.jpg', 'Hall.jpg']);
   });
 
   it('صفحة المصادر تذكر الموضوع والمؤلف والترخيص بلغتها', () => {
