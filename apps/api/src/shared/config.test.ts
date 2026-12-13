@@ -42,7 +42,8 @@ describe('loadConfig: المستندات', () => {
       TELEGRAM_BOT_USERNAME: '@afaq_bot',
     });
     expect(c.TELEGRAM_BOT_USERNAME).toBe('afaq_bot');
-    expect(c.REQUIRE_ADMIN_TOTP).toBe(true);
+    expect(c.REQUIRE_ADMIN_TOTP).toBe(false);
+    expect(loadConfig({ REQUIRE_ADMIN_TOTP: 'true' }).REQUIRE_ADMIN_TOTP).toBe(true);
     const prod = {
       NODE_ENV: 'production',
       DATABASE_URL: 'postgres://a@b/c',

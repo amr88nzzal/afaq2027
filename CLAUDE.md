@@ -41,5 +41,5 @@ Vitest + Testing Library للواجهة، واختبارات تكامل للخا
 `docker compose -f infra/docker-compose.yml --env-file .env up -d --build` والترحيلات تعمل تلقائياً. الـ CI يدوي.
 
 - الخادم: Oracle Ubuntu (نفسه خادم HR) خلف نفق Cloudflare. التجريبي `afaq2027.amrodev.com`، والنهائي `afaq.amrodev.com` أو نطاق خاص.
-- البريد: SMTP عبر Google Workspace على نطاق `amrodev.com`.
+- البريد: الإرسال SMTP عبر Resend (DKIM لنطاق `amrodev.com`)، والاستقبال عبر Cloudflare Email Routing. لا Google Workspace.
 - لا تُنشر البوابة علناً: الخادم يثق بترويسة `CF-Connecting-IP`.

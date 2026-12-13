@@ -13,8 +13,8 @@ export type MailMessage = {
 export type MailTransport = { send: (msg: MailMessage) => Promise<void> };
 
 /**
- * SMTP عام عبر nodemailer. مع Google Workspace:
- *   SMTP_URL=smtps://no-reply%40amrodev.com:APP_PASSWORD@smtp.gmail.com:465
+ * SMTP عام عبر nodemailer، مثلاً Resend:
+ *   SMTP_URL=smtps://resend:API_KEY@smtp.resend.com:465
  */
 export const createSmtpTransport = (smtpUrl: string, from: string): MailTransport => {
   const transporter = nodemailer.createTransport(smtpUrl);
