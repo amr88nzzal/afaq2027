@@ -697,10 +697,11 @@ export const getStudent = async (ctx: Ctx, id: string): Promise<StudentDetail> =
   ]);
   const user = await ctx.trx
     .selectFrom('users')
-    .select('emailVerifiedAt')
+    .select(['emailVerifiedAt', 'status'])
     .where('id', '=', id)
     .executeTakeFirst();
   const account = {
+    status: user?.status ?? 'disabled',
     emailVerified: !!user?.emailVerifiedAt,
     invitePending: await isInvitePending(ctx, id),
   };

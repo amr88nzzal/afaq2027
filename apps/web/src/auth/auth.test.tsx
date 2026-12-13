@@ -134,7 +134,7 @@ describe('المصادقة في الواجهة', () => {
     handler = (url) =>
       url.startsWith('/api/v1/auth/refresh') ? Response.json({ data: session(staff) }) : undefined;
     renderAt('/admin/users');
-    expect(await screen.findByText('لا يوجد مستخدمون')).toBeInTheDocument();
+    expect(await screen.findByText('لا يوجد موظفون')).toBeInTheDocument();
     const req = calls.find((c) => c.url.startsWith('/api/v1/admin/users'));
     expect((req?.init?.headers as Record<string, string>).authorization).toBe('Bearer tok');
   });
@@ -178,7 +178,7 @@ describe('المصادقة في الواجهة', () => {
     await userEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
     await userEvent.type(await screen.findByLabelText(/رمز التحقق/), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'تحقق' }));
-    expect(await screen.findByRole('link', { name: 'المستخدمون' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'الموظفون' })).toBeInTheDocument();
     const step2 = calls.find((c) => c.url === '/api/v1/auth/staff/login/totp');
     expect(JSON.parse(String(step2?.init?.body))).toEqual({
       mfaToken: 'm'.repeat(30),

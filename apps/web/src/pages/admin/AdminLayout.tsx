@@ -1,4 +1,4 @@
-import { Grid, NavLink, Stack } from '@mantine/core';
+import { AppShell, NavLink, ScrollArea, Stack } from '@mantine/core';
 import {
   IconBuildingBank,
   IconCalendarEvent,
@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import type { Permission } from '@afaq/shared';
 import { RequireAuth } from '../../auth/RequireAuth';
 import { canAny, useAuth } from '../../auth/store';
+import { useSideNav } from '../../layout/sideNav';
 
 import { MEDIA_PERMISSIONS } from './permissions';
 
@@ -97,8 +98,15 @@ const AdminNav = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const { close } = useSideNav();
   return (
-    <nav aria-label={t('admin.title')}>
+    <nav
+      aria-label={t('admin.title')}
+      onClick={(e) => {
+        // الضغط على رابط (حتى الصفحة الحالية) يغلق الدرج على الجوال
+        if ((e.target as HTMLElement).closest('a')) close();
+      }}
+    >
       <Stack gap={4}>
         {ITEMS.filter((i) => canAny(user, i.permission)).map((item) => (
           <NavLink
@@ -124,15 +132,15 @@ const AdminNav = () => {
   );
 };
 
+// القائمة في AppShell.Navbar: ثابتة بجانب المحتوى على الشاشات الواسعة،
+// ودرج يفتحه زر التبديل في الرأس على الجوال (AppLayout يملك حالة الفتح)
 export const AdminLayout = () => (
   <RequireAuth kind="staff">
-    <Grid gap="lg">
-      <Grid.Col span={{ base: 12, sm: 3 }}>
+    <AppShell.Navbar id="admin-sidenav" p="xs">
+      <AppShell.Section grow component={ScrollArea}>
         <AdminNav />
-      </Grid.Col>
-      <Grid.Col span={{ base: 12, sm: 9 }}>
-        <Outlet />
-      </Grid.Col>
-    </Grid>
+      </AppShell.Section>
+    </AppShell.Navbar>
+    <Outlet />
   </RequireAuth>
 );
