@@ -18,6 +18,7 @@ import {
   outboxProbe,
   runProbes,
   startMonitor,
+  telegramProbe,
   type Probe,
 } from './modules/ops/index.js';
 import { loadConfig } from './shared/config.js';
@@ -44,11 +45,18 @@ const telegram =
     ? { api: createTelegramApi(config.TELEGRAM_BOT_TOKEN), username: config.TELEGRAM_BOT_USERNAME }
     : undefined;
 
+// استقبال رسائل البوت (ربط الحسابات) داخل العملية نفسها، مع فحص الإعداد عند البدء
+const poller =
+  db && config.WORKER_ENABLED && telegram
+    ? startTelegramPoller(db, telegram.api, logger, { botUsername: telegram.username })
+    : undefined;
+
 // فحوص الجاهزية: القاعدة والمستندات حرجة، والطابور والنسخ الاحتياطي غير حرجين
 const probes: Probe[] = [
   ...(db ? [dbProbe(db), outboxProbe(db)] : []),
   ...(files && config.UPLOAD_DIR ? [filesProbe(config.UPLOAD_DIR)] : []),
   backupProbe(config.BACKUP_STATUS_FILE),
+  ...(poller ? [telegramProbe(poller.state)] : []),
 ];
 const health = () => runProbes(probes);
 
@@ -131,10 +139,6 @@ const monitor =
     : undefined;
 if (production && !monitor)
   logger.warn('ops alerts are off: set ALERT_TELEGRAM_CHAT_ID or ALERT_EMAIL');
-const poller =
-  db && config.WORKER_ENABLED && telegram
-    ? startTelegramPoller(db, telegram.api, logger)
-    : undefined;
 
 const server = app.listen(config.PORT, () => {
   logger.info(

@@ -5,6 +5,7 @@ export {
   filesProbe,
   outboxProbe,
   runProbes,
+  telegramProbe,
   type HealthReport,
   type Probe,
 } from './health.js';
