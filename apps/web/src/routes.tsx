@@ -32,6 +32,7 @@ const AdminHomePage = lazyRouteComponent(
 );
 const AdminLayout = lazyRouteComponent(() => import('./pages/admin/AdminLayout'), 'AdminLayout');
 const AuditPage = lazyRouteComponent(() => import('./pages/admin/AuditPage'), 'AuditPage');
+const ReportsPage = lazyRouteComponent(() => import('./pages/admin/ReportsPage'), 'ReportsPage');
 const CountriesPage = lazyRouteComponent(
   () => import('./pages/admin/catalog/CountriesPage'),
   'CountriesPage',
@@ -381,6 +382,15 @@ const adminAuditRoute = createRoute({
     </RequireAuth>
   ),
 });
+const adminReportsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/reports',
+  component: () => (
+    <RequireAuth kind="staff" permission="reports.read">
+      <ReportsPage />
+    </RequireAuth>
+  ),
+});
 
 const adminUniversitiesRoute = createRoute({
   getParentRoute: () => adminRoute,
@@ -603,6 +613,7 @@ const routeTree = rootRoute.addChildren([
     adminUsersRoute,
     adminRolesRoute,
     adminAuditRoute,
+    adminReportsRoute,
     adminUniversitiesRoute,
     adminUniversityRoute,
     adminCountriesRoute,
