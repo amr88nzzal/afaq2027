@@ -22,6 +22,7 @@ import type { Db } from '../../db/index.js';
 import { withActor, type Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
 import { enqueueEmail, enqueueNotification } from '../notifications/outbox.js';
+import { startPeriodic } from '../../shared/periodic.js';
 
 const notFound = () => new AppError('NOT_FOUND', 404, 'العنصر غير موجود');
 const slotTaken = () => new AppError('SLOT_TAKEN', 409, 'هذا الموعد لم يعد متاحاً، اختر وقتاً آخر');
@@ -649,17 +650,4 @@ export const startReminderWorker = (
   db: Db,
   onError: (err: unknown) => void,
   intervalMs = 60_000,
-): { stop: () => void } => {
-  let running = false;
-  const timer = setInterval(() => {
-    if (running) return;
-    running = true;
-    enqueueMeetingReminders(db)
-      .catch(onError)
-      .finally(() => {
-        running = false;
-      });
-  }, intervalMs);
-  timer.unref();
-  return { stop: () => clearInterval(timer) };
-};
+): { stop: () => void } => startPeriodic(() => enqueueMeetingReminders(db), onError, intervalMs);

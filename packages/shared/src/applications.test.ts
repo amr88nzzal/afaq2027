@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   APPLICATION_STATUSES,
   applicationInputSchema,
+  casKind,
+  isPostOfferStatus,
+  POST_OFFER_STEPS,
+  postOfferSchema,
+  postOfferStepIndex,
   canStaffMove,
   FINAL_STATUSES,
   missingProfileFields,
@@ -50,5 +55,46 @@ describe('مخططات الطالب', () => {
     expect(applicationInputSchema.safeParse({ ...base, intakeYear: y }).success).toBe(true);
     expect(applicationInputSchema.safeParse({ ...base, intakeYear: y - 1 }).success).toBe(false);
     expect(applicationInputSchema.safeParse({ ...base, intakeYear: y + 4 }).success).toBe(false);
+  });
+});
+
+describe('ما بعد القبول', () => {
+  it('سلسلة العربون ثم CAS/CoE ثم التأشيرة، وإعادة التقديم بعد الرفض', () => {
+    expect(canStaffMove('unconditional_offer', 'deposit_paid')).toBe(true);
+    expect(canStaffMove('deposit_paid', 'cas_issued')).toBe(true);
+    expect(canStaffMove('cas_issued', 'visa_in_progress')).toBe(true);
+    expect(canStaffMove('visa_in_progress', 'visa_granted')).toBe(true);
+    expect(canStaffMove('visa_granted', 'enrolled')).toBe(true);
+    expect(canStaffMove('visa_refused', 'visa_in_progress')).toBe(true);
+    expect(canStaffMove('conditional_offer', 'deposit_paid')).toBe(false);
+    expect(canStaffMove('visa_in_progress', 'enrolled')).toBe(false);
+    expect(studentCanWithdraw('visa_refused')).toBe(true);
+  });
+
+  it('ترتيب الخطوات ونوع CAS/CoE حسب الدولة', () => {
+    expect(postOfferStepIndex('unconditional_offer')).toBe(0);
+    expect(postOfferStepIndex('visa_refused')).toBe(postOfferStepIndex('visa_in_progress'));
+    expect(postOfferStepIndex('submitted')).toBe(-1);
+    for (const s of POST_OFFER_STEPS) expect(isPostOfferStatus(s)).toBe(true);
+    expect(isPostOfferStatus('sent_to_university')).toBe(false);
+    expect(casKind('GB')).toBe('cas');
+    expect(casKind('AU')).toBe('coe');
+    expect(casKind('NZ')).toBe('casCoe');
+  });
+
+  it('التفاصيل: المبلغ مع العملة، والأرقام تُطبَّع، والتاريخ صالح', () => {
+    const v = postOfferSchema.parse({
+      depositAmount: 3000,
+      depositCurrency: 'GBP',
+      depositDueOn: '2027-06-30',
+      casNumber: ' e4g8xy12345678 ',
+      visaReference: '',
+    });
+    expect(v.casNumber).toBe('E4G8XY12345678');
+    expect(v.visaReference).toBeNull();
+    expect(postOfferSchema.safeParse({ depositAmount: 3000 }).success).toBe(false);
+    expect(postOfferSchema.safeParse({ depositDueOn: '2027-02-30' }).success).toBe(false);
+    expect(postOfferSchema.safeParse({ casNumber: 'AB 12' }).success).toBe(false);
+    expect(postOfferSchema.safeParse({}).success).toBe(true);
   });
 });

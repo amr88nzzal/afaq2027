@@ -91,6 +91,12 @@ export const APPLICATION_STATUSES = [
   'sent_to_university',
   'conditional_offer',
   'unconditional_offer',
+  // ما بعد القبول (المرحلة 5ج)
+  'deposit_paid',
+  'cas_issued',
+  'visa_in_progress',
+  'visa_granted',
+  'visa_refused',
   'enrolled',
   'rejected',
   'withdrawn',
@@ -114,7 +120,14 @@ export const STAFF_TRANSITIONS: Record<ApplicationStatus, readonly ApplicationSt
     'withdrawn',
   ],
   conditional_offer: ['unconditional_offer', 'action_required', 'rejected', 'withdrawn'],
-  unconditional_offer: ['enrolled', 'rejected', 'withdrawn'],
+  // العربون وCAS/CoE والتأشيرة اختيارية الترتيب جزئياً: بعض الجامعات بلا عربون، وبعض الطلاب بلا تأشيرة
+  unconditional_offer: ['deposit_paid', 'cas_issued', 'enrolled', 'rejected', 'withdrawn'],
+  deposit_paid: ['cas_issued', 'enrolled', 'withdrawn'],
+  cas_issued: ['visa_in_progress', 'enrolled', 'withdrawn'],
+  visa_in_progress: ['visa_granted', 'visa_refused', 'withdrawn'],
+  visa_granted: ['enrolled', 'withdrawn'],
+  // بعد الرفض: إعادة التقديم، أو CAS/CoE جديد قبلها
+  visa_refused: ['visa_in_progress', 'cas_issued', 'withdrawn'],
   enrolled: [],
   rejected: ['under_review'],
   withdrawn: [],
@@ -238,6 +251,8 @@ export type ApplicationMessage = {
 
 export type ApplicationDetail = ApplicationRow & {
   statement: string | null;
+  /** تفاصيل ما بعد القبول (null حتى يدخلها الموظف) */
+  postOffer: PostOffer | null;
   events: ApplicationEvent[];
   messages: ApplicationMessage[];
   documents: DocumentRow[];
@@ -276,6 +291,8 @@ export const DOCUMENT_CATEGORIES = [
   'personal_statement',
   'recommendation',
   'offer_letter',
+  'deposit_receipt',
+  'cas_coe',
   'visa',
   'other',
 ] as const;
@@ -308,4 +325,94 @@ export type DocumentRow = {
   /** الطالب يحذف ما رفعه بنفسه فقط */
   canDelete: boolean;
   createdAt: string;
+};
+
+// ───────────── ما بعد القبول (المرحلة 5ج) ─────────────
+
+/** مراحل المتابعة بالترتيب (للعرض كخطوات) */
+export const POST_OFFER_STEPS = [
+  'unconditional_offer',
+  'deposit_paid',
+  'cas_issued',
+  'visa_in_progress',
+  'visa_granted',
+  'enrolled',
+] as const satisfies readonly ApplicationStatus[];
+
+/** الحالات التي تُعرض فيها بطاقة المتابعة ويُسمح بتعديل تفاصيلها */
+export const POST_OFFER_STATUSES: readonly ApplicationStatus[] = [
+  'conditional_offer',
+  'unconditional_offer',
+  'deposit_paid',
+  'cas_issued',
+  'visa_in_progress',
+  'visa_granted',
+  'visa_refused',
+  'enrolled',
+];
+export const isPostOfferStatus = (s: ApplicationStatus) => POST_OFFER_STATUSES.includes(s);
+
+/** ترتيب الخطوة الحالية في POST_OFFER_STEPS (رفض التأشيرة يقف عند خطوة التأشيرة) */
+export const postOfferStepIndex = (s: ApplicationStatus): number => {
+  if (s === 'visa_refused') return POST_OFFER_STEPS.indexOf('visa_in_progress');
+  return (POST_OFFER_STEPS as readonly string[]).indexOf(s);
+};
+
+export const DEPOSIT_CURRENCIES = ['GBP', 'AUD', 'NZD', 'USD', 'EUR'] as const;
+export type DepositCurrency = (typeof DEPOSIT_CURRENCIES)[number];
+
+/** CAS لبريطانيا، وCoE لأستراليا، والاسم العام لغيرهما */
+export const casKind = (countryCode: string): 'cas' | 'coe' | 'casCoe' =>
+  countryCode === 'GB' ? 'cas' : countryCode === 'AU' ? 'coe' : 'casCoe';
+
+/** قبل كم يوم من موعد العربون يُرسل التذكير */
+export const DEPOSIT_REMINDER_DAYS = 3;
+
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    const y = d.getUTCFullYear();
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v) && y >= 2000 && y <= 2100;
+  }, 'invalid date');
+const refCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9-]{1,40}$/);
+const opt = <T extends z.ZodTypeAny>(s: T) =>
+  z.preprocess((v) => (v === '' ? null : v), s.nullish());
+
+export const postOfferSchema = z
+  .object({
+    depositAmount: opt(z.number().min(0).max(1_000_000)),
+    depositCurrency: opt(z.enum(DEPOSIT_CURRENCIES)),
+    depositDueOn: opt(isoDate),
+    depositPaidOn: opt(isoDate),
+    casNumber: opt(refCode),
+    casIssuedOn: opt(isoDate),
+    visaReference: opt(refCode),
+    visaAppliedOn: opt(isoDate),
+    visaBiometricsOn: opt(isoDate),
+    visaDecisionOn: opt(isoDate),
+  })
+  .refine((v) => (v.depositAmount == null) === (v.depositCurrency == null), {
+    message: 'amount and currency go together',
+    path: ['depositCurrency'],
+  });
+export type PostOfferInput = z.infer<typeof postOfferSchema>;
+
+export type PostOffer = {
+  depositAmount: number | null;
+  depositCurrency: DepositCurrency | null;
+  depositDueOn: string | null;
+  depositPaidOn: string | null;
+  casNumber: string | null;
+  casIssuedOn: string | null;
+  visaReference: string | null;
+  visaAppliedOn: string | null;
+  visaBiometricsOn: string | null;
+  visaDecisionOn: string | null;
+  updatedAt: string;
 };

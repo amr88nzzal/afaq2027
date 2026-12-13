@@ -10,6 +10,7 @@ import {
   documentUploadQuerySchema,
   MAX_DOCUMENT_BYTES,
   messageInputSchema,
+  postOfferSchema,
   statusChangeSchema,
   studentProfileSchema,
 } from '@afaq/shared';
@@ -44,6 +45,7 @@ import {
   updateDraft,
   withdrawApplication,
 } from './service.js';
+import { savePostOffer } from './post-offer.js';
 
 const idParam = z.object({ id: z.string().uuid() });
 const withdrawSchema = z.object({ note: z.string().trim().max(2000).nullish() });
@@ -323,6 +325,14 @@ export const createApplicationsAdminRouter = (
       await changeStatus(ctx, idParam.parse(req.params).id, statusChangeSchema.parse(req.body));
       return null;
     }, 204),
+  );
+  // تفاصيل ما بعد القبول (العربون، CAS/CoE، التأشيرة)
+  router.put(
+    '/applications/:id/post-offer',
+    manageApps,
+    handle(async (ctx, req) => ({
+      data: await savePostOffer(ctx, idParam.parse(req.params).id, postOfferSchema.parse(req.body)),
+    })),
   );
   router.patch(
     '/applications/:id/assign',

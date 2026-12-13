@@ -43,6 +43,11 @@ const STATUS_LABELS: Record<Lang, Record<ApplicationStatus, string>> = {
     sent_to_university: 'أُرسل للجامعة',
     conditional_offer: 'قبول مشروط',
     unconditional_offer: 'قبول نهائي',
+    deposit_paid: 'العربون مدفوع',
+    cas_issued: 'صدر CAS/CoE',
+    visa_in_progress: 'التأشيرة قيد الإجراء',
+    visa_granted: 'صدرت التأشيرة',
+    visa_refused: 'رُفضت التأشيرة',
     enrolled: 'مسجَّل',
     rejected: 'مرفوض',
     withdrawn: 'مسحوب',
@@ -55,6 +60,11 @@ const STATUS_LABELS: Record<Lang, Record<ApplicationStatus, string>> = {
     sent_to_university: 'Sent to university',
     conditional_offer: 'Conditional offer',
     unconditional_offer: 'Unconditional offer',
+    deposit_paid: 'Deposit paid',
+    cas_issued: 'CAS/CoE issued',
+    visa_in_progress: 'Visa in progress',
+    visa_granted: 'Visa granted',
+    visa_refused: 'Visa refused',
     enrolled: 'Enrolled',
     rejected: 'Rejected',
     withdrawn: 'Withdrawn',
@@ -90,6 +100,27 @@ export const whenText = (locale: Lang, iso: unknown, tz: unknown): string => {
     timeZone: zone,
   }).format(d);
   return `${text} (${zone})`;
+};
+
+/** موعد العربون (تاريخ بلا وقت) مع المبلغ والعملة إن وُجدا */
+export const dueText = (locale: Lang, payload: Record<string, unknown>): string => {
+  const raw = str(payload['dueOn'], 10);
+  const d = new Date(`${raw}T00:00:00Z`);
+  const tag = locale === 'ar' ? 'ar' : 'en-GB';
+  const date = Number.isNaN(d.getTime())
+    ? raw
+    : new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'UTC' }).format(d);
+  const amount = Number(str(payload['amount'], 20));
+  const currency = str(payload['currency'], 3);
+  if (!str(payload['amount'], 20) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(currency)) {
+    return date;
+  }
+  const money = new Intl.NumberFormat(tag, {
+    style: 'currency',
+    currency,
+    currencyDisplay: locale === 'ar' ? 'code' : 'symbol',
+  }).format(amount);
+  return `${date} (${money})`;
 };
 
 const safeUrl = (v: unknown): string | null => {
@@ -421,6 +452,56 @@ const T: Record<NotificationTemplate, Record<Lang, Builder>> = {
   meeting_updated: meeting('updated'),
   meeting_cancelled: meeting('cancelled'),
   meeting_reminder: meeting('reminder'),
+  deposit_reminder: {
+    ar: (i, brand) => {
+      const ref = str(i.payload['reference'], 30);
+      const due = dueText('ar', i.payload);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      return {
+        subject: `تذكير بموعد العربون لطلبك ${ref}`,
+        text: `${hello('ar', i.name)}\n\nنذكّرك بأن موعد دفع العربون لطلبك ${ref} هو ${due}. إن دفعته فأرسل الإيصال من البوابة ليتابع فريق القبول خطوة CAS/CoE.`,
+        action: { label: 'عرض الطلب', url },
+        telegram: `${brand}: موعد دفع العربون لطلبك ${ref} هو ${due}.\n${url}`,
+      };
+    },
+    en: (i, brand) => {
+      const ref = str(i.payload['reference'], 30);
+      const due = dueText('en', i.payload);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      return {
+        subject: `Deposit reminder for application ${ref}`,
+        text: `${hello('en', i.name)}\n\nA reminder that the deposit for application ${ref} is due on ${due}. Once paid, upload the receipt in the portal so the admissions team can move on to your CAS/CoE.`,
+        action: { label: 'View application', url },
+        telegram: `${brand}: the deposit for application ${ref} is due on ${due}.\n${url}`,
+      };
+    },
+  },
+  deposit_reminder_staff: {
+    ar: (i, brand) => {
+      const ref = str(i.payload['reference'], 30);
+      const who = str(i.payload['studentName'], 200);
+      const due = dueText('ar', i.payload);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      return {
+        subject: `عربون ${who} مستحق ${due}: ${ref}`,
+        text: `${hello('ar', i.name)}\n\nعربون الطالب ${who} للطلب ${ref} مستحق ${due} ولم يُسجَّل دفعه بعد.`,
+        action: { label: 'فتح الطلب', url },
+        telegram: `${brand}: عربون ${who} للطلب ${ref} مستحق ${due}.\n${url}`,
+      };
+    },
+    en: (i, brand) => {
+      const ref = str(i.payload['reference'], 30);
+      const who = str(i.payload['studentName'], 200);
+      const due = dueText('en', i.payload);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      return {
+        subject: `Deposit for ${who} due ${due}: ${ref}`,
+        text: `${hello('en', i.name)}\n\nThe deposit from ${who} for application ${ref} is due on ${due} and is not recorded as paid yet.`,
+        action: { label: 'Open application', url },
+        telegram: `${brand}: deposit from ${who} for ${ref} is due on ${due}.\n${url}`,
+      };
+    },
+  },
 };
 
 export const isKnownTemplate = (t: string): t is NotificationTemplate => t in T;

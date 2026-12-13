@@ -15,6 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  isPostOfferStatus,
   STAFF_TRANSITIONS,
   type ApplicationDetail,
   type ApplicationStatus,
@@ -30,6 +31,7 @@ import {
 import { DocumentsPanel } from '../../../features/applications/DocumentsPanel';
 import { HistoryTimeline } from '../../../features/applications/HistoryTimeline';
 import { MessagesPanel } from '../../../features/applications/MessagesPanel';
+import { PostOfferPanel } from '../../../features/applications/PostOfferPanel';
 import { notify } from '../../../ui/notify';
 
 const StatusForm = ({
@@ -203,6 +205,16 @@ export const ApplicationDetailPage = ({ id }: { id: string }) => {
                   onChange={(v) => assign.mutate(!v || v === NONE ? null : v)}
                   disabled={assign.isPending}
                   allowDeselect={false}
+                />
+              </Card>
+            )}
+            {(isPostOfferStatus(a.status) || a.postOffer) && (
+              <Card withBorder>
+                <PostOfferPanel
+                  key={a.postOffer?.updatedAt ?? 'none'}
+                  app={a}
+                  editable={manage && isPostOfferStatus(a.status)}
+                  onSaved={refresh}
                 />
               </Card>
             )}

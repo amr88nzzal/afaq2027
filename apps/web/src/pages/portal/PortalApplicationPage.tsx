@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
+  isPostOfferStatus,
   studentCanEdit,
   studentCanSubmit,
   studentCanWithdraw,
@@ -16,6 +17,7 @@ import { confirmAction } from '../../features/applications/confirm';
 import { DocumentsPanel } from '../../features/applications/DocumentsPanel';
 import { HistoryTimeline } from '../../features/applications/HistoryTimeline';
 import { MessagesPanel } from '../../features/applications/MessagesPanel';
+import { PostOfferPanel } from '../../features/applications/PostOfferPanel';
 import { notify } from '../../ui/notify';
 
 export const PortalApplicationPage = ({ id }: { id: string }) => {
@@ -150,12 +152,19 @@ export const PortalApplicationPage = ({ id }: { id: string }) => {
           </Stack>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 5 }}>
-          <Card withBorder>
-            <Title order={3} size="h4" mb="sm">
-              {t('applications.history')}
-            </Title>
-            <HistoryTimeline events={a.events} />
-          </Card>
+          <Stack>
+            {(isPostOfferStatus(a.status) || a.postOffer) && (
+              <Card withBorder>
+                <PostOfferPanel app={a} studentView />
+              </Card>
+            )}
+            <Card withBorder>
+              <Title order={3} size="h4" mb="sm">
+                {t('applications.history')}
+              </Title>
+              <HistoryTimeline events={a.events} />
+            </Card>
+          </Stack>
         </Grid.Col>
       </Grid>
     </Stack>

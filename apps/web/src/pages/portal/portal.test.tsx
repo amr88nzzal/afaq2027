@@ -130,6 +130,7 @@ beforeEach(async () => {
     ],
     messages: [],
     documents: [],
+    postOffer: null,
   };
   await setLang('ar');
   vi.stubGlobal(
@@ -272,5 +273,61 @@ describe('بوابة الطالب', () => {
     renderAt('/portal');
     expect(await screen.findByText('لا تملك صلاحية الوصول إلى هذه الصفحة.')).toBeInTheDocument();
     expect(screen.queryByText(/طلباتي/)).not.toBeInTheDocument();
+  });
+
+  it('ما بعد القبول: تنبيه موعد العربون والخطوات، بلا أدوات تعديل وبلا مخالفات axe', async () => {
+    const due = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    detail = {
+      ...detail,
+      status: 'unconditional_offer',
+      countryCode: 'AU',
+      postOffer: {
+        depositAmount: 5000,
+        depositCurrency: 'AUD',
+        depositDueOn: due,
+        depositPaidOn: null,
+        casNumber: null,
+        casIssuedOn: null,
+        visaReference: null,
+        visaAppliedOn: null,
+        visaBiometricsOn: null,
+        visaDecisionOn: null,
+        updatedAt: '2027-06-10T00:00:00Z',
+      },
+    };
+    renderAt(`/portal/applications/${APP_ID}`);
+    expect(await screen.findByText(/موعد دفع العربون/)).toBeInTheDocument();
+    expect(screen.getAllByText(/إيصال العربون/).length).toBeGreaterThan(0);
+    expect(screen.getByText('طلب التأشيرة')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'تعديل التفاصيل' })).not.toBeInTheDocument();
+    await waitFor(async () => {
+      const result = await axe.run(document.body, {
+        rules: { 'color-contrast': { enabled: false } },
+      });
+      expect(result.violations.map((v) => v.id)).toEqual([]);
+    });
+  });
+
+  it('ما بعد القبول: فات الموعد، ورفض التأشيرة يظهر تنبيهاً', async () => {
+    detail = {
+      ...detail,
+      status: 'visa_refused',
+      postOffer: {
+        depositAmount: null,
+        depositCurrency: null,
+        depositDueOn: null,
+        depositPaidOn: null,
+        casNumber: null,
+        casIssuedOn: null,
+        visaReference: null,
+        visaAppliedOn: '2027-06-01',
+        visaBiometricsOn: null,
+        visaDecisionOn: '2027-06-20',
+        updatedAt: '2027-06-20T00:00:00Z',
+      },
+    };
+    renderAt(`/portal/applications/${APP_ID}`);
+    expect(await screen.findByText(/سيتواصل معك مستشارك/)).toBeInTheDocument();
+    expect(screen.getByText('تاريخ القرار')).toBeInTheDocument();
   });
 });

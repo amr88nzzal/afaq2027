@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NOTIFICATION_TEMPLATES } from '@afaq/shared';
-import { linkOf, render, toHtml, toText } from './templates.js';
+import { dueText, linkOf, render, toHtml, toText } from './templates.js';
 
 const base = { name: 'سارة <b>', publicUrl: 'https://afaq.test/' };
 
@@ -109,5 +109,47 @@ describe('قوالب الاجتماعات', () => {
       payload: { reference: 'INQ-2027-00001' },
     });
     expect(r.text.startsWith('مرحباً،')).toBe(true);
+  });
+});
+
+describe('تذكير العربون', () => {
+  it('الموعد بلا إزاحة منطقة زمنية، مع المبلغ والعملة', () => {
+    const en = dueText('en', { dueOn: '2027-06-30', amount: '3000.00', currency: 'GBP' });
+    expect(en).toContain('30 June 2027');
+    expect(en).toContain('£3,000.00');
+    expect(dueText('en', { dueOn: '2027-06-30', amount: null, currency: null })).toBe(
+      '30 June 2027',
+    );
+    // عملة غير صالحة تُتجاهل بدل أن تكسر القالب
+    expect(dueText('en', { dueOn: '2027-06-30', amount: '1', currency: '<x>' })).toBe(
+      '30 June 2027',
+    );
+  });
+
+  it('رسالة الطالب والمستشار تحمل المرجع والرابط', () => {
+    const payload = {
+      reference: 'AFQ-2027-00009',
+      dueOn: '2027-06-30',
+      amount: '3000',
+      currency: 'GBP',
+      studentName: 'Omar',
+      path: '/admin/applications/1',
+    };
+    const s = render({ ...base, template: 'deposit_reminder', locale: 'ar', payload });
+    expect(s.subject).toContain('AFQ-2027-00009');
+    expect(s.telegram).toContain('https://afaq.test/admin/applications/1');
+    const c = render({ ...base, template: 'deposit_reminder_staff', locale: 'en', payload });
+    expect(c.subject).toContain('Omar');
+    expect(c.text).toContain('30 June 2027');
+  });
+
+  it('حالات ما بعد القبول لها تسميات في البريد', () => {
+    const r = render({
+      ...base,
+      template: 'application_status',
+      locale: 'ar',
+      payload: { path: '/portal', reference: 'R1', status: 'visa_granted' },
+    });
+    expect(r.subject).toContain('صدرت التأشيرة');
   });
 });
