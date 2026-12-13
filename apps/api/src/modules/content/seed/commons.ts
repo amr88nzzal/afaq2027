@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 /**
@@ -13,7 +13,8 @@ export type ImageTarget = {
   subjectAr: string;
   subjectEn: string;
   titles: string[];
-  search: string;
+  /** عبارات بحث احتياطية بالترتيب */
+  searches: string[];
 };
 
 export type ImageCredit = {
@@ -29,12 +30,12 @@ export type ImageCredit = {
 
 export const CREDITS_FILE = 'credits.json';
 
-const uni = (slug: string, ar: string, en: string, titles: string[], search: string) => ({
+const uni = (slug: string, ar: string, en: string, titles: string[], ...searches: string[]) => ({
   file: `universities/${slug}`,
   subjectAr: ar,
   subjectEn: en,
   titles,
-  search,
+  searches,
 });
 
 export const IMAGE_TARGETS: ImageTarget[] = [
@@ -56,8 +57,9 @@ export const IMAGE_TARGETS: ImageTarget[] = [
     'university-of-bristol',
     'جامعة بريستول',
     'University of Bristol',
-    ['Wills Memorial Building from road during day.jpg'],
-    'Wills Memorial Building Bristol',
+    ['Wills Memorial Building from road during day.jpg', 'Wills Memorial Building, Bristol.jpg'],
+    'Wills Memorial Building tower Bristol',
+    'University of Bristol Wills Memorial Building',
   ),
   uni(
     'university-of-leeds',
@@ -116,21 +118,21 @@ export const IMAGE_TARGETS: ImageTarget[] = [
     subjectAr: 'المملكة المتحدة',
     subjectEn: 'United Kingdom',
     titles: ['Tower Bridge from Shad Thames.jpg'],
-    search: 'Tower Bridge London',
+    searches: ['Tower Bridge London', 'Palace of Westminster Thames'],
   },
   {
     file: 'blocks/destination.au',
     subjectAr: 'أستراليا',
     subjectEn: 'Australia',
     titles: [],
-    search: 'Sydney Opera House Harbour Bridge',
+    searches: ['Sydney Opera House Harbour Bridge', 'Sydney Harbour'],
   },
   {
     file: 'blocks/destination.nz',
     subjectAr: 'نيوزيلندا',
     subjectEn: 'New Zealand',
     titles: [],
-    search: 'Lake Wakatipu Queenstown',
+    searches: ['Lake Wakatipu Queenstown', 'Auckland skyline'],
   },
 ];
 
@@ -168,10 +170,26 @@ type ImageInfo = {
 };
 
 type Fetch = typeof fetch;
+type Client = { fetchImpl: Fetch; delayMs: number };
 
-const api = async (fetchImpl: Fetch, params: Record<string, string>) => {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** طلب مهذّب: مهلة بين الطلبات، وإعادة المحاولة عند 429 حسب Retry-After */
+const politeFetch = async (c: Client, url: string): Promise<Response> => {
+  for (let attempt = 0; ; attempt += 1) {
+    await sleep(c.delayMs);
+    const res = await c.fetchImpl(url, { headers: { 'User-Agent': USER_AGENT } });
+    if (res.status !== 429 || attempt >= 4) return res;
+    const after = Number(res.headers.get('retry-after'));
+    await sleep(
+      Number.isFinite(after) && after > 0 ? after * 1000 : c.delayMs * 10 * (attempt + 1),
+    );
+  }
+};
+
+const api = async (c: Client, params: Record<string, string>) => {
   const qs = new URLSearchParams({ format: 'json', formatversion: '2', ...params });
-  const res = await fetchImpl(`${API}?${qs}`, { headers: { 'User-Agent': USER_AGENT } });
+  const res = await politeFetch(c, `${API}?${qs}`);
   if (!res.ok) throw new Error(`commons api ${res.status}`);
   return (await res.json()) as {
     query?: {
@@ -193,9 +211,9 @@ const api = async (fetchImpl: Fetch, params: Record<string, string>) => {
   };
 };
 
-const imageInfo = async (fetchImpl: Fetch, titles: string[]): Promise<ImageInfo[]> => {
+const imageInfo = async (c: Client, titles: string[]): Promise<ImageInfo[]> => {
   if (!titles.length) return [];
-  const data = await api(fetchImpl, {
+  const data = await api(c, {
     action: 'query',
     prop: 'imageinfo',
     iiprop: 'url|size|mime|extmetadata',
@@ -230,26 +248,46 @@ const imageInfo = async (fetchImpl: Fetch, titles: string[]): Promise<ImageInfo[
     .filter((x): x is ImageInfo => Boolean(x));
 };
 
+/**
+ * موضوعات لا تصلح غلافاً: تماثيل وشخصيات (قد تكون محمية بحقوق أخرى غير حقوق الصورة)،
+ * وداخل المباني، وخرائط وشعارات، وفعاليات وحشود
+ */
+const UNSUITABLE_TITLE =
+  /sculpture|statue|gromit|wallace|mascot|portrait|interior|inside|map\b|logo|coat of arms|crest|plaque|sign\b|protest|graduation|ceremony|crowd|festival|night/i;
+
 /** صورة أفقية واضحة بترخيص مقبول */
-export const suitable = (i: Pick<ImageInfo, 'mime' | 'width' | 'height' | 'license'>) =>
+export const suitable = (
+  i: Pick<ImageInfo, 'mime' | 'width' | 'height' | 'license'> & { title?: string },
+) =>
+  !UNSUITABLE_TITLE.test(i.title ?? '') &&
   (i.mime === 'image/jpeg' || i.mime === 'image/png') &&
   i.width >= MIN_WIDTH &&
   i.width >= i.height * 1.2 &&
   acceptableLicense(i.license);
 
-const pick = async (fetchImpl: Fetch, t: ImageTarget): Promise<ImageInfo | null> => {
-  const chosen = (await imageInfo(fetchImpl, t.titles)).find(suitable);
+const pick = async (c: Client, t: ImageTarget): Promise<ImageInfo | null> => {
+  const chosen = (await imageInfo(c, t.titles)).find(suitable);
   if (chosen) return chosen;
-  const found = await api(fetchImpl, {
-    action: 'query',
-    list: 'search',
-    srnamespace: '6',
-    srlimit: '15',
-    srsearch: `${t.search} filetype:bitmap`,
-  });
-  const titles = (found.query?.search ?? []).map((s) => s.title);
-  return (await imageInfo(fetchImpl, titles)).find(suitable) ?? null;
+  for (const q of t.searches) {
+    const found = await api(c, {
+      action: 'query',
+      list: 'search',
+      srnamespace: '6',
+      srlimit: '20',
+      srsearch: `${q} filetype:bitmap`,
+    });
+    const titles = (found.query?.search ?? []).map((s) => s.title);
+    const hit = (await imageInfo(c, titles)).find(suitable);
+    if (hit) return hit;
+  }
+  return null;
 };
+
+const exists = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
 
 export const readCredits = async (dir: string): Promise<ImageCredit[]> => {
   try {
@@ -265,24 +303,41 @@ export const readCredits = async (dir: string): Promise<ImageCredit[]> => {
  */
 export const fetchCommonsImages = async (
   dir: string,
-  opts: { fetchImpl?: Fetch; targets?: ImageTarget[]; log?: (m: string) => void } = {},
+  opts: {
+    fetchImpl?: Fetch;
+    targets?: ImageTarget[];
+    log?: (m: string) => void;
+    /** مهلة بين الطلبات (ويكيميديا تردّ 429 عند الإسراع) */
+    delayMs?: number;
+  } = {},
 ): Promise<{ downloaded: ImageCredit[]; missing: string[] }> => {
-  const fetchImpl = opts.fetchImpl ?? fetch;
+  const c: Client = { fetchImpl: opts.fetchImpl ?? fetch, delayMs: opts.delayMs ?? 1500 };
   const log = opts.log ?? (() => undefined);
-  const credits = await readCredits(dir);
-  const done = new Set(credits.map((c) => c.file));
+  // صورة حُذفت من المجلد يدوياً (لم تعجب المراجع) تُسقط نسبتها ويُبحث لها عن بديل،
+  // وصورة نزّلتها نسخة سابقة وموضوعها لم يعد مقبولاً تُحذف ويُبحث لها عن بديل
+  const credits: ImageCredit[] = [];
+  for (const cr of await readCredits(dir)) {
+    const paths = [join(dir, `${cr.file}.jpg`), join(dir, `${cr.file}.png`)];
+    if (UNSUITABLE_TITLE.test(cr.title)) {
+      for (const p of paths) await rm(p, { force: true });
+      log(`replacing ${cr.file}: ${cr.title}`);
+      continue;
+    }
+    if ((await exists(paths[0]!)) || (await exists(paths[1]!))) credits.push(cr);
+  }
+  const done = new Set(credits.map((cr) => cr.file));
   const downloaded: ImageCredit[] = [];
   const missing: string[] = [];
   for (const t of opts.targets ?? IMAGE_TARGETS) {
     if (done.has(t.file)) continue;
     try {
-      const img = await pick(fetchImpl, t);
+      const img = await pick(c, t);
       if (!img) {
         missing.push(t.file);
         log(`no suitable image: ${t.file}`);
         continue;
       }
-      const res = await fetchImpl(img.url, { headers: { 'User-Agent': USER_AGENT } });
+      const res = await politeFetch(c, img.url);
       if (!res.ok) throw new Error(`download ${res.status}`);
       const ext = img.mime === 'image/png' ? 'png' : 'jpg';
       const path = join(dir, `${t.file}.${ext}`);
