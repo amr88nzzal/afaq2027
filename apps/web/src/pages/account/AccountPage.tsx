@@ -9,6 +9,7 @@ import {
   Group,
   Image,
   Loader,
+  Modal,
   PasswordInput,
   SimpleGrid,
   Stack,
@@ -20,11 +21,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { RecoveryCodes, TelegramLink, TelegramStatus, TotpSetup } from '@afaq/shared';
-import { api } from '../../api/client';
+import type {
+  PrivacyStatus,
+  RecoveryCodes,
+  TelegramLink,
+  TelegramStatus,
+  TotpSetup,
+} from '@afaq/shared';
+import { api, downloadFile } from '../../api/client';
 import { errorText } from '../../auth/errors';
 import { authStore, useAuth } from '../../auth/store';
 import { confirmAction } from '../../features/applications/confirm';
+import { dateText } from '../../features/applications/format';
 import { notify } from '../../ui/notify';
 
 type TotpOverview = { available: boolean; enabled: boolean; recoveryCodesLeft: number };
@@ -332,7 +340,127 @@ const TelegramSection = () => {
   );
 };
 
-/** حساب المستخدم: البريد، كلمة المرور، التحقق الثنائي (للموظف)، وتيليجرام */
+/** بيانات الطالب: تنزيل نسخة منها وطلب حذفها (بكلمة المرور) */
+const PrivacySection = () => {
+  const { t, i18n } = useTranslation();
+  const qc = useQueryClient();
+  const status = useQuery({
+    queryKey: ['portal', 'privacy'],
+    queryFn: () => api.get<PrivacyStatus>('/api/v1/portal/privacy'),
+  });
+  const [asking, setAsking] = useState(false);
+  const [password, setPassword] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const onError = fail(t);
+  const request = useMutation({
+    mutationFn: () =>
+      api.post<PrivacyStatus>('/api/v1/portal/privacy/erasure-request', { password }),
+    onSuccess: (data) => {
+      qc.setQueryData(['portal', 'privacy'], data);
+      setAsking(false);
+      setPassword('');
+      notify({ color: 'teal', message: t('account.dataRights.sent') });
+    },
+    onError,
+  });
+  const cancel = useMutation({
+    mutationFn: () => api.delete('/api/v1/portal/privacy/erasure-request'),
+    onSuccess: () => {
+      qc.setQueryData(['portal', 'privacy'], { erasureRequestedAt: null });
+      notify({ color: 'teal', message: t('account.dataRights.cancelled') });
+    },
+    onError,
+  });
+  const exportData = async () => {
+    setExporting(true);
+    try {
+      await downloadFile(
+        '/api/v1/portal/privacy/export',
+        `afaq-my-data-${new Date().toISOString().slice(0, 10)}.json`,
+      );
+      notify({ color: 'teal', message: t('account.dataRights.exported') });
+    } catch (err) {
+      onError(err);
+    } finally {
+      setExporting(false);
+    }
+  };
+  const requestedAt = status.data?.erasureRequestedAt;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    request.mutate();
+  };
+
+  return (
+    <Card withBorder>
+      <Stack gap="sm">
+        <Title order={3} size="h4">
+          {t('account.dataRights.title')}
+        </Title>
+        <Text size="sm">{t('account.dataRights.body')}</Text>
+        <Group>
+          <Button variant="default" loading={exporting} onClick={() => void exportData()}>
+            {t('account.dataRights.export')}
+          </Button>
+          {status.data && !requestedAt && (
+            <Button variant="light" color="red" onClick={() => setAsking(true)}>
+              {t('account.dataRights.request')}
+            </Button>
+          )}
+        </Group>
+        <Text size="xs" c="dimmed">
+          {t('account.dataRights.filesNote')}
+        </Text>
+        {requestedAt && (
+          <Alert color="orange" role="status">
+            <Group justify="space-between" wrap="wrap">
+              <Text size="sm">
+                {t('account.dataRights.requested', { date: dateText(i18n.language, requestedAt) })}
+              </Text>
+              <Button
+                size="xs"
+                variant="default"
+                loading={cancel.isPending}
+                onClick={() => cancel.mutate()}
+              >
+                {t('account.dataRights.cancel')}
+              </Button>
+            </Group>
+          </Alert>
+        )}
+      </Stack>
+      <Modal
+        opened={asking}
+        onClose={() => setAsking(false)}
+        title={t('account.dataRights.requestTitle')}
+        closeButtonProps={{ 'aria-label': t('actions.close') }}
+      >
+        <form onSubmit={submit}>
+          <Stack>
+            <Text size="sm">{t('account.dataRights.requestBody')}</Text>
+            <PasswordInput
+              label={t('auth.currentPassword')}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.currentTarget.value)}
+            />
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setAsking(false)}>
+                {t('admin.users.cancel')}
+              </Button>
+              <Button type="submit" color="red" loading={request.isPending} disabled={!password}>
+                {t('account.dataRights.send')}
+              </Button>
+            </Group>
+          </Stack>
+        </form>
+      </Modal>
+    </Card>
+  );
+};
+
+/** حساب المستخدم: البريد، كلمة المرور، التحقق الثنائي (للموظف)، وتيليجرام، وبيانات الطالب */
 export const AccountPage = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -363,6 +491,7 @@ export const AccountPage = () => {
       {user.kind === 'staff' && <TotpSection />}
       {/* قبل إعداد التحقق الثنائي لا يُسمح إلا به */}
       {!user.mfaSetupRequired && <TelegramSection />}
+      {user.kind === 'student' && <PrivacySection />}
     </Stack>
   );
 };

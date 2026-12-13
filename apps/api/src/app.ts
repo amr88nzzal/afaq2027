@@ -23,6 +23,8 @@ import {
 } from './modules/content/index.js';
 import { createSeoApiRouter, createSeoRootRouter } from './modules/seo/index.js';
 import { createReportsAdminRouter } from './modules/reports/index.js';
+import { createPortalPrivacyRouter, createPrivacyAdminRouter } from './modules/privacy/index.js';
+import type { HealthReport } from './modules/ops/index.js';
 import type { FileStore } from './shared/files.js';
 import { createErrorHandler, notFoundHandler } from './shared/errors.js';
 import { requestIdMiddleware } from './shared/logging.js';
@@ -31,6 +33,8 @@ export type AppDeps = {
   logger: Logger;
   /** فحص جاهزية القاعدة؛ غيابه = تشغيل بلا قاعدة (skipped) */
   checkDb?: () => Promise<boolean>;
+  /** فحوص الجاهزية الكاملة (المرحلة 9)؛ إن وُجدت تحل محل checkDb */
+  health?: () => Promise<HealthReport>;
   /** المصادقة والإدارة؛ غيابها = تشغيل بلا قاعدة (الهيكل فقط) */
   identity?: {
     db: Db;
@@ -48,7 +52,13 @@ export type AppDeps = {
   files?: FileStore;
 };
 
-export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Express => {
+export const createApp = ({
+  logger,
+  checkDb,
+  health: readiness,
+  identity,
+  files,
+}: AppDeps): Express => {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback, linklocal, uniquelocal');
@@ -60,6 +70,13 @@ export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Expres
   });
 
   app.get('/health/ready', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (readiness) {
+      const report = await readiness();
+      const body: ApiEnvelope<Health> = { data: { status: report.status, checks: report.checks } };
+      res.status(report.critical ? 503 : 200).json(body);
+      return;
+    }
     const db = checkDb ? ((await checkDb()) ? 'up' : 'down') : 'skipped';
     const health: Health = { status: db === 'down' ? 'degraded' : 'ok', checks: { db } };
     const body: ApiEnvelope<Health> = { data: health };
@@ -87,6 +104,9 @@ export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Expres
       '/admin',
       createApplicationsAdminRouter(identity.db, identity.settings.jwtSecret, files),
     );
+    // الخصوصية قبل البوابة: حارسها مقصور على /portal/privacy
+    api.use('/portal', createPortalPrivacyRouter(identity.db, identity.settings.jwtSecret));
+    api.use('/admin', createPrivacyAdminRouter(identity.db, identity.settings.jwtSecret, files));
     // الاستشارات قبل البوابة: حارسها مقصور على /portal/meetings
     api.use('/portal', createPortalMeetingsRouter(identity.db, identity.settings.jwtSecret));
     api.use('/portal', createPortalRouter(identity.db, identity.settings.jwtSecret, files));

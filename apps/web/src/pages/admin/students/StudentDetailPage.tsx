@@ -11,15 +11,16 @@ import {
   Stack,
   Table,
   Text,
+  TextInput,
   Title,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ApplicationInput, StudentDetail, StudentProfileInput } from '@afaq/shared';
-import { api } from '../../../api/client';
+import { api, downloadFile } from '../../../api/client';
 import { errorText } from '../../../auth/errors';
 import { can, useAuth } from '../../../auth/store';
 import { ApplicationForm } from '../../../features/applications/ApplicationForm';
@@ -50,6 +51,9 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
   const manageApps = can(user, 'applications.manage');
   const [editing, setEditing] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [erasing, setErasing] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState('');
+  const [exporting, setExporting] = useState(false);
   const base = `/api/v1/admin/students/${id}`;
   const student = useQuery({
     queryKey: ['admin', 'student', id],
@@ -94,8 +98,42 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
     onError: fail,
   });
 
+  const erase = useMutation({
+    mutationFn: () =>
+      api.post<{ documentsDeleted: number }>(`${base}/erase`, {
+        confirmEmail: confirmEmail.trim(),
+      }),
+    onSuccess: (data) => {
+      notify({
+        color: 'teal',
+        message: t('admin.students.erasedDone', { count: data.documentsDeleted }),
+      });
+      setErasing(false);
+      setConfirmEmail('');
+      refresh();
+    },
+    onError: fail,
+  });
+  const exportData = async () => {
+    setExporting(true);
+    try {
+      await downloadFile(`${base}/export`, `afaq-student-${id.slice(0, 8)}.json`);
+      notify({ color: 'teal', message: t('admin.students.exported') });
+    } catch (err) {
+      fail(err);
+    } finally {
+      setExporting(false);
+    }
+  };
+  const submitErase = (e: FormEvent) => {
+    e.preventDefault();
+    erase.mutate();
+  };
+
   if (!student.data) return <Loader aria-label={t('auth.loading')} />;
   const { account, profile: p, applications, documents } = student.data;
+  const erased = !!account.erasedAt;
+  const canErase = can(user, 'students.erase') && !erased;
   const L = (k: string) => t(`applications.profile.${k}`);
   const opt = (group: string, v: string | null) => (v ? t(`${group}.${v}`) : '');
 
@@ -106,10 +144,12 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
       </Anchor>
       <Group justify="space-between">
         <Group gap="xs">
-          <Title order={2}>{p.fullName}</Title>
-          <Badge color={account.emailVerified ? 'teal' : 'orange'} variant="light">
-            {account.emailVerified ? t('account.verify.verified') : t('account.verify.pending')}
-          </Badge>
+          <Title order={2}>{erased ? t('admin.students.erasedName') : p.fullName}</Title>
+          {!erased && (
+            <Badge color={account.emailVerified ? 'teal' : 'orange'} variant="light">
+              {account.emailVerified ? t('account.verify.verified') : t('account.verify.pending')}
+            </Badge>
+          )}
           {account.status === 'disabled' && (
             <Badge color="gray" variant="light">
               {t('admin.users.disabled')}
@@ -117,7 +157,17 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
           )}
         </Group>
         <Group>
-          {manageStudents && (
+          {!erased && (
+            <Button variant="default" loading={exporting} onClick={() => void exportData()}>
+              {t('admin.students.exportData')}
+            </Button>
+          )}
+          {canErase && (
+            <Button variant="light" color="red" onClick={() => setErasing(true)}>
+              {t('admin.students.erase')}
+            </Button>
+          )}
+          {manageStudents && !erased && (
             <Button
               variant="default"
               color={account.status === 'active' ? 'red' : undefined}
@@ -144,17 +194,29 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
               {t(account.status === 'active' ? 'admin.students.disable' : 'admin.students.enable')}
             </Button>
           )}
-          {manageStudents && (
+          {manageStudents && !erased && (
             <Button variant="default" onClick={() => setEditing(true)}>
               {t('admin.students.editProfile')}
             </Button>
           )}
-          {manageApps && (
+          {manageApps && !erased && (
             <Button onClick={() => setApplying(true)}>{t('admin.applications.onBehalf')}</Button>
           )}
         </Group>
       </Group>
-      {account.invitePending && (
+      {erased && (
+        <Alert color="gray" role="status">
+          {t('admin.students.erasedAlert', { date: dateText(lang, account.erasedAt!) })}
+        </Alert>
+      )}
+      {!erased && account.erasureRequestedAt && (
+        <Alert color="orange" role="status">
+          {t('admin.students.erasureRequestedAlert', {
+            date: dateText(lang, account.erasureRequestedAt),
+          })}
+        </Alert>
+      )}
+      {account.invitePending && !erased && (
         <Alert color="blue" role="status">
           <Group justify="space-between" wrap="wrap">
             <Text size="sm">{t('admin.students.invitePending')}</Text>
@@ -173,9 +235,7 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
       )}
       <Card withBorder>
         <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
-          <Field label={L('email')}>
-            <span dir="ltr">{p.email}</span>
-          </Field>
+          <Field label={L('email')}>{!erased && <span dir="ltr">{p.email}</span>}</Field>
           <Field label={L('phone')}>
             <span dir="ltr">{p.phone}</span>
           </Field>
@@ -258,7 +318,9 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
         )}
       </Card>
 
-      {can(user, 'meetings.manage') && <StudentMeetings studentId={id} name={p.fullName} />}
+      {can(user, 'meetings.manage') && !erased && (
+        <StudentMeetings studentId={id} name={p.fullName} />
+      )}
 
       <Card withBorder>
         <Title order={3} size="h4" mb="sm">
@@ -266,7 +328,7 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
         </Title>
         <DocumentsPanel
           documents={documents}
-          uploadPath={manageApps ? `${base}/documents` : undefined}
+          uploadPath={manageApps && !erased ? `${base}/documents` : undefined}
           documentsBase="/api/v1/admin/documents"
           allowDelete={manageApps}
           onChanged={refresh}
@@ -286,6 +348,43 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
           onSubmit={save.mutate}
           onCancel={() => setEditing(false)}
         />
+      </Modal>
+      <Modal
+        opened={erasing}
+        onClose={() => setErasing(false)}
+        title={t('admin.students.eraseTitle')}
+        closeButtonProps={{ 'aria-label': t('actions.close') }}
+      >
+        <form onSubmit={submitErase}>
+          <Stack>
+            <Alert color="red">{t('admin.students.eraseBody')}</Alert>
+            <Text size="sm">{t('admin.students.eraseHint')}</Text>
+            <Text size="sm" dir="ltr" ta="start" fw={600}>
+              {p.email}
+            </Text>
+            <TextInput
+              label={t('admin.students.eraseConfirmLabel')}
+              dir="ltr"
+              autoComplete="off"
+              required
+              value={confirmEmail}
+              onChange={(e) => setConfirmEmail(e.currentTarget.value)}
+            />
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setErasing(false)}>
+                {t('admin.users.cancel')}
+              </Button>
+              <Button
+                type="submit"
+                color="red"
+                loading={erase.isPending}
+                disabled={confirmEmail.trim().toLowerCase() !== p.email.toLowerCase()}
+              >
+                {t('admin.students.erase')}
+              </Button>
+            </Group>
+          </Stack>
+        </form>
       </Modal>
       <Modal
         opened={applying}

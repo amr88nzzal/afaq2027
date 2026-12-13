@@ -18,6 +18,8 @@ export const PERMISSIONS = [
   'meetings.manage',
   'settings.manage',
   'reports.read',
+  // مسح البيانات الشخصية لطالب نهائياً (مدير النظام افتراضياً)
+  'students.erase',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

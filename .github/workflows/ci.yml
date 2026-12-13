@@ -41,10 +41,18 @@ jobs:
       - run: pnpm --filter @afaq/api test:integration
         env:
           TEST_PG_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
+      # النسخ الاحتياطي والاستعادة على مخطط آفاق الحقيقي (المرحلة 9)
+      - name: Backup/restore round trip
+        run: infra/backup/test-restore.sh
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
   docker:
     runs-on: ubuntu-latest
     needs: verify
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f infra/Dockerfile.api --build-arg NODE_IMAGE=${{ env.MIRROR }}/node:22-alpine -t afaq-api .
+      - run: docker build -f infra/backup/Dockerfile --build-arg POSTGRES_IMAGE=${{ env.MIRROR }}/postgres:18 -t afaq-backup .
       - run: docker build -f infra/Dockerfile.gateway --build-arg NODE_IMAGE=${{ env.MIRROR }}/node:22-alpine --build-arg NGINX_IMAGE=${{ env.MIRROR }}/nginx:alpine -t afaq-gateway .
