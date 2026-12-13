@@ -20,7 +20,16 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ApplicationDetailPage } from './pages/admin/applications/ApplicationDetailPage';
+import { ApplicationsPage } from './pages/admin/applications/ApplicationsPage';
+import { StudentDetailPage } from './pages/admin/students/StudentDetailPage';
+import { StudentsPage } from './pages/admin/students/StudentsPage';
+import { NewApplicationPage } from './pages/portal/NewApplicationPage';
+import { PortalApplicationPage } from './pages/portal/PortalApplicationPage';
+import { PortalDocumentsPage } from './pages/portal/PortalDocumentsPage';
+import { PortalLayout } from './pages/portal/PortalLayout';
 import { PortalPage } from './pages/portal/PortalPage';
+import { PortalProfilePage } from './pages/portal/PortalProfilePage';
 
 const redirectSearch = z.object({ redirect: z.string().optional() });
 
@@ -46,14 +55,39 @@ const passwordRoute = createRoute({
   path: '/account/password',
   component: ChangePasswordPage,
 });
+// بوابة الطالب: الحارس في PortalLayout، والعزل الفعلي على الخادم (RLS)
 const portalRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/portal',
-  component: () => (
-    <RequireAuth kind="student">
-      <PortalPage />
-    </RequireAuth>
-  ),
+  component: PortalLayout,
+});
+const portalIndexRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/',
+  component: PortalPage,
+});
+const portalProfileRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/profile',
+  component: PortalProfilePage,
+});
+const portalDocumentsRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/documents',
+  component: PortalDocumentsPage,
+});
+const portalNewApplicationRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/applications/new',
+  component: NewApplicationPage,
+});
+const portalApplicationRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/applications/$id',
+  component: function PortalApplication() {
+    const { id } = portalApplicationRoute.useParams();
+    return <PortalApplicationPage key={id} id={id} />;
+  },
 });
 
 const staffLoginRoute = createRoute({
@@ -134,12 +168,61 @@ const adminCountriesRoute = createRoute({
   ),
 });
 
+const adminApplicationsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/applications',
+  component: () => (
+    <RequireAuth kind="staff" permission="applications.read">
+      <ApplicationsPage />
+    </RequireAuth>
+  ),
+});
+const adminApplicationRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/applications/$id',
+  component: function AdminApplication() {
+    const { id } = adminApplicationRoute.useParams();
+    return (
+      <RequireAuth kind="staff" permission="applications.read">
+        <ApplicationDetailPage key={id} id={id} />
+      </RequireAuth>
+    );
+  },
+});
+const adminStudentsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/students',
+  component: () => (
+    <RequireAuth kind="staff" permission="students.read">
+      <StudentsPage />
+    </RequireAuth>
+  ),
+});
+const adminStudentRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/students/$id',
+  component: function AdminStudent() {
+    const { id } = adminStudentRoute.useParams();
+    return (
+      <RequireAuth kind="staff" permission="students.read">
+        <StudentDetailPage key={id} id={id} />
+      </RequireAuth>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   studentLoginRoute,
   registerRoute,
   passwordRoute,
-  portalRoute,
+  portalRoute.addChildren([
+    portalIndexRoute,
+    portalProfileRoute,
+    portalDocumentsRoute,
+    portalNewApplicationRoute,
+    portalApplicationRoute,
+  ]),
   staffLoginRoute,
   adminRoute.addChildren([
     adminIndexRoute,
@@ -149,6 +232,10 @@ const routeTree = rootRoute.addChildren([
     adminUniversitiesRoute,
     adminUniversityRoute,
     adminCountriesRoute,
+    adminApplicationsRoute,
+    adminApplicationRoute,
+    adminStudentsRoute,
+    adminStudentRoute,
   ]),
 ]);
 

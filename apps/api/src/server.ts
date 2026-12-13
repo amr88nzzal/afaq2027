@@ -1,14 +1,21 @@
 import { createApp } from './app.js';
 import { createDb, pingDb } from './db/index.js';
 import { loadConfig } from './shared/config.js';
+import { createLocalFileStore } from './shared/files.js';
 import { createLogger } from './shared/logging.js';
 
 const config = loadConfig();
 const logger = createLogger(config.LOG_LEVEL);
 const db = config.DATABASE_URL ? createDb(config.DATABASE_URL) : undefined;
 
+const files =
+  config.UPLOAD_DIR && config.FILES_ENCRYPTION_KEYS
+    ? createLocalFileStore(config.UPLOAD_DIR, config.FILES_ENCRYPTION_KEYS)
+    : undefined;
+
 const app = createApp({
   logger,
+  files,
   checkDb: db ? () => pingDb(db) : undefined,
   identity:
     db && config.JWT_SECRET
@@ -25,7 +32,7 @@ const app = createApp({
 });
 
 const server = app.listen(config.PORT, () => {
-  logger.info({ port: config.PORT, db: Boolean(db) }, 'api listening');
+  logger.info({ port: config.PORT, db: Boolean(db), files: Boolean(files) }, 'api listening');
 });
 
 // إيقاف نظيف عند إعادة تشغيل الحاوية

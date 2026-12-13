@@ -21,6 +21,8 @@ COPY --from=build /repo/packages/shared/package.json packages/shared/
 RUN pnpm install --prod --frozen-lockfile --filter @afaq/api...
 COPY --from=build /repo/apps/api/dist apps/api/dist
 COPY apps/api/migrations apps/api/migrations
+# مجلد المستندات المشفّرة (وحدة تخزين مسمّاة ترث هذه الملكية عند أول تشغيل)
+RUN mkdir -p /data/uploads && chown node:node /data/uploads
 USER node
 WORKDIR /app/apps/api
 EXPOSE 3000
