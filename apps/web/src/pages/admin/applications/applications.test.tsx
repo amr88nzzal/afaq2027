@@ -57,9 +57,11 @@ const detail: ApplicationDetail = {
     },
   ],
   documents: [],
+  postOffer: null,
 };
 
 let user: Me;
+let override: Partial<ApplicationDetail> = {};
 const calls: { url: string; method: string; body?: unknown }[] = [];
 const renderAt = (path: string) => {
   const history = createMemoryHistory({ initialEntries: [path] });
@@ -70,6 +72,7 @@ const renderAt = (path: string) => {
 beforeEach(async () => {
   authStore.reset();
   calls.length = 0;
+  override = {};
   user = me(['applications.read', 'applications.manage', 'students.read']);
   await setLang('ar');
   vi.stubGlobal(
@@ -86,7 +89,9 @@ beforeEach(async () => {
       if (url.startsWith(`/api/v1/admin/applications/${APP_ID}/`)) {
         return new Response(null, { status: 204 });
       }
-      if (url === `/api/v1/admin/applications/${APP_ID}`) return Response.json({ data: detail });
+      if (url === `/api/v1/admin/applications/${APP_ID}`) {
+        return Response.json({ data: { ...detail, ...override } });
+      }
       if (url.startsWith('/api/v1/admin/applications')) {
         return Response.json({
           data: [detail],
@@ -156,6 +161,75 @@ describe('إدارة الطلبات', () => {
       });
       expect(result.violations.map((v) => v.id)).toEqual([]);
     });
+  });
+
+  it('ما بعد القبول: الخطوات والتفاصيل، وتعديلها يرسل الحقول كاملة', async () => {
+    override = {
+      status: 'cas_issued',
+      postOffer: {
+        depositAmount: 3000,
+        depositCurrency: 'GBP',
+        depositDueOn: '2027-06-30',
+        depositPaidOn: '2027-06-01',
+        casNumber: 'E4G8XY12345678',
+        casIssuedOn: '2027-06-10',
+        visaReference: null,
+        visaAppliedOn: null,
+        visaBiometricsOn: null,
+        visaDecisionOn: null,
+        updatedAt: '2027-06-10T00:00:00Z',
+      },
+    };
+    renderAt(`/admin/applications/${APP_ID}`);
+    expect(
+      await screen.findByRole('heading', { name: 'متابعة ما بعد القبول' }),
+    ).toBeInTheDocument();
+    // بريطانيا: CAS لا CoE
+    expect(screen.getByText('رقم CAS')).toBeInTheDocument();
+    expect(screen.getByText('E4G8XY12345678')).toBeInTheDocument();
+    // الحالة التالية المسموحة: التأشيرة
+    await userEvent.click(
+      screen.getAllByLabelText(/^الحالة الجديدة/).find((e) => e.tagName === 'INPUT')!,
+    );
+    const texts = [...document.querySelectorAll('[role=option]')].map((o) => o.textContent);
+    expect(texts).toEqual(expect.arrayContaining(['التأشيرة قيد الإجراء', 'مسجَّل', 'مسحوب']));
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.click(screen.getByRole('button', { name: 'تعديل التفاصيل' }));
+    const ref = await screen.findByLabelText('رقم طلب التأشيرة');
+    await userEvent.type(ref, 'gwf012345678');
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    await waitFor(() => {
+      const put = calls.find((c) => c.method === 'PUT' && c.url.endsWith('/post-offer'));
+      expect(put?.body).toMatchObject({
+        depositAmount: 3000,
+        depositCurrency: 'GBP',
+        casNumber: 'E4G8XY12345678',
+        visaReference: 'GWF012345678',
+        visaDecisionOn: null,
+      });
+    });
+  });
+
+  it('ما بعد القبول: رقم بأحرف غير صالحة يمنع الحفظ، والمشاهد لا يعدّل', async () => {
+    override = { status: 'unconditional_offer', postOffer: null };
+    renderAt(`/admin/applications/${APP_ID}`);
+    expect(await screen.findByText('لم تُسجَّل تفاصيل بعد')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'تعديل التفاصيل' }));
+    await userEvent.type(await screen.findByLabelText('رقم CAS'), 'AB 12');
+    expect(screen.getByText('أحرف إنجليزية وأرقام وشرطة فقط')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+  });
+
+  it('ما بعد القبول: المشاهد يرى البطاقة بلا زر تعديل', async () => {
+    user = me(['applications.read']);
+    override = { status: 'visa_refused', postOffer: null };
+    renderAt(`/admin/applications/${APP_ID}`);
+    expect(
+      await screen.findByRole('heading', { name: 'متابعة ما بعد القبول' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('رُفضت التأشيرة').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'تعديل التفاصيل' })).not.toBeInTheDocument();
   });
 
   it('من لا يملك applications.read ممنوع، والقائمة الجانبية لا تعرض الطلبات', async () => {

@@ -32,6 +32,7 @@ import { isInvitePending } from '../identity/accounts.service.js';
 import { loadPermissions } from '../identity/service.js';
 import { enqueueNotification } from '../notifications/outbox.js';
 import { listDocuments } from './documents.js';
+import { getPostOffer, stampPostOffer } from './post-offer.js';
 
 const notFound = () => new AppError('NOT_FOUND', 404, 'العنصر غير موجود');
 const iso = (d: Date | string | null): string | null => (d ? new Date(d).toISOString() : null);
@@ -304,7 +305,7 @@ export const getApplication = async (ctx: Ctx, id: string): Promise<ApplicationD
     .where('a.id', '=', id)
     .executeTakeFirst();
   if (!row) throw notFound();
-  const [events, messages, documents] = await Promise.all([
+  const [events, messages, documents, postOffer] = await Promise.all([
     ctx.trx
       .selectFrom('applicationEvents')
       .selectAll()
@@ -319,10 +320,12 @@ export const getApplication = async (ctx: Ctx, id: string): Promise<ApplicationD
       .orderBy('createdAt')
       .execute(),
     listDocuments(ctx, { applicationId: id }),
+    getPostOffer(ctx, id),
   ]);
   return {
     ...toRow(row),
     statement: row.statement,
+    postOffer,
     events: events.map((e): ApplicationEvent => ({
       id: String(e.id),
       actorName: e.actorName,
@@ -515,6 +518,8 @@ export const changeStatus = async (ctx: Ctx, id: string, input: StatusChangeInpu
       throw err;
     });
   await addEvent(ctx, id, app.status, input.status, input.note);
+  // ما بعد القبول: ختم تاريخ الدفع/الإصدار/التقديم/القرار إن كان فارغاً
+  await stampPostOffer(ctx, id, app.status, input.status);
   // إشعار الطالب (بريد + تيليجرام) داخل المعاملة نفسها
   await enqueueNotification(ctx, app.studentId, 'application_status', {
     reference: app.reference,

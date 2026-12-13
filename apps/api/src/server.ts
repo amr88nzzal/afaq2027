@@ -1,6 +1,7 @@
 import { BRAND_NAME } from '@afaq/shared';
 import { createApp } from './app.js';
 import { createDb, pingDb } from './db/index.js';
+import { enqueueDepositReminders } from './modules/applications/index.js';
 import { startReminderWorker } from './modules/consultations/index.js';
 import { startOutboxWorker } from './modules/notifications/outbox.js';
 import { startTelegramPoller } from './modules/notifications/telegram.js';
@@ -12,6 +13,7 @@ import {
 import { loadConfig } from './shared/config.js';
 import { createLocalFileStore } from './shared/files.js';
 import { createLogger } from './shared/logging.js';
+import { startPeriodic } from './shared/periodic.js';
 import { createSecretBox } from './shared/secrets.js';
 
 const config = loadConfig();
@@ -76,6 +78,15 @@ const reminders =
   db && config.WORKER_ENABLED
     ? startReminderWorker(db, (err) => logger.error({ err }, 'meeting reminders failed'))
     : undefined;
+// تذكير موعد العربون (المرحلة 5ج): فحص كل ساعة يكفي لأن الموعد بالأيام
+const depositReminders =
+  db && config.WORKER_ENABLED
+    ? startPeriodic(
+        () => enqueueDepositReminders(db),
+        (err) => logger.error({ err }, 'deposit reminders failed'),
+        60 * 60_000,
+      )
+    : undefined;
 const poller =
   db && config.WORKER_ENABLED && telegram
     ? startTelegramPoller(db, telegram.api, logger)
@@ -100,6 +111,7 @@ const shutdown = (signal: string) => {
   logger.info({ signal }, 'shutting down');
   poller?.stop();
   reminders?.stop();
+  depositReminders?.stop();
   server.close(() => {
     void (worker ? worker.stop() : Promise.resolve())
       .then(() => (db ? db.destroy() : undefined))

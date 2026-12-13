@@ -176,6 +176,25 @@ export interface ApplicationsTable {
   updatedAt: Timestamp;
 }
 
+export interface ApplicationPostOfferTable {
+  applicationId: string;
+  // numeric يعود نصاً من pg
+  depositAmount: ColumnType<string | null, number | null, number | null>;
+  depositCurrency: string | null;
+  depositDueOn: string | null;
+  depositPaidOn: string | null;
+  casNumber: string | null;
+  casIssuedOn: string | null;
+  visaReference: string | null;
+  visaAppliedOn: string | null;
+  visaBiometricsOn: string | null;
+  visaDecisionOn: string | null;
+  depositReminderAt: Date | null;
+  updatedBy: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
 export interface ApplicationEventsTable {
   id: Generated<string>;
   applicationId: string;
@@ -355,6 +374,7 @@ export interface Database {
   programs: ProgramsTable;
   studentProfiles: StudentProfilesTable;
   applications: ApplicationsTable;
+  applicationPostOffer: ApplicationPostOfferTable;
   applicationEvents: ApplicationEventsTable;
   applicationMessages: ApplicationMessagesTable;
   documents: DocumentsTable;
