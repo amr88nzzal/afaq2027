@@ -68,13 +68,13 @@ export const SITE_BLOCKS: BlockSeed[] = [
     sortOrder: 3,
     titleAr: 'لماذا آفاق العالمية؟',
     titleEn: 'Why Afaq Global?',
-    bodyAr: `- **تقديم مجاني**: لا نتقاضى من الطالب أي أتعاب مقابل التقديم للجامعات.
+    bodyAr: `- **تقديم مجاني**: لا نتقاضى من الطالب أي أتعاب مقابل التقديم للجامعات، فعمولتنا تدفعها الجامعة مباشرة.
 - **تخصص في ثلاث وجهات** نعرف أنظمتها جيداً: بريطانيا وأستراليا ونيوزيلندا.
 - **مستشار واحد يتابعك** من الاستشارة الأولى حتى وصولك، بلا تنقّل بين الموظفين.
 - **شفافية كاملة**: الرسوم الدراسية وتكاليف المعيشة واضحة من البداية، وخدمات ما بعد القبول اختيارية بأسعار معلنة.
 - **متابعة لحظية** لطلبك من بوابتك الخاصة، مع تنبيهات بالبريد وتيليجرام عند كل تحديث.
 - **محتوى عربي واضح** يفهم احتياجات الطالب وأسرته، وخبرة في متطلبات جهات الابتعاث.`,
-    bodyEn: `- **Free applications**: we charge students no fees for applying to universities.
+    bodyEn: `- **Free applications**: we charge students nothing to apply; our commission is paid directly by the university.
 - **Focused on three destinations** we know inside out: the UK, Australia and New Zealand.
 - **One counselor, start to finish**, from your first consultation until you arrive.
 - **Full transparency**: tuition and living costs are clear from day one, and post-offer services are optional with published prices.
@@ -236,6 +236,30 @@ export const SITE_BLOCKS: BlockSeed[] = [
   },
 ];
 
+/**
+ * إعدادات مؤقتة من الموقع القديم (قرار المالك 2026-12-13: تُستعمل الآن وتُعدَّل لاحقاً من
+ * الإعدادات). تُملأ الحقول الفارغة فقط.
+ */
+export const SITE_SETTINGS = {
+  contact: {
+    email: 'admissions@afaq-global.amrodev.com',
+    phone: '+966 50 876 5432',
+    whatsapp: '+966 50 876 5432',
+    addressAr: 'المملكة العربية السعودية، الرياض، طريق الملك فهد، برج الفيصلية، الطابق 14',
+    addressEn: 'Al Faisaliah Tower, 14th Floor, King Fahd Road, Riyadh, Saudi Arabia',
+    hoursAr: 'الأحد إلى الخميس: 9:00 صباحاً – 6:00 مساءً (توقيت مكة)',
+    hoursEn: 'Sunday to Thursday: 9:00 AM – 6:00 PM (GMT+3)',
+  },
+  seo: {
+    titleAr: 'آفاق العالمية | القبول الجامعي في بريطانيا وأستراليا ونيوزيلندا',
+    titleEn: 'Afaq Global | University admission in the UK, Australia & NZ',
+    descriptionAr:
+      'تقديم مجاني لأفضل جامعات بريطانيا وأستراليا ونيوزيلندا، مع مستشار يرافقك من اختيار التخصص حتى القبول والتأشيرة والوصول.',
+    descriptionEn:
+      'Free applications to leading universities in the UK, Australia and New Zealand, with a counselor from choosing your course to your offer, visa and arrival.',
+  },
+} as const;
+
 export const SITE_POSTS: PostSeed[] = [
   {
     kind: 'page',
@@ -291,7 +315,7 @@ Have a question? [Book a free consultation](/en/consultation) and one of our cou
     summaryEn:
       'Free university applications, plus optional post-offer packages for visas, housing, airport pickup and settling in.',
     bodyAr: `## خدمات القبول الجامعي (مجانية)
-لا نتقاضى من الطالب أي أتعاب مقابل هذه الخدمات:
+لا نتقاضى من الطالب أي أتعاب مقابل هذه الخدمات، فعمولتنا تدفعها الجامعة مباشرة ولا تُضاف إلى رسومك الدراسية:
 - استشارة أكاديمية ومطابقة التخصص مع مؤهلاتك وميزانيتك ومتطلبات جهة الابتعاث إن وُجدت.
 - مراجعة المستندات والسيرة الذاتية وخطاب الدافع.
 - التقديم الرسمي للجامعات ومتابعة لجنة القبول.
@@ -309,7 +333,7 @@ Have a question? [Book a free consultation](/en/consultation) and one of our cou
 
 [ابدأ باستشارة مجانية](/consultation)`,
     bodyEn: `## University admission services (free)
-Students pay no fees for these services:
+Students pay no fees for these services: our commission is paid directly by the university and is not added to your tuition.
 - Academic advice matching your course to your qualifications, budget and any sponsor requirements.
 - Review of your documents, CV and personal statement.
 - Official submission to universities and follow-up with admissions.
@@ -336,7 +360,7 @@ Once you have your offer, choose only what you need, at prices we share before y
     summaryEn:
       'Quick answers about fees, admission, English tests, visas and working while you study.',
     bodyAr: `### هل خدمة التقديم مجانية فعلاً؟
-نعم. لا ندفّعك أي أتعاب مقابل التقديم للجامعات ومتابعة القبول. خدمات ما بعد القبول مثل السكن والاستقبال اختيارية، وأسعارها معلنة قبل الطلب.
+نعم. لا ندفّعك أي أتعاب مقابل التقديم للجامعات ومتابعة القبول؛ عمولتنا تدفعها الجامعة مباشرة، ورسومك الدراسية هي نفسها لو تقدمت بنفسك. خدمات ما بعد القبول مثل السكن والاستقبال اختيارية، وأسعارها معلنة قبل الطلب.
 
 ### متى أبدأ التقديم؟
 يُفضَّل قبل موعد البدء بستة إلى تسعة أشهر، خاصة للتخصصات المطلوبة والجامعات الكبرى. مواعيد البدء الرئيسية: سبتمبر ويناير في بريطانيا، وفبراير ويوليو في أستراليا ونيوزيلندا.
@@ -361,7 +385,7 @@ Once you have your offer, choose only what you need, at prices we share before y
 
 لم تجد إجابتك؟ [احجز استشارة مجانية](/consultation).`,
     bodyEn: `### Is applying through you really free?
-Yes. We charge you nothing to apply to universities and follow up your offers. Post-offer services such as housing and airport pickup are optional, with prices shared before you order.
+Yes. We charge you nothing to apply to universities and follow up your offers; our commission is paid directly by the university, and your tuition is the same as if you applied yourself. Post-offer services such as housing and airport pickup are optional, with prices shared before you order.
 
 ### When should I apply?
 Ideally six to nine months before your start date, especially for competitive courses and top universities. Main intakes are September and January in the UK, and February and July in Australia and New Zealand.
@@ -400,7 +424,7 @@ Can't find your answer? [Book a free consultation](/en/consultation).`,
 تقدم آفاق العالمية خدمات الإرشاد الأكاديمي والتقديم للجامعات ومتابعة القبول، وخدمات اختيارية بعد القبول. قرار القبول ومنح التأشيرة يعود للجامعة والجهات الحكومية المختصة وحدها، ولا نضمن نتيجة أي منهما.
 
 ## 2. الرسوم
-التقديم للجامعات مجاني للطالب. خدمات ما بعد القبول اختيارية، وتُعلن أسعارها وشروط استردادها كتابياً قبل الطلب. الرسوم الدراسية والعربون ورسوم التأشيرة تُدفع للجهات المعنية مباشرة.
+التقديم للجامعات مجاني للطالب، وعمولة آفاق العالمية تدفعها الجامعة. خدمات ما بعد القبول اختيارية، وتُعلن أسعارها وشروط استردادها كتابياً قبل الطلب. الرسوم الدراسية والعربون ورسوم التأشيرة تُدفع للجهات المعنية مباشرة.
 
 ## 3. مسؤولية الطالب
 يلتزم الطالب بصحة المعلومات والمستندات التي يقدمها، وتقديم الوثائق المطلوبة في مواعيدها. تقديم مستندات غير صحيحة قد يؤدي إلى رفض الطلب أو إلغاء القبول.
@@ -419,7 +443,7 @@ Can't find your answer? [Book a free consultation](/en/consultation).`,
 Afaq Global provides academic guidance, university applications and offer follow-up, plus optional post-offer services. Admission and visa decisions rest solely with universities and the relevant government authorities, and we do not guarantee either outcome.
 
 ## 2. Fees
-Applying to universities is free for students. Post-offer services are optional; their prices and refund terms are confirmed in writing before you order. Tuition, deposits and visa fees are paid directly to the relevant bodies.
+Applying to universities is free for students; Afaq Global's commission is paid by the university. Post-offer services are optional; their prices and refund terms are confirmed in writing before you order. Tuition, deposits and visa fees are paid directly to the relevant bodies.
 
 ## 3. Student responsibilities
 Students must provide accurate information and genuine documents on time. Incorrect documents may lead to rejection or withdrawal of an offer.

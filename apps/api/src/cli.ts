@@ -8,6 +8,8 @@
  *   node dist/cli.js seed-site-content [--publish] [--images <dir>]
  *       يملأ فقرات الرئيسية والوجهات والصفحات والمقالين وأوصاف الجامعات (مسودات افتراضياً)،
  *       ويرفع الصور من المجلد إن أُعطي؛ لا يكتب فوق ما عدّله الموظفون
+ *   node dist/cli.js fetch-commons-images <dir>
+ *       ينزّل صور الجامعات والوجهات بترخيص مفتوح من Wikimedia Commons إلى المجلد مع credits.json
  */
 import { sql } from 'kysely';
 import { createDb } from './db/index.js';
@@ -16,6 +18,7 @@ import { hashPassword } from './modules/identity/password.js';
 import { generateTempPassword } from './modules/identity/tokens.js';
 import { importLegacyCatalog } from './modules/catalog/legacy/import.js';
 import { seedSiteContent } from './modules/content/seed/seed.js';
+import { fetchCommonsImages } from './modules/content/seed/commons.js';
 
 const fail = (msg: string): never => {
   console.error(msg);
@@ -79,13 +82,19 @@ try {
       `blocks: ${r.blocksFilled} filled, ${r.blocksSkipped} already written\n` +
         `pages/articles: ${r.postsAdded} added, ${r.postsSkipped} already present\n` +
         `universities: ${r.universitiesUpdated} updated, ${r.universitiesSkipped} unchanged\n` +
-        `images: ${r.imagesAttached} attached` +
+        `settings: ${r.settingsFilled} fields filled\n` +
+        `images: ${r.imagesAttached} attached${r.creditsPage ? ', credits page updated' : ''}` +
         r.imagesSkipped.map((s) => `\n  skipped ${s}`).join(''),
     );
+  } else if (command === 'fetch-commons-images') {
+    const [dir] = args;
+    if (!dir) fail('usage: fetch-commons-images <dir>');
+    const r = await fetchCommonsImages(dir!, { log: (m) => console.log(m) });
+    console.log(`downloaded: ${r.downloaded.length}, missing: ${r.missing.join(', ') || 'none'}`);
   } else {
     fail(
       'commands: post-migrate | create-admin <email> <full name> | import-legacy-catalog [--publish]' +
-        ' | seed-site-content [--publish] [--images <dir>]',
+        ' | seed-site-content [--publish] [--images <dir>] | fetch-commons-images <dir>',
     );
   }
 } finally {

@@ -49,6 +49,11 @@ describe('أمر seed-site-content', () => {
       .where('key', '=', 'footer.about')
       .execute();
     await owner
+      .updateTable('siteSettings')
+      .set({ value: JSON.stringify({ email: 'staff@example.com' }) })
+      .where('key', '=', 'contact')
+      .execute();
+    await owner
       .updateTable('universities')
       .set({ descriptionAr: 'وصف الموظف', worldRanking: 70 })
       .where('slug', '=', 'university-of-auckland')
@@ -106,8 +111,16 @@ describe('أمر seed-site-content', () => {
       .executeTakeFirstOrThrow();
     expect(melbourne).toEqual({ worldRanking: 22, isPublished: false });
 
+    const contact = await owner
+      .selectFrom('siteSettings')
+      .select('value')
+      .where('key', '=', 'contact')
+      .executeTakeFirstOrThrow();
+    expect(contact.value).toMatchObject({ email: 'staff@example.com', phone: '+966 50 876 5432' });
+
     const again = await seedSiteContent(owner);
     expect(again).toMatchObject({
+      settingsFilled: 0,
       blocksFilled: 0,
       postsAdded: 0,
       universitiesUpdated: 0,
@@ -134,10 +147,26 @@ describe('أمر seed-site-content', () => {
       await writeFile(join(dir, 'blocks', 'destination.nz.png'), png);
       await writeFile(join(dir, 'universities', 'no-such-university.png'), png);
       await writeFile(join(dir, 'blocks', 'home.hero.jpg'), Buffer.from('not an image'));
+      await writeFile(
+        join(dir, 'credits.json'),
+        JSON.stringify([
+          {
+            file: 'universities/university-of-otago',
+            subjectAr: 'جامعة أوتاغو',
+            subjectEn: 'University of Otago',
+            title: 'Otago.jpg',
+            pageUrl: 'https://commons.wikimedia.org/wiki/File:Otago.jpg',
+            author: 'Jo',
+            license: 'CC BY-SA 4.0',
+            licenseUrl: null,
+          },
+        ]),
+      );
 
       const r = await seedSiteContent(owner, { publish: true, imagesDir: dir });
       expect(r.imagesAttached).toBe(2);
       expect(r.imagesSkipped).toHaveLength(2);
+      expect(r.creditsPage).toBe(true);
 
       const blocks = await owner
         .selectFrom('contentBlocks')
@@ -165,6 +194,7 @@ describe('أمر seed-site-content', () => {
         .selectFrom('posts')
         .select(['slug', 'isPublished', 'publishedAt'])
         .execute();
+      expect(posts.map((p) => p.slug)).toContain('image-credits');
       for (const p of posts) {
         expect(p.isPublished, p.slug).toBe(p.slug !== 'terms');
         expect(p.publishedAt === null, p.slug).toBe(p.slug === 'terms');
