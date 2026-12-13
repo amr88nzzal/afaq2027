@@ -8,6 +8,8 @@
  *   node dist/cli.js seed-site-content [--publish] [--images <dir>]
  *       يملأ فقرات الرئيسية والوجهات والصفحات والمقالين وأوصاف الجامعات (مسودات افتراضياً)،
  *       ويرفع الصور من المجلد إن أُعطي؛ لا يكتب فوق ما عدّله الموظفون
+ *   node dist/cli.js import-legacy-live <export.json> [--publish]
+ *       يضيف جامعات وتخصصات قاعدة الموقع القديم الحي (ملف من tools/legacy/export-catalog.sql)
  *   node dist/cli.js fetch-commons-images <dir>
  *       ينزّل صور الجامعات والوجهات بترخيص مفتوح من Wikimedia Commons إلى المجلد مع credits.json
  */
@@ -19,6 +21,7 @@ import { generateTempPassword } from './modules/identity/tokens.js';
 import { importLegacyCatalog } from './modules/catalog/legacy/import.js';
 import { seedSiteContent } from './modules/content/seed/seed.js';
 import { fetchCommonsImages } from './modules/content/seed/commons.js';
+import { importLiveCatalog, readLiveExport } from './modules/catalog/legacy/live.js';
 
 const fail = (msg: string): never => {
   console.error(msg);
@@ -86,6 +89,17 @@ try {
         `images: ${r.imagesAttached} attached${r.creditsPage ? ', credits page updated' : ''}` +
         r.imagesSkipped.map((s) => `\n  skipped ${s}`).join(''),
     );
+  } else if (command === 'import-legacy-live') {
+    const file = args.find((a) => !a.startsWith('--'));
+    if (!file) fail('usage: import-legacy-live <export.json> [--publish]');
+    const r = await importLiveCatalog(db, await readLiveExport(file!), {
+      publish: args.includes('--publish'),
+    });
+    console.log(
+      `universities: ${r.universitiesAdded} added, ${r.universitiesSkipped} already present\n` +
+        `programs: ${r.programsAdded} added, ${r.programsSkipped} already present` +
+        r.notes.map((n) => `\n  ${n}`).join(''),
+    );
   } else if (command === 'fetch-commons-images') {
     const [dir] = args;
     if (!dir) fail('usage: fetch-commons-images <dir>');
@@ -94,6 +108,7 @@ try {
   } else {
     fail(
       'commands: post-migrate | create-admin <email> <full name> | import-legacy-catalog [--publish]' +
+        ' | import-legacy-live <export.json> [--publish]' +
         ' | seed-site-content [--publish] [--images <dir>] | fetch-commons-images <dir>',
     );
   }

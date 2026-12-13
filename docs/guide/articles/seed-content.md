@@ -15,6 +15,13 @@ order: 45
 - أوصاف تسويقية للجامعات العشر وتصنيف QS 2027.
 - إعدادات التواصل من الموقع القديم مؤقتاً (البريد والهاتف والعنوان وساعات العمل) وعنوان SEO ووصفه. تُملأ الحقول الفارغة فقط؛ عدّلها لاحقاً من «الإعدادات».
 
+**جامعات الموقع القديم الحي دفعة واحدة:** الموقع القديم يعمل على الخادم نفسه (حاوية `afaq_postgres`)، فيمكن نقل كل ما أضافه الموظفون فيه من جامعات وتخصصات:
+
+1. `docker exec -i afaq_postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' < tools/legacy/export-catalog.sql > legacy-catalog.json`
+2. `docker compose -f infra/docker-compose.yml --env-file .env run --rm -u 0 -v "$PWD/legacy-catalog.json:/legacy-catalog.json:ro" migrate node dist/cli.js import-legacy-live /legacy-catalog.json`
+
+تُضاف مسودات (أو منشورة مع `--publish`)، ولا تُلمس جامعة أو تخصص موجود بالمعرّف نفسه، ويُطبع ما تُخطّي وسببه (دولة غير بريطانيا وأستراليا ونيوزيلندا مثلاً). المدة («3 سنوات») والرسوم («£26,500») تُحوَّل أرقاماً، وصور الموقع القديم لا تُنقل.
+
 **الخطوات**
 1. على الخادم: `docker compose -f infra/docker-compose.yml --env-file .env run --rm migrate node dist/cli.js seed-site-content`
 2. راجع النصوص من «المحتوى» و«الجامعات» في لوحة الإدارة وعدّل ما تريد، ثم فعّل الفقرات وانشر الصفحات. أو أعد الأمر مع `--publish` لينشر كل شيء عدا الشروط والأحكام.
