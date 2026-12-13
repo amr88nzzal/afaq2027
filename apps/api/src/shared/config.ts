@@ -25,7 +25,7 @@ const envSchema = z.object({
   UPLOAD_DIR: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   /** مفاتيح تشفير المستندات "k1:BASE64" (32 بايت، الأول هو الحالي). مطلوب مع UPLOAD_DIR */
   FILES_ENCRYPTION_KEYS: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
-  /** SMTP للبريد، مثل smtps://no-reply%40amrodev.com:APP_PASSWORD@smtp.gmail.com:465 */
+  /** SMTP للبريد، مثل smtps://resend:API_KEY@smtp.resend.com:465 */
   SMTP_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
   /** المرسل، مثل "Afaq Global <no-reply@amrodev.com>" */
   MAIL_FROM: z.preprocess((v) => (v === '' ? undefined : v), z.string().max(200).optional()),
@@ -44,8 +44,8 @@ const envSchema = z.object({
       .regex(/^[A-Za-z0-9_]{5,32}$/)
       .optional(),
   ),
-  /** التحقق الثنائي إلزامي لمدير النظام */
-  REQUIRE_ADMIN_TOTP: bool.default(true),
+  /** إلزام مدير النظام بالتحقق الثنائي؛ اختياري افتراضياً (قرار المالك 2026-12-13) */
+  REQUIRE_ADMIN_TOTP: bool.default(false),
   /** التنبيه التشغيلي (المرحلة 9): محادثة تيليجرام للمسؤول (رقم، والمجموعات بإشارة سالبة) */
   ALERT_TELEGRAM_CHAT_ID: z.preprocess(
     (v) => (v === '' ? undefined : v),

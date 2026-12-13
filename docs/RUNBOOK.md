@@ -112,16 +112,22 @@ ALERT_EMAIL=you@amrodev.com          # يحتاج SMTP_URL
 
 ### بريد يرتد من Yahoo/Outlook (5.7.9 أو «sender is unauthenticated»)
 
-Gmail يقبل رسائل بلا DKIM، أما Yahoo وOutlook فيرفضانها منذ 2024. الحل في DNS لا في الكود. في Cloudflare ← DNS لنطاق `amrodev.com`:
+Yahoo وOutlook يرفضان رسالة مرسلها `@amrodev.com` إن لم تكن موقَّعة DKIM باسم النطاق نفسه. Gmail الشخصي يوقّع باسم `gmail.com` فقط، وCloudflare Email Routing للاستقبال والتوجيه لا للإرسال. لذلك يُرسل التطبيق عبر مزود SMTP يوقّع للنطاق. الموصى به **Resend** (مجاني: 100 رسالة يومياً، 3000 شهرياً)، وبديله Brevo (300 يومياً).
 
-1. **SPF:** سجل TXT واحد فقط على `@`. أضف `include:_spf.google.com` إلى السجل الموجود ولا تنشئ سجلاً ثانياً، مثلاً:
-   `v=spf1 include:_spf.google.com ~all` (ومعه `include:_spf.mx.cloudflare.net` إن كنت تستعمل Email Routing).
-2. **DKIM:** في Google Admin ← Apps ← Google Workspace ← Gmail ← Authenticate email ← `amrodev.com` ← Generate new record (2048). أضف سجل TXT باسم `google._domainkey` بالقيمة المعروضة (الـ proxy غير مطبق على TXT)، انتظر دقائق ثم اضغط **Start authentication** حتى تظهر «Authenticating email with DKIM».
-3. **DMARC:** سجل TXT باسم `_dmarc`: `v=DMARC1; p=none; rua=mailto:<بريدك>@amrodev.com` (ارفعه إلى `quarantine` بعد أسبوعين من التقارير السليمة).
-4. **`MAIL_FROM`** على `@amrodev.com` نفسه، وحساب `SMTP_URL` حساب Workspace في النطاق نفسه (أو اسم مستعار له فيه). مرسل من نطاق آخر يفشل في التوافق (alignment) حتى مع DKIM.
-5. **تحقق:** `$dc exec api node dist/cli.js mail-test you@yahoo.com` ثم في Yahoo افتح الرسالة ← View raw message وابحث عن `dkim=pass` و`spf=pass` و`dmarc=pass`.
+1. أنشئ حساباً في resend.com ← Domains ← Add Domain ← `amrodev.com`. اختر «Sign in to Cloudflare» ليضيف السجلات تلقائياً، أو أضفها يدوياً في Cloudflare ← DNS كما يعرضها Resend (كلها **DNS only**):
+   - `TXT  resend._domainkey` ← مفتاح DKIM.
+   - `MX   send` ← `feedback-smtp.<region>.amazonses.com` أولوية 10، و`TXT send` ← `v=spf1 include:amazonses.com ~all`.
+   سجلات `send` على نطاق فرعي، فلا تمس سجلات MX وSPF الحالية لـ Email Routing على `@`.
+2. **DMARC:** `TXT _dmarc` ← `v=DMARC1; p=none; rua=mailto:<بريدك المُوجَّه>@amrodev.com` (يمكن رفعه لاحقاً إلى `quarantine`).
+3. بعد أن يظهر النطاق **Verified**: API Keys ← Create (صلاحية Sending access لهذا النطاق)، ثم في `.env`:
+   ```bash
+   SMTP_URL=smtps://resend:re_xxxxxxxx@smtp.resend.com:465
+   MAIL_FROM="Afaq Global <no-reply@amrodev.com>"
+   ```
+   ثم `$dc up -d api`.
+4. **تحقق:** `$dc exec api node dist/cli.js mail-test you@yahoo.com`، ثم في Yahoo افتح الرسالة ← View raw message وابحث عن `dkim=pass` و`dmarc=pass`.
 
-الرسالة المرتدة تصل لصندوق المرسل لا للتطبيق، فالتطبيق يعدّها «أُرسلت». أعد إرسال الدعوة من شاشة الموظفين بعد الإصلاح.
+الرسالة المرتدة تصل لصندوق المرسل لا للتطبيق، فالتطبيق يعدّها «أُرسلت». بعد الإصلاح أعد إرسال الدعوة من شاشة الموظفين.
 
 ### البوت لا يرد على /start
 
