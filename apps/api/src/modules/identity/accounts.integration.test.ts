@@ -764,6 +764,17 @@ describe('تيليجرام والإشعارات', () => {
     expect(
       (await request(app).get('/api/v1/account/telegram').set(bearer(t))).body.data,
     ).toMatchObject({ linked: true, username: 'layla' });
+    // الرمز وحده (ملصوقاً دون /start) يربط أيضاً
+    const again = await request(app).post('/api/v1/account/telegram/link').set(bearer(t));
+    await handleTelegramUpdate(appDb, telegram, {
+      update_id: 31,
+      message: {
+        text: again.body.data.code,
+        chat: { id: 777, type: 'private' },
+        from: { username: 'layla' },
+      },
+    });
+    expect(telegramCalls.at(-1)?.params['text']).toContain('تم ربط حسابك');
     // الرمز لمرة واحدة
     await handleTelegramUpdate(appDb, telegram, {
       update_id: 4,

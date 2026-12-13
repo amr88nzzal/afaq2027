@@ -5,7 +5,15 @@ import { pino } from 'pino';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
-import { backupProbe, backupState, filesProbe, runProbes, type Probe } from './health.js';
+import {
+  backupProbe,
+  backupState,
+  filesProbe,
+  runProbes,
+  TELEGRAM_STALE_MS,
+  telegramProbe,
+  type Probe,
+} from './health.js';
 
 const probe = (name: string, critical: boolean, state: Probe['run']): Probe => ({
   name,
@@ -96,5 +104,20 @@ describe('فحص النسخ الاحتياطي', () => {
     const r = await runProbes([filesProbe(path.join(dir, 'missing'))]);
     expect(r.checks['files']).toBe('down');
     expect(r.critical).toBe(true);
+  });
+});
+
+describe('telegramProbe', () => {
+  it('up ما دام الاستطلاع يعمل أو فشل لحظياً، وdegraded بعد دقيقتين من الفشل', async () => {
+    const state = { lastOkAt: 1_000 as number | null, lastError: null as string | null };
+    let now = 1_000;
+    const probe = telegramProbe(state, 0, () => now);
+    expect(await probe.run()).toBe('up');
+    state.lastError = 'webhook is set';
+    now = 1_000 + 60_000;
+    expect(await probe.run()).toBe('up');
+    now = 1_000 + TELEGRAM_STALE_MS + 1;
+    expect(await probe.run()).toBe('degraded');
+    expect(probe.critical).toBe(false);
   });
 });

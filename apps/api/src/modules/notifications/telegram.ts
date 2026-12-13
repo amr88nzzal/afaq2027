@@ -86,6 +86,16 @@ const REPLIES: Record<Lang, { linked: string; invalid: string; help: string }> =
 };
 
 /**
+ * يستخرج رمز الربط من "/start CODE" أو من الرمز وحده (حين يلصقه المستخدم يدوياً).
+ * Extracts the link code from "/start CODE" or a bare pasted code.
+ */
+export const parseLinkCode = (text: string): string | null => {
+  const t = text.trim();
+  const m = /^\/start(?:@\w+)?\s+([A-Z0-9]{6,20})$/i.exec(t) ?? /^([A-HJ-NP-Z2-9]{10})$/i.exec(t);
+  return m ? m[1]!.toUpperCase() : null;
+};
+
+/**
  * يعالج تحديثاً واحداً: "/start CODE" في محادثة خاصة يربط المحادثة بصاحب الرمز.
  * Handles one update; only private chats can link.
  */
@@ -99,12 +109,11 @@ export const handleTelegramUpdate = async (
   if (!msg?.text || !chatId || msg.chat?.type !== 'private') return;
   // لغة تيليجرام إن كانت إنجليزية، وإلا العربية (اللغة الافتراضية)
   const fallback: Lang = msg.from?.language_code?.startsWith('en') ? 'en' : 'ar';
-  const match = /^\/start(?:@\w+)?\s+([A-Z0-9]{6,20})\s*$/i.exec(msg.text.trim());
-  if (!match) {
+  const code = parseLinkCode(msg.text);
+  if (!code) {
     await api.call('sendMessage', { chat_id: chatId, text: REPLIES[fallback].help });
     return;
   }
-  const code = match[1]!.toUpperCase();
   const linked = await withActor(db, { kind: 'system' }, async (ctx) => {
     const row = await ctx.trx
       .deleteFrom('telegramLinkCodes')
@@ -140,6 +149,55 @@ export const handleTelegramUpdate = async (
   });
 };
 
+/** حالة الاستقبال لفحص الجاهزية وأمر telegram-check */
+export type PollerState = {
+  /** آخر استطلاع ناجح (ms) */
+  lastOkAt: number | null;
+  /** آخر خطأ، مثل تعارض webhook أو عملية أخرى تستطلع بالتوكن نفسه */
+  lastError: string | null;
+};
+
+/**
+ * شرح أسباب فشل الاستقبال الشائعة. 409 يعني أن التوكن مستعمل في مكان آخر:
+ * webhook مضبوط (من مشروع سابق) أو عملية أخرى تستدعي getUpdates بالتوكن نفسه.
+ */
+export const explainTelegramError = (message: string, status?: number): string => {
+  if (status === 409 && /webhook/i.test(message)) {
+    return 'webhook is set on this bot token (another project receives the updates): run `node dist/cli.js telegram-check` and remove it, or use a new bot';
+  }
+  if (status === 409) {
+    return 'another process is polling this bot token (getUpdates conflict): stop it, or use a new bot for this site';
+  }
+  if (status === 401 || status === 404) return 'TELEGRAM_BOT_TOKEN is invalid or revoked';
+  return message;
+};
+
+/**
+ * يتحقق عند البدء: التوكن صالح، اسم البوت يطابق TELEGRAM_BOT_USERNAME (وإلا تفتح روابط
+ * الربط بوتاً آخر)، ولا webhook يسرق التحديثات. لا يحذف الـ webhook تلقائياً لأنه قد يخص مشروعاً آخر.
+ */
+export const checkTelegramSetup = async (
+  api: TelegramApi,
+  expectedUsername: string,
+): Promise<{ username: string; webhookUrl: string; problems: string[] }> => {
+  const me = await api.call<{ username?: string }>('getMe');
+  const hook = await api.call<{ url?: string; pending_update_count?: number }>('getWebhookInfo');
+  const username = me.username ?? '';
+  const webhookUrl = hook.url ?? '';
+  const problems: string[] = [];
+  if (username.toLowerCase() !== expectedUsername.toLowerCase()) {
+    problems.push(
+      `TELEGRAM_BOT_USERNAME is "${expectedUsername}" but the token belongs to "@${username}": link buttons open the wrong bot`,
+    );
+  }
+  if (webhookUrl) {
+    problems.push(
+      `a webhook is set (${new URL(webhookUrl).host}): updates go there, not to this site`,
+    );
+  }
+  return { username, webhookUrl, problems };
+};
+
 /**
  * استقبال التحديثات بالاستطلاع الطويل (getUpdates): لا يحتاج مساراً عاماً ولا webhook.
  * الإزاحة في الذاكرة؛ بعد إعادة التشغيل قد يُعاد تحديث، والرمز يُستهلك مرة واحدة فلا ضرر.
@@ -148,10 +206,23 @@ export const startTelegramPoller = (
   db: Db,
   api: TelegramApi,
   logger: Logger,
-): { stop: () => void } => {
+  opts: { botUsername?: string; retryMs?: number } = {},
+): { stop: () => void; state: PollerState; done: Promise<void> } => {
   let stopped = false;
   let offset = 0;
+  const state: PollerState = { lastOkAt: null, lastError: null };
+  const retryMs = opts.retryMs ?? 10_000;
   const loop = async () => {
+    if (opts.botUsername) {
+      try {
+        const setup = await checkTelegramSetup(api, opts.botUsername);
+        for (const p of setup.problems) logger.error(`telegram: ${p}`);
+      } catch (err) {
+        const e = err as { message?: string; status?: number };
+        logger.error(`telegram: ${explainTelegramError(e.message ?? String(err), e.status)}`);
+      }
+    }
+    let lastLogged = '';
     while (!stopped) {
       try {
         const updates = await api.call<Update[]>('getUpdates', {
@@ -159,6 +230,10 @@ export const startTelegramPoller = (
           timeout: 25,
           allowed_updates: ['message'],
         });
+        state.lastOkAt = Date.now();
+        if (state.lastError) logger.info('telegram polling recovered');
+        state.lastError = null;
+        lastLogged = '';
         for (const u of updates) {
           offset = Math.max(offset, u.update_id + 1);
           await handleTelegramUpdate(db, api, u).catch((err: unknown) =>
@@ -167,13 +242,21 @@ export const startTelegramPoller = (
         }
       } catch (err) {
         if (stopped) return;
-        logger.warn({ err: err instanceof Error ? err.message : err }, 'telegram polling error');
-        await new Promise((r) => setTimeout(r, 10_000).unref());
+        const e = err as { message?: string; status?: number };
+        state.lastError = explainTelegramError(e.message ?? String(err), e.status);
+        // الخطأ نفسه يُسجَّل مرة واحدة حتى يتغير، لا كل 10 ثوانٍ
+        if (state.lastError !== lastLogged) {
+          logger.error(`telegram polling: ${state.lastError}`);
+          lastLogged = state.lastError;
+        }
+        await new Promise((r) => setTimeout(r, retryMs).unref());
       }
     }
   };
-  void loop();
+  const done = loop();
   return {
+    state,
+    done,
     stop: () => {
       stopped = true;
     },

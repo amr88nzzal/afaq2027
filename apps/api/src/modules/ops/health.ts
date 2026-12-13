@@ -76,6 +76,24 @@ export const outboxProbe = (db: Db): Probe => ({
     }),
 });
 
+/**
+ * استقبال رسائل بوت تيليجرام: degraded إن فشل الاستطلاع أكثر من دقيقتين
+ * (webhook أو عملية أخرى بالتوكن نفسه)، فلا يكتمل ربط الحسابات.
+ */
+export const TELEGRAM_STALE_MS = 2 * 60_000;
+export const telegramProbe = (
+  state: { lastOkAt: number | null; lastError: string | null },
+  startedAt = Date.now(),
+  now: () => number = Date.now,
+): Probe => ({
+  name: 'telegram',
+  critical: false,
+  run: async () => {
+    if (!state.lastError) return 'up';
+    return now() - (state.lastOkAt ?? startedAt) > TELEGRAM_STALE_MS ? 'degraded' : 'up';
+  },
+});
+
 /** حالة النسخ الاحتياطي كما تكتبها حاوية backup في status.json */
 export type BackupStatus = {
   backup?: { result: 'ok' | 'fail'; at: string; message?: string };

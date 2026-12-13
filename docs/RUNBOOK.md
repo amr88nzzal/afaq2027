@@ -107,3 +107,34 @@ ALERT_EMAIL=you@amrodev.com          # يحتاج SMTP_URL
 - [ ] Cloudflare: SSL «Full (strict)»، «Always Use HTTPS»، WAF Managed Rules، وBot Fight Mode.
 - [ ] كل موظف بحساب خاص، ومدير النظام بتحقق ثنائي (إلزامي)، ولا حسابات تجريبية.
 - [ ] أول نسخة احتياطية وأول استعادة تجريبية نجحتا، ووصل تنبيه تجريبي (أوقف `postgres` دقيقة واحدة في نافذة صيانة).
+
+## 6. أعطال البريد وتيليجرام
+
+### بريد يرتد من Yahoo/Outlook (5.7.9 أو «sender is unauthenticated»)
+
+Gmail يقبل رسائل بلا DKIM، أما Yahoo وOutlook فيرفضانها منذ 2024. الحل في DNS لا في الكود. في Cloudflare ← DNS لنطاق `amrodev.com`:
+
+1. **SPF:** سجل TXT واحد فقط على `@`. أضف `include:_spf.google.com` إلى السجل الموجود ولا تنشئ سجلاً ثانياً، مثلاً:
+   `v=spf1 include:_spf.google.com ~all` (ومعه `include:_spf.mx.cloudflare.net` إن كنت تستعمل Email Routing).
+2. **DKIM:** في Google Admin ← Apps ← Google Workspace ← Gmail ← Authenticate email ← `amrodev.com` ← Generate new record (2048). أضف سجل TXT باسم `google._domainkey` بالقيمة المعروضة (الـ proxy غير مطبق على TXT)، انتظر دقائق ثم اضغط **Start authentication** حتى تظهر «Authenticating email with DKIM».
+3. **DMARC:** سجل TXT باسم `_dmarc`: `v=DMARC1; p=none; rua=mailto:<بريدك>@amrodev.com` (ارفعه إلى `quarantine` بعد أسبوعين من التقارير السليمة).
+4. **`MAIL_FROM`** على `@amrodev.com` نفسه، وحساب `SMTP_URL` حساب Workspace في النطاق نفسه (أو اسم مستعار له فيه). مرسل من نطاق آخر يفشل في التوافق (alignment) حتى مع DKIM.
+5. **تحقق:** `$dc exec api node dist/cli.js mail-test you@yahoo.com` ثم في Yahoo افتح الرسالة ← View raw message وابحث عن `dkim=pass` و`spf=pass` و`dmarc=pass`.
+
+الرسالة المرتدة تصل لصندوق المرسل لا للتطبيق، فالتطبيق يعدّها «أُرسلت». أعد إرسال الدعوة من شاشة الموظفين بعد الإصلاح.
+
+### البوت لا يرد على /start
+
+الموقع يستقبل رسائل البوت بالاستطلاع (`getUpdates`)، وتيليجرام يسمح بمستقبِل واحد لكل توكن. إن كان التوكن من مشروع سابق فذاك المشروع يأخذ الرسائل (webhook مضبوط، أو عملية تستطلع). منذ هذا الإصلاح يكتب الـ API السبب في السجل ويظهر `telegram: degraded` في `/health/ready`:
+
+```bash
+$dc logs api --since 1h | grep -i telegram       # السبب بوضوح: webhook / another process / token invalid / username mismatch
+$dc exec api node dist/cli.js telegram-check     # اسم البوت الحقيقي للتوكن، وأي webhook
+```
+
+- **`PROBLEM: TELEGRAM_BOT_USERNAME ... belongs to "@X"`**: صحّح `TELEGRAM_BOT_USERNAME=X` في `.env` ثم `$dc up -d api`.
+- **`webhook: https://...`**: الـ webhook يخص المشروع القديم. الأفضل (موصى به): بوت جديد للموقع من @BotFather (`/newbot`) وضع توكنه واسمه في `.env`، فيبقى القديم يعمل. أو، إن لم يعد القديم يحتاجه: `$dc exec api node dist/cli.js telegram-check --delete-webhook` ثم `$dc up -d api`.
+- **لا webhook والسجل يقول `another process is polling`**: عملية أخرى تستطلع بالتوكن نفسه. أوقف الـ API ثم افحص: `$dc stop api && $dc run --rm --no-deps api node dist/cli.js telegram-check --poll-test; $dc up -d api`. استمرار 409 يعني أن المشروع القديم يستطلع: ابحث عنه على الخادم (`docker ps`، `pm2 ls`، `systemctl list-units | grep -i bot`) وأوقفه، أو استعمل بوتاً جديداً.
+
+بعد الإصلاح: من صفحة الحساب «ربط تيليجرام» ← «فتح البوت» ← Start، أو أرسل الرمز وحده للبوت.
+
