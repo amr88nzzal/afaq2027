@@ -180,8 +180,10 @@ export const updateUser = async (
 ): Promise<void> => {
   const user = await ctx.trx
     .selectFrom('users')
-    .select(['id', 'kind', 'status'])
+    .select(['id', 'status'])
     .where('id', '=', id)
+    // الموظفون فقط: الطالب يُفعَّل ويُعطَّل من شاشة الطلاب (students.manage)
+    .where('kind', '=', 'staff')
     .forUpdate()
     .executeTakeFirst();
   if (!user) throw notFound();
@@ -192,9 +194,6 @@ export const updateUser = async (
   }
   if (input.status === 'disabled' && id === auth.userId) {
     throw new AppError('CANNOT_DISABLE_SELF', 409, 'لا يمكنك تعطيل حسابك');
-  }
-  if (input.roleIds && user.kind === 'student') {
-    throw new AppError('VALIDATION_ERROR', 400, 'الطالب لا يحمل أدواراً');
   }
 
   if (input.fullName !== undefined || input.status !== undefined) {
@@ -256,6 +255,8 @@ export const resetPassword = async (
     .selectFrom('users')
     .select(['id'])
     .where('id', '=', id)
+    // كلمة المرور المؤقتة للموظفين فقط؛ الطالب يستعيد كلمة مروره بالبريد
+    .where('kind', '=', 'staff')
     .executeTakeFirst();
   if (!user) throw notFound();
   if ((await isAdmin(ctx, id)) && !(await isAdmin(ctx, auth.userId))) {

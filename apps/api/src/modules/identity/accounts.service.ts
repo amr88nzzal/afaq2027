@@ -253,6 +253,35 @@ export const resendInvite = async (ctx: Ctx, userId: string): Promise<void> => {
   await audit(ctx, { action: 'invite_resent', entity: 'users', entityId: userId });
 };
 
+/**
+ * تفعيل حساب طالب أو تعطيله (شاشة الطلاب). التعطيل يُنهي جلساته فوراً.
+ * يقتصر على kind = 'student': حسابات الموظفين تُدار من شاشة «الموظفون» (users.manage).
+ * التغيير يُسجَّل في التدقيق عبر مشغّل users_audit.
+ */
+export const setStudentStatus = async (
+  ctx: Ctx,
+  userId: string,
+  status: 'active' | 'disabled',
+): Promise<void> => {
+  const updated = await ctx.trx
+    .updateTable('users')
+    .set({ status, updatedAt: sql`now()` })
+    .where('id', '=', userId)
+    .where('kind', '=', 'student')
+    .returning('id')
+    .executeTakeFirst();
+  if (!updated) throw new AppError('NOT_FOUND', 404, 'العنصر غير موجود');
+  if (status === 'disabled') {
+    await ctx.trx
+      .updateTable('refreshTokens')
+      .set({ revokedAt: new Date() })
+      .where('userId', '=', userId)
+      .where('revokedAt', 'is', null)
+      .execute();
+  }
+  invalidateAuthCache(userId);
+};
+
 /** قبول الدعوة: كلمة مرور + موافقة الخصوصية، ثم جلسة مباشرة */
 export const acceptInvite = async (
   db: Db,

@@ -5,7 +5,6 @@ import {
   Modal,
   MultiSelect,
   Pagination,
-  SegmentedControl,
   Stack,
   Table,
   Text,
@@ -34,7 +33,6 @@ export const UsersPage = () => {
   const { user: me } = useAuth();
   const qc = useQueryClient();
   const manage = can(me, 'users.manage');
-  const [kind, setKind] = useState<'all' | 'staff' | 'student'>('all');
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search, 300);
   const [page, setPage] = useState(1);
@@ -42,10 +40,9 @@ export const UsersPage = () => {
   const [temp, setTemp] = useState<string | null>(null);
 
   const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
-  if (kind !== 'all') params.set('kind', kind);
   if (debounced) params.set('search', debounced);
   const users = useQuery({
-    queryKey: ['admin', 'users', kind, debounced, page],
+    queryKey: ['admin', 'users', debounced, page],
     queryFn: () => apiRequest<UserRow[], { total: number }>('GET', `/api/v1/admin/users?${params}`),
   });
   const roles = useQuery({
@@ -101,37 +98,26 @@ export const UsersPage = () => {
         <Title order={2}>{t('admin.users.title')}</Title>
         {manage && <Button onClick={() => setEditing('new')}>{t('admin.users.add')}</Button>}
       </Group>
-      <Group align="end">
-        <TextInput
-          label={t('admin.users.search')}
-          value={search}
-          onChange={(e) => {
-            setSearch(e.currentTarget.value);
-            setPage(1);
-          }}
-          style={{ flex: 1 }}
-        />
-        <SegmentedControl
-          aria-label={t('admin.users.kind')}
-          value={kind}
-          onChange={(v) => {
-            setKind(v as typeof kind);
-            setPage(1);
-          }}
-          data={[
-            { value: 'all', label: t('admin.users.all') },
-            { value: 'staff', label: t('admin.users.staff') },
-            { value: 'student', label: t('admin.users.student') },
-          ]}
-        />
-      </Group>
+      {/* الموظفون فقط: حسابات الطلاب تُدار من شاشة «الطلاب» */}
+      <Text size="sm" c="dimmed">
+        {t('admin.users.studentsHint')}
+      </Text>
+      <TextInput
+        label={t('admin.users.search')}
+        type="search"
+        value={search}
+        onChange={(e) => {
+          setSearch(e.currentTarget.value);
+          setPage(1);
+        }}
+        maw={420}
+      />
       <Table.ScrollContainer minWidth={700}>
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>{t('auth.fullName')}</Table.Th>
               <Table.Th>{t('auth.email')}</Table.Th>
-              <Table.Th>{t('admin.users.kind')}</Table.Th>
               <Table.Th>{t('admin.users.roles')}</Table.Th>
               <Table.Th>{t('admin.users.status')}</Table.Th>
               <Table.Th>{t('admin.users.lastLogin')}</Table.Th>
@@ -141,7 +127,7 @@ export const UsersPage = () => {
           <Table.Tbody>
             {users.data?.data.length === 0 && (
               <Table.Tr>
-                <Table.Td colSpan={7}>
+                <Table.Td colSpan={6}>
                   <Text c="dimmed">{t('admin.users.empty')}</Text>
                 </Table.Td>
               </Table.Tr>
@@ -152,7 +138,6 @@ export const UsersPage = () => {
                 <Table.Td dir="ltr" style={{ textAlign: 'start' }}>
                   {u.email}
                 </Table.Td>
-                <Table.Td>{t(`admin.users.${u.kind}`)}</Table.Td>
                 <Table.Td>
                   <Group gap={4}>
                     {u.roleIds.map((id) => {
@@ -235,11 +220,7 @@ export const UsersPage = () => {
         onSubmit={(body) =>
           editing === 'new'
             ? create.mutate(body)
-            : editing &&
-              update.mutate({
-                id: editing.id,
-                body: editing.kind === 'student' ? { fullName: body.fullName } : body,
-              })
+            : editing && update.mutate({ id: editing.id, body })
         }
       />
       <TempPasswordModal value={temp} onClose={() => setTemp(null)} />
@@ -289,14 +270,12 @@ const UserModal = ({ user, roles, busy, onClose, onSubmit }: ModalProps) => {
             value={email}
             onChange={(e) => setEmail(e.currentTarget.value)}
           />
-          {existing?.kind !== 'student' && (
-            <MultiSelect
-              label={t('admin.users.roles')}
-              data={roles.map((r) => ({ value: r.id, label: roleName(r, i18n.language) }))}
-              value={roleIds}
-              onChange={setRoleIds}
-            />
-          )}
+          <MultiSelect
+            label={t('admin.users.roles')}
+            data={roles.map((r) => ({ value: r.id, label: roleName(r, i18n.language) }))}
+            value={roleIds}
+            onChange={setRoleIds}
+          />
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>
               {t('admin.users.cancel')}

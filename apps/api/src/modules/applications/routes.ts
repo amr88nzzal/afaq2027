@@ -7,6 +7,7 @@ import {
   applicationUpdateSchema,
   assignSchema,
   inviteStudentSchema,
+  studentStatusSchema,
   documentUploadQuerySchema,
   MAX_DOCUMENT_BYTES,
   messageInputSchema,
@@ -19,7 +20,8 @@ import { withActor, type Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
 import { contentDisposition, type FileStore } from '../../shared/files.js';
 import { actorOf, createAuthenticate, requireKind, requirePermission } from '../identity/index.js';
-import { inviteStudent, resendInvite } from '../identity/accounts.service.js';
+import { invalidateAuthCache } from '../identity/auth-cache.js';
+import { inviteStudent, resendInvite, setStudentStatus } from '../identity/accounts.service.js';
 import {
   deleteDocument,
   getDocumentForDownload,
@@ -250,6 +252,19 @@ export const createApplicationsAdminRouter = (
       return null;
     }, 204),
   );
+  // تفعيل/تعطيل حساب الطالب: من شاشة الطلاب لا من شاشة الموظفين
+  router.patch('/students/:id/status', manageStudents, async (req, res, next) => {
+    try {
+      const { id } = idParam.parse(req.params);
+      const { status } = studentStatusSchema.parse(req.body);
+      await withActor(db, actorOf(req), (ctx) => setStudentStatus(ctx, id, status));
+      // بعد الالتزام: لا يبقى في الذاكرة المؤقتة ما قرأه طلب متزامن قبله
+      invalidateAuthCache(id);
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
   router.get(
     '/students/:id',
     readStudents,

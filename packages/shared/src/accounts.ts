@@ -45,6 +45,10 @@ export const inviteStudentSchema = z.object({
 });
 export type InviteStudentInput = z.infer<typeof inviteStudentSchema>;
 
+/** تفعيل حساب طالب أو تعطيله من شاشة الطلاب (students.manage) */
+export const studentStatusSchema = z.object({ status: z.enum(['active', 'disabled']) });
+export type StudentStatusInput = z.infer<typeof studentStatusSchema>;
+
 export const preferencesSchema = z.object({ locale: z.enum(LOCALES) });
 export type PreferencesInput = z.infer<typeof preferencesSchema>;
 

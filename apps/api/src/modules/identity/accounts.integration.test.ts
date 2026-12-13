@@ -394,7 +394,11 @@ describe('دعوة الطلاب', () => {
     const detail = await request(app)
       .get(`/api/v1/admin/students/${studentId}`)
       .set(bearer(counselorToken));
-    expect(detail.body.data.account).toEqual({ emailVerified: false, invitePending: true });
+    expect(detail.body.data.account).toEqual({
+      status: 'active',
+      emailVerified: false,
+      invitePending: true,
+    });
     // لا يدخل بأي كلمة قبل القبول
     const login = await request(app)
       .post('/api/v1/auth/student/login')
@@ -442,11 +446,127 @@ describe('دعوة الطلاب', () => {
     const detail = await request(app)
       .get(`/api/v1/admin/students/${studentId}`)
       .set(bearer(counselorToken));
-    expect(detail.body.data.account).toEqual({ emailVerified: true, invitePending: false });
+    expect(detail.body.data.account).toEqual({
+      status: 'active',
+      emailVerified: true,
+      invitePending: false,
+    });
     const resend = await request(app)
       .post(`/api/v1/admin/students/${studentId}/invite`)
       .set(bearer(counselorToken));
     expect(resend.body.error.code).toBe('INVITE_NOT_PENDING');
+  });
+});
+
+describe('فصل الموظفين عن الطلاب', () => {
+  let managerToken: string;
+  let counselor: string;
+  let viewer: string;
+  let layla: string;
+  let staffId: string;
+
+  it('شاشة الموظفين لا تعرض الطلاب ولا تعدّلهم ولو طُلب kind=student', async () => {
+    // دور غير مدير يملك إدارة الموظفين (المدير يحتاج TOTP في هذا الاختبار)
+    const role = await owner
+      .insertInto('roles')
+      .values({ key: 'staff_manager', nameAr: 'مدير موظفين', nameEn: 'Staff manager' })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await owner
+      .insertInto('rolePermissions')
+      .values(['users.read', 'users.manage'].map((permission) => ({ roleId: role.id, permission })))
+      .execute();
+    staffId = await createStaff('manager@afaq.test', 'staff_manager');
+    managerToken = (await staffLogin('manager@afaq.test')).accessToken!;
+    counselor = (await staffLogin('counselor@afaq.test')).accessToken!;
+    viewer = (await staffLogin('viewer@afaq.test')).accessToken!;
+    const student = await owner
+      .selectFrom('users')
+      .select('id')
+      .where('email', '=', 'layla@afaq.test')
+      .executeTakeFirstOrThrow();
+    layla = student.id;
+
+    for (const q of ['', '?kind=student', '?search=layla']) {
+      const res = await request(app).get(`/api/v1/admin/users${q}`).set(bearer(managerToken));
+      expect(res.status).toBe(200);
+      expect(res.body.data.every((u: { kind: string }) => u.kind === 'staff')).toBe(true);
+      expect(res.body.data.some((u: { email: string }) => u.email === 'layla@afaq.test')).toBe(
+        false,
+      );
+    }
+    const patch = await request(app)
+      .patch(`/api/v1/admin/users/${layla}`)
+      .set(bearer(managerToken))
+      .send({ status: 'disabled' });
+    expect(patch.status).toBe(404);
+    const reset = await request(app)
+      .post(`/api/v1/admin/users/${layla}/reset-password`)
+      .set(bearer(managerToken));
+    expect(reset.status).toBe(404);
+    // المستشار لا يملك users.read
+    expect((await request(app).get('/api/v1/admin/users').set(bearer(counselor))).status).toBe(403);
+  });
+
+  it('تعطيل الطالب من شاشة الطلاب يُنهي جلساته، ويُسجَّل، ولا يمس الموظفين', async () => {
+    const login = await request(app)
+      .post('/api/v1/auth/student/login')
+      .send({ email: 'layla@afaq.test', password: PASSWORD });
+    expect(login.status).toBe(200);
+    const studentToken = login.body.data.accessToken as string;
+    const cookie = login.headers['set-cookie'];
+
+    // المشاهد لا يملك students.manage
+    await request(app)
+      .patch(`/api/v1/admin/students/${layla}/status`)
+      .set(bearer(viewer))
+      .send({ status: 'disabled' })
+      .expect(403);
+    // مدخل غير صالح
+    await request(app)
+      .patch(`/api/v1/admin/students/${layla}/status`)
+      .set(bearer(counselor))
+      .send({ status: 'deleted' })
+      .expect(400);
+    // حساب موظف عبر مسار الطلاب: غير موجود
+    await request(app)
+      .patch(`/api/v1/admin/students/${staffId}/status`)
+      .set(bearer(counselor))
+      .send({ status: 'disabled' })
+      .expect(404);
+
+    await request(app)
+      .patch(`/api/v1/admin/students/${layla}/status`)
+      .set(bearer(counselor))
+      .send({ status: 'disabled' })
+      .expect(204);
+    await request(app).get('/api/v1/auth/me').set(bearer(studentToken)).expect(401);
+    const refresh = await request(app).post('/api/v1/auth/refresh').set('cookie', cookie);
+    expect(refresh.status).toBe(401);
+    const again = await request(app)
+      .post('/api/v1/auth/student/login')
+      .send({ email: 'layla@afaq.test', password: PASSWORD });
+    expect(again.status).toBe(401);
+    const detail = await request(app).get(`/api/v1/admin/students/${layla}`).set(bearer(counselor));
+    expect(detail.body.data.account.status).toBe('disabled');
+
+    const logs = await owner
+      .selectFrom('auditLogs')
+      .select(['action', 'entity'])
+      .where('entityId', '=', layla)
+      .where('action', '=', 'update')
+      .execute();
+    expect(logs.length).toBeGreaterThan(0);
+
+    await request(app)
+      .patch(`/api/v1/admin/students/${layla}/status`)
+      .set(bearer(counselor))
+      .send({ status: 'active' })
+      .expect(204);
+    await request(app)
+      .post('/api/v1/auth/student/login')
+      .send({ email: 'layla@afaq.test', password: PASSWORD })
+      .expect(200);
   });
 });
 
