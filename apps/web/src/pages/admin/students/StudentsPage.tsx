@@ -1,6 +1,7 @@
 import {
   Anchor,
   Badge,
+  Button,
   Group,
   Pagination,
   Stack,
@@ -16,7 +17,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StudentRow } from '@afaq/shared';
 import { apiRequest } from '../../../api/client';
+import { can, useAuth } from '../../../auth/store';
 import { countryName, dateText } from '../../../features/applications/format';
+import { InviteStudentModal } from './InviteStudentModal';
 
 const PAGE_SIZE = 25;
 
@@ -26,6 +29,8 @@ export const StudentsPage = () => {
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search, 300);
   const [page, setPage] = useState(1);
+  const [inviting, setInviting] = useState(false);
+  const { user } = useAuth();
   const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
   if (debounced) params.set('search', debounced);
   const list = useQuery({
@@ -37,7 +42,13 @@ export const StudentsPage = () => {
 
   return (
     <Stack>
-      <Title order={2}>{t('admin.students.title')}</Title>
+      <Group justify="space-between">
+        <Title order={2}>{t('admin.students.title')}</Title>
+        {can(user, 'students.manage') && (
+          <Button onClick={() => setInviting(true)}>{t('admin.students.invite')}</Button>
+        )}
+      </Group>
+      <InviteStudentModal opened={inviting} onClose={() => setInviting(false)} />
       <TextInput
         label={t('admin.students.search')}
         type="search"

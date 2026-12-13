@@ -3,8 +3,10 @@ import type { Logger } from 'pino';
 import type { ApiEnvelope, Health } from '@afaq/shared';
 import type { Db } from './db/index.js';
 import {
+  createAccountRouter,
   createAdminRouter,
   createAuthRouter,
+  setAuthPolicy,
   type AuthSettings,
 } from './modules/identity/index.js';
 import { createCatalogAdminRouter, createCatalogPublicRouter } from './modules/catalog/index.js';
@@ -23,6 +25,8 @@ export type AppDeps = {
     settings: AuthSettings;
     cookieSecure: boolean;
     loginRateLimit?: { windowMs: number; max: number };
+    /** اسم بوت تيليجرام (بلا @)؛ غيابه = الربط غير متاح */
+    telegramBotUsername?: string;
   };
   /** تخزين المستندات المشفّر؛ غيابه = الرفع والتنزيل يردّان 503 */
   files?: FileStore;
@@ -50,7 +54,9 @@ export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Expres
   const api = Router();
   app.use('/api/v1', api);
   if (identity) {
+    setAuthPolicy({ requireAdminTotp: !!identity.settings.requireAdminTotp });
     api.use('/auth', createAuthRouter(identity));
+    api.use('/account', createAccountRouter(identity));
     api.use('/admin', createAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/admin', createCatalogAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/catalog', createCatalogPublicRouter(identity.db));

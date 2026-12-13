@@ -33,4 +33,28 @@ describe('loadConfig: المستندات', () => {
     const key = `k1:${Buffer.alloc(32, 1).toString('base64')}`;
     expect(loadConfig({ UPLOAD_DIR: '/x', FILES_ENCRYPTION_KEYS: key }).UPLOAD_DIR).toBe('/x');
   });
+  it('تيليجرام: التوكن والاسم معاً، والإنتاج يشترط PUBLIC_URL', () => {
+    expect(() => loadConfig({ TELEGRAM_BOT_TOKEN: '123:' + 'a'.repeat(35) })).toThrow(
+      /go together/,
+    );
+    const c = loadConfig({
+      TELEGRAM_BOT_TOKEN: '123:' + 'a'.repeat(35),
+      TELEGRAM_BOT_USERNAME: '@afaq_bot',
+    });
+    expect(c.TELEGRAM_BOT_USERNAME).toBe('afaq_bot');
+    expect(c.REQUIRE_ADMIN_TOTP).toBe(true);
+    const prod = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://a@b/c',
+      JWT_SECRET: 'x'.repeat(40),
+    };
+    expect(() => loadConfig(prod)).toThrow(/PUBLIC_URL/);
+    expect(() =>
+      loadConfig({
+        ...prod,
+        PUBLIC_URL: 'https://a.test',
+        SMTP_URL: 'smtps://u:p@smtp.gmail.com:465',
+      }),
+    ).toThrow(/MAIL_FROM/);
+  });
 });

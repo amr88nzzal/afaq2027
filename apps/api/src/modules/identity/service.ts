@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import {
   PERMISSIONS,
+  PRIVACY_VERSION,
   type ChangePasswordInput,
+  type MfaChallenge,
   type LoginInput,
   type Me,
   type Permission,
@@ -13,9 +15,12 @@ import {
 import type { Db } from '../../db/index.js';
 import { audit, withActor, type Actor, type Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
-import { invalidateAuthCache } from './auth-cache.js';
+import type { SecretBox } from '../../shared/secrets.js';
+import { enqueueNotification } from '../notifications/outbox.js';
+import { issueAccountToken } from './account-tokens.js';
+import { authPolicy, invalidateAuthCache } from './auth-cache.js';
 import { checkPasswordPolicy, dummyVerify, hashPassword, verifyPassword } from './password.js';
-import { generateOpaqueToken, sha256, signAccessToken } from './tokens.js';
+import { generateOpaqueToken, sha256, signAccessToken, signMfaToken } from './tokens.js';
 
 export const MAX_FAILED_LOGINS = 10;
 export const LOCK_MINUTES = 15;
@@ -24,7 +29,13 @@ export type AuthSettings = {
   jwtSecret: string;
   accessTtlSeconds: number;
   refreshTtlDays: number;
+  /** مدير النظام ملزم بالتحقق الثنائي (REQUIRE_ADMIN_TOTP)؛ الافتراضي لا */
+  requireAdminTotp?: boolean;
+  /** تشفير سر TOTP؛ غيابه = إعداد التحقق الثنائي يرد 503 */
+  secretBox?: SecretBox;
 };
+
+export const MFA_TOKEN_TTL_SECONDS = 300;
 
 export type Client = { ip?: string; userAgent?: string; requestId?: string };
 
@@ -67,19 +78,52 @@ export const loadPermissions = async (ctx: Ctx, userId: string): Promise<Permiss
   return rows.map((r) => r.permission).filter((p): p is Permission => known.has(p));
 };
 
-const loadMe = async (ctx: Ctx, userId: string): Promise<Me> => {
+export const isAdminUser = async (ctx: Ctx, userId: string): Promise<boolean> =>
+  !!(await ctx.trx
+    .selectFrom('userRoles')
+    .innerJoin('roles', 'roles.id', 'userRoles.roleId')
+    .select('roles.id')
+    .where('userRoles.userId', '=', userId)
+    .where('roles.key', '=', 'admin')
+    .where('roles.isSystem', '=', true)
+    .executeTakeFirst());
+
+/** مدير نظام بلا TOTP مفعّل، والسياسة تشترطه */
+export const mfaSetupRequiredFor = (totpEnabled: boolean, isAdmin: boolean): boolean =>
+  authPolicy.requireAdminTotp && isAdmin && !totpEnabled;
+
+export const loadMe = async (ctx: Ctx, userId: string): Promise<Me> => {
   const user = await ctx.trx
     .selectFrom('users')
-    .select(['id', 'kind', 'email', 'fullName', 'mustChangePassword'])
+    .select([
+      'id',
+      'kind',
+      'email',
+      'fullName',
+      'mustChangePassword',
+      'locale',
+      'emailVerifiedAt',
+      'totpEnabledAt',
+    ])
     .where('id', '=', userId)
     .executeTakeFirstOrThrow();
+  const staff = user.kind === 'staff';
+  const totpEnabled = !!user.totpEnabledAt;
   return {
-    ...user,
-    permissions: user.kind === 'staff' ? await loadPermissions(ctx, userId) : [],
+    id: user.id,
+    kind: user.kind,
+    email: user.email,
+    fullName: user.fullName,
+    mustChangePassword: user.mustChangePassword,
+    locale: user.locale,
+    emailVerified: !!user.emailVerifiedAt,
+    totpEnabled,
+    mfaSetupRequired: staff && mfaSetupRequiredFor(totpEnabled, await isAdminUser(ctx, userId)),
+    permissions: staff ? await loadPermissions(ctx, userId) : [],
   };
 };
 
-const issueSession = async (
+export const issueSession = async (
   ctx: Ctx,
   settings: AuthSettings,
   user: { id: string; kind: UserKind; permissionsVersion: number },
@@ -121,7 +165,7 @@ export const login = async (
   kind: UserKind,
   input: LoginInput,
   client: Client,
-): Promise<IssuedSession> => {
+): Promise<IssuedSession | MfaChallenge> => {
   // الفشل يُسجَّل في معاملة مستقلة حتى لا يضيع مع رمي الخطأ
   const outcome = await withActor(db, systemActor(client), async (ctx) => {
     const user = await ctx.trx
@@ -173,6 +217,19 @@ export const login = async (
       await audit(ctx, { action: 'login_disabled', entity: 'users', entityId: user.id });
       return { error: invalidCredentials() } as const;
     }
+    // التحقق الثنائي: لا جلسة قبل الرمز؛ عدّاد الفشل لا يُصفَّر بعد
+    if (user.kind === 'staff' && user.totpEnabledAt) {
+      await audit(ctx, {
+        action: 'mfa_challenge',
+        entity: 'users',
+        entityId: user.id,
+        actorId: user.id,
+      });
+      const mfaToken = await signMfaToken(user.id, settings.jwtSecret, MFA_TOKEN_TTL_SECONDS);
+      return {
+        challenge: { mfaRequired: true, mfaToken, expiresIn: MFA_TOKEN_TTL_SECONDS },
+      } as const;
+    }
     await ctx.trx
       .updateTable('users')
       .set({ failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() })
@@ -182,7 +239,8 @@ export const login = async (
     return { session: await issueSession(ctx, settings, user, client) } as const;
   });
   if ('error' in outcome) throw outcome.error;
-  return outcome.session;
+  if (outcome.challenge) return outcome.challenge;
+  return outcome.session as IssuedSession;
 };
 
 /** تسجيل طالب جديد ثم إصدار جلسة له */
@@ -204,6 +262,9 @@ export const registerStudent = async (
         fullName: input.fullName,
         phone: input.phone || null,
         passwordHash,
+        locale: input.locale,
+        privacyAcceptedAt: new Date(),
+        privacyVersion: PRIVACY_VERSION,
       })
       .onConflict((oc) => oc.column('email').doNothing())
       .returning(['id', 'kind', 'permissionsVersion'])
@@ -217,6 +278,8 @@ export const registerStudent = async (
       entityId: created.id,
       actorId: created.id,
     });
+    const { path } = await issueAccountToken(ctx, created.id, 'email_verify');
+    await enqueueNotification(ctx, created.id, 'email_verify', { path });
     return issueSession(ctx, settings, created, client);
   });
 };
@@ -348,6 +411,7 @@ export const changePassword = async (
       .where('revokedAt', 'is', null)
       .execute();
     await audit(ctx, { action: 'password_changed', entity: 'users', entityId: user.id });
+    await enqueueNotification(ctx, user.id, 'password_changed');
     invalidateAuthCache(user.id);
     return issueSession(ctx, settings, user, client);
   });

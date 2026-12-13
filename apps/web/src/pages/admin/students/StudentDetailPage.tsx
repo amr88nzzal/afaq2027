@@ -1,5 +1,7 @@
 import {
+  Alert,
   Anchor,
+  Badge,
   Button,
   Card,
   Group,
@@ -64,6 +66,11 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
     },
     onError: fail,
   });
+  const resendInvite = useMutation({
+    mutationFn: () => api.post(`${base}/invite`),
+    onSuccess: () => notify({ color: 'teal', message: t('admin.students.inviteResent') }),
+    onError: fail,
+  });
   const apply = useMutation({
     mutationFn: (input: ApplicationInput) =>
       api.post<{ id: string }>(`${base}/applications`, input),
@@ -75,7 +82,7 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
   });
 
   if (!student.data) return <Loader aria-label={t('auth.loading')} />;
-  const { profile: p, applications, documents } = student.data;
+  const { account, profile: p, applications, documents } = student.data;
   const L = (k: string) => t(`applications.profile.${k}`);
   const opt = (group: string, v: string | null) => (v ? t(`${group}.${v}`) : '');
 
@@ -85,7 +92,12 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
         {t('admin.students.back')}
       </Anchor>
       <Group justify="space-between">
-        <Title order={2}>{p.fullName}</Title>
+        <Group gap="xs">
+          <Title order={2}>{p.fullName}</Title>
+          <Badge color={account.emailVerified ? 'teal' : 'orange'} variant="light">
+            {account.emailVerified ? t('account.verify.verified') : t('account.verify.pending')}
+          </Badge>
+        </Group>
         <Group>
           {manageStudents && (
             <Button variant="default" onClick={() => setEditing(true)}>
@@ -97,6 +109,23 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
           )}
         </Group>
       </Group>
+      {account.invitePending && (
+        <Alert color="blue" role="status">
+          <Group justify="space-between" wrap="wrap">
+            <Text size="sm">{t('admin.students.invitePending')}</Text>
+            {manageStudents && (
+              <Button
+                size="xs"
+                variant="light"
+                loading={resendInvite.isPending}
+                onClick={() => resendInvite.mutate()}
+              >
+                {t('admin.students.resendInvite')}
+              </Button>
+            )}
+          </Group>
+        </Alert>
+      )}
       <Card withBorder>
         <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
           <Field label={L('email')}>

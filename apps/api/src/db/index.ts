@@ -23,6 +23,15 @@ export interface UsersTable {
   failedLogins: Generated<number>;
   lockedUntil: Date | null;
   lastLoginAt: Date | null;
+  locale: Generated<'ar' | 'en'>;
+  emailVerifiedAt: Date | null;
+  privacyAcceptedAt: Date | null;
+  privacyVersion: string | null;
+  invitedAt: Date | null;
+  totpSecret: string | null;
+  totpEnabledAt: Date | null;
+  // bigint يعود نصاً من pg
+  totpLastStep: ColumnType<string | null, number | null, number | null>;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -207,6 +216,54 @@ export interface DocumentsTable {
   createdAt: Timestamp;
 }
 
+export interface AccountTokensTable {
+  id: Generated<string>;
+  userId: string;
+  purpose: 'password_reset' | 'email_verify' | 'invite';
+  tokenHash: string;
+  expiresAt: Date;
+  usedAt: Date | null;
+  createdBy: string | null;
+  createdAt: Timestamp;
+}
+
+export interface TotpRecoveryCodesTable {
+  id: Generated<string>;
+  userId: string;
+  codeHash: string;
+  usedAt: Date | null;
+  createdAt: Timestamp;
+}
+
+export interface TelegramLinksTable {
+  userId: string;
+  // bigint: يُقرأ نصاً ويُكتب رقماً أو نصاً
+  chatId: ColumnType<string, string | number, string | number>;
+  username: string | null;
+  linkedAt: Timestamp;
+}
+
+export interface TelegramLinkCodesTable {
+  codeHash: string;
+  userId: string;
+  expiresAt: Date;
+  createdAt: Timestamp;
+}
+
+export interface NotificationOutboxTable {
+  id: Generated<string>;
+  userId: string;
+  channel: 'email' | 'telegram';
+  template: string;
+  payload: ColumnType<Record<string, unknown>, string, string>;
+  status: Generated<'pending' | 'sent' | 'failed' | 'skipped'>;
+  attempts: Generated<number>;
+  nextAttemptAt: Timestamp;
+  lastError: string | null;
+  sentAt: Date | null;
+  createdAt: Timestamp;
+}
+
 /** أنواع الجداول؛ تُضاف مع كل مرحلة */
 export interface Database {
   users: UsersTable;
@@ -223,6 +280,11 @@ export interface Database {
   applicationEvents: ApplicationEventsTable;
   applicationMessages: ApplicationMessagesTable;
   documents: DocumentsTable;
+  accountTokens: AccountTokensTable;
+  totpRecoveryCodes: TotpRecoveryCodesTable;
+  telegramLinks: TelegramLinksTable;
+  telegramLinkCodes: TelegramLinkCodesTable;
+  notificationOutbox: NotificationOutboxTable;
 }
 
 export type Db = Kysely<Database>;

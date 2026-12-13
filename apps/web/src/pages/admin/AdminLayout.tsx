@@ -4,6 +4,7 @@ import {
   IconFileDescription,
   IconSchool,
   IconListDetails,
+  IconLock,
   IconShieldLock,
   IconUsers,
   IconWorld,
@@ -62,6 +63,14 @@ const AdminNav = () => {
             aria-current={pathname.startsWith(item.to) ? 'page' : undefined}
           />
         ))}
+        <NavLink
+          component={Link}
+          to="/admin/security"
+          label={t('admin.nav.security')}
+          leftSection={<IconLock size={18} aria-hidden />}
+          active={pathname.startsWith('/admin/security')}
+          aria-current={pathname.startsWith('/admin/security') ? 'page' : undefined}
+        />
       </Stack>
     </nav>
   );

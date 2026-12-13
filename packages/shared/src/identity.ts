@@ -47,6 +47,9 @@ export const registerStudentSchema = z.object({
   email,
   password: newPassword,
   phone: z.string().trim().max(30).optional(),
+  /** موافقة صريحة على سياسة الخصوصية (إلزامية) */
+  acceptPrivacy: z.literal(true),
+  locale: z.enum(['ar', 'en']).default('ar'),
 });
 export type RegisterStudentInput = z.infer<typeof registerStudentSchema>;
 
@@ -97,6 +100,12 @@ export type Me = {
   fullName: string;
   mustChangePassword: boolean;
   permissions: Permission[];
+  locale: 'ar' | 'en';
+  emailVerified: boolean;
+  /** للموظف: التحقق الثنائي مفعّل */
+  totpEnabled: boolean;
+  /** مدير نظام بلا تحقق ثنائي: لا يعمل إلا إعداده */
+  mfaSetupRequired: boolean;
 };
 
 export type Session = { accessToken: string; expiresIn: number; user: Me };

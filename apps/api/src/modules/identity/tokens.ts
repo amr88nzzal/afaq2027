@@ -31,6 +31,8 @@ export const verifyAccessToken = async (
       issuer: ISSUER,
     });
     const kind = payload['k'];
+    // توكن الخطوة الثنائية (aud) لا يصلح للوصول
+    if (payload.aud !== undefined) return null;
     if (!payload.sub || (kind !== 'staff' && kind !== 'student')) return null;
     return { userId: payload.sub, kind, permissionsVersion: Number(payload['pv'] ?? 0) };
   } catch {
@@ -50,4 +52,33 @@ export const generateTempPassword = (): string => {
   const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
   const bytes = randomBytes(14);
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+};
+
+const MFA_AUDIENCE = 'afaq-mfa';
+
+/**
+ * توكن قصير بين خطوتي الدخول (كلمة المرور ثم TOTP). لا يصلح توكن وصول (بلا k)،
+ * ومربوط بإصدار الصلاحيات فيبطل إن تغيّر المستخدم أثناءها.
+ */
+export const signMfaToken = (userId: string, secret: string, ttlSeconds: number): Promise<string> =>
+  new SignJWT({})
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuer(ISSUER)
+    .setAudience(MFA_AUDIENCE)
+    .setSubject(userId)
+    .setIssuedAt()
+    .setExpirationTime(`${ttlSeconds}s`)
+    .sign(key(secret));
+
+export const verifyMfaToken = async (token: string, secret: string): Promise<string | null> => {
+  try {
+    const { payload } = await jwtVerify(token, key(secret), {
+      algorithms: ['HS256'],
+      issuer: ISSUER,
+      audience: MFA_AUDIENCE,
+    });
+    return payload.sub ?? null;
+  } catch {
+    return null;
+  }
 };

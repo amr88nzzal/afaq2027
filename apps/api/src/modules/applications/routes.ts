@@ -6,6 +6,7 @@ import {
   applicationInputSchema,
   applicationUpdateSchema,
   assignSchema,
+  inviteStudentSchema,
   documentUploadQuerySchema,
   MAX_DOCUMENT_BYTES,
   messageInputSchema,
@@ -17,6 +18,7 @@ import { withActor, type Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
 import { contentDisposition, type FileStore } from '../../shared/files.js';
 import { actorOf, createAuthenticate, requireKind, requirePermission } from '../identity/index.js';
+import { inviteStudent, resendInvite } from '../identity/accounts.service.js';
 import {
   deleteDocument,
   getDocumentForDownload,
@@ -228,6 +230,23 @@ export const createApplicationsAdminRouter = (
       const { rows, total } = await listStudents(ctx, q);
       return { data: rows, meta: { total, page: q.page, pageSize: q.pageSize } };
     }),
+  );
+  // دعوة طالب بالبريد: حساب بلا كلمة مرور حتى يقبل الدعوة
+  router.post(
+    '/students/invite',
+    manageStudents,
+    handle(
+      async (ctx, req) => ({ data: await inviteStudent(ctx, inviteStudentSchema.parse(req.body)) }),
+      201,
+    ),
+  );
+  router.post(
+    '/students/:id/invite',
+    manageStudents,
+    handle(async (ctx, req) => {
+      await resendInvite(ctx, idParam.parse(req.params).id);
+      return null;
+    }, 204),
   );
   router.get(
     '/students/:id',

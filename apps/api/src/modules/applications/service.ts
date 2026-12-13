@@ -28,7 +28,9 @@ import {
 } from '@afaq/shared';
 import type { Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
+import { isInvitePending } from '../identity/accounts.service.js';
 import { loadPermissions } from '../identity/service.js';
+import { enqueueNotification } from '../notifications/outbox.js';
 import { listDocuments } from './documents.js';
 
 const notFound = () => new AppError('NOT_FOUND', 404, 'العنصر غير موجود');
@@ -267,7 +269,7 @@ export const listMyApplications = async (ctx: Ctx): Promise<ApplicationRow[]> =>
 const lockApplication = async (ctx: Ctx, id: string) => {
   const row = await ctx.trx
     .selectFrom('applications')
-    .select(['id', 'status', 'studentId', 'counselorId'])
+    .select(['id', 'reference', 'status', 'studentId', 'counselorId'])
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirst();
@@ -454,6 +456,14 @@ export const submitApplication = async (ctx: Ctx, id: string) => {
   if (!studentCanSubmit(app.status)) {
     throw new AppError('INVALID_TRANSITION', 409, 'لا يمكن تقديم الطلب في حالته الحالية');
   }
+  const owner = await ctx.trx
+    .selectFrom('users')
+    .select('emailVerifiedAt')
+    .where('id', '=', app.studentId)
+    .executeTakeFirst();
+  if (!owner?.emailVerifiedAt) {
+    throw new AppError('EMAIL_NOT_VERIFIED', 422, 'أكّد بريدك الإلكتروني قبل التقديم');
+  }
   const missing = missingProfileFields(await getProfile(ctx, app.studentId));
   if (missing.length > 0) {
     throw new AppError('PROFILE_INCOMPLETE', 422, 'أكمل ملفك الشخصي قبل التقديم', { missing });
@@ -505,6 +515,12 @@ export const changeStatus = async (ctx: Ctx, id: string, input: StatusChangeInpu
       throw err;
     });
   await addEvent(ctx, id, app.status, input.status, input.note);
+  // إشعار الطالب (بريد + تيليجرام) داخل المعاملة نفسها
+  await enqueueNotification(ctx, app.studentId, 'application_status', {
+    reference: app.reference,
+    status: input.status,
+    path: `/portal/applications/${id}`,
+  });
 };
 
 /** موظفون نشطون يملكون applications.manage (يُسند إليهم الطلب) */
@@ -571,7 +587,7 @@ export const addMessage = async (
   const kind = actorKind(ctx);
   const app = await ctx.trx
     .selectFrom('applications')
-    .select('id')
+    .select(['id', 'reference', 'studentId', 'counselorId', 'status'])
     .where('id', '=', applicationId)
     .executeTakeFirst();
   if (!app) throw notFound();
@@ -594,6 +610,19 @@ export const addMessage = async (
     .set({ updatedAt: sql`now()` })
     .where('id', '=', applicationId)
     .execute();
+  // الملاحظة الداخلية لا تُشعر أحداً؛ رسالة الموظف تُشعر الطالب، ورسالة الطالب تُشعر المستشار المسند
+  if (kind === 'staff' && !internal && app.status !== 'draft') {
+    await enqueueNotification(ctx, app.studentId, 'application_message', {
+      reference: app.reference,
+      path: `/portal/applications/${applicationId}`,
+    });
+  } else if (kind === 'student' && app.counselorId) {
+    await enqueueNotification(ctx, app.counselorId, 'application_message_staff', {
+      reference: app.reference,
+      studentName: m.authorName,
+      path: `/admin/applications/${applicationId}`,
+    });
+  }
   return {
     id: m.id,
     authorId: m.authorId,
@@ -661,5 +690,14 @@ export const getStudent = async (ctx: Ctx, id: string): Promise<StudentDetail> =
     listApplications(ctx, { studentId: id, page: 1, pageSize: 100 }),
     listDocuments(ctx, { studentId: id }),
   ]);
-  return { profile, applications, documents };
+  const user = await ctx.trx
+    .selectFrom('users')
+    .select('emailVerifiedAt')
+    .where('id', '=', id)
+    .executeTakeFirst();
+  const account = {
+    emailVerified: !!user?.emailVerifiedAt,
+    invitePending: await isInvitePending(ctx, id),
+  };
+  return { account, profile, applications, documents };
 };

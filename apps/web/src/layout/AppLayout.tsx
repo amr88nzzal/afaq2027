@@ -22,6 +22,7 @@ export const AppLayout = () => {
   const isStaff = auth.status === 'authenticated' && auth.user.kind === 'staff';
   const home = isStaff ? '/admin' : '/portal';
   const homeLabel = isStaff ? 'nav.admin' : 'nav.portal';
+  const account = isStaff ? '/admin/security' : '/portal/account';
   // يستعيد الجلسة مرة عند فتح التطبيق (كوكي التحديث)
   useEffect(() => {
     void authStore.restore();
@@ -44,8 +45,8 @@ export const AppLayout = () => {
                   <Button component={Link} to={home} variant="subtle">
                     {t(homeLabel)}
                   </Button>
-                  <Button component={Link} to="/account/password" variant="subtle">
-                    {t('nav.password')}
+                  <Button component={Link} to={account} variant="subtle">
+                    {t('nav.account')}
                   </Button>
                   <Button variant="default" onClick={() => void authStore.logout()}>
                     {t('auth.logout')}
@@ -69,8 +70,8 @@ export const AppLayout = () => {
                     <Menu.Item component={Link} to={home}>
                       {t(homeLabel)}
                     </Menu.Item>
-                    <Menu.Item component={Link} to="/account/password">
-                      {t('nav.password')}
+                    <Menu.Item component={Link} to={account}>
+                      {t('nav.account')}
                     </Menu.Item>
                     <Menu.Item onClick={() => void authStore.logout()}>
                       {t('auth.logout')}
@@ -87,7 +88,7 @@ export const AppLayout = () => {
               variant="subtle"
               aria-label={t('actions.switchLangLabel')}
               lang={next}
-              onClick={() => void setLang(next)}
+              onClick={() => void setLang(next).then(() => authStore.saveLocale(next))}
             >
               {t('actions.switchLang')}
             </Button>

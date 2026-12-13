@@ -67,7 +67,7 @@ beforeAll(async () => {
   tokens['admin'] = await login('admin@afaq.test');
   await request(app)
     .post('/api/v1/auth/student/register')
-    .send({ fullName: 'طالب', email: 'student@afaq.test', password: PASSWORD })
+    .send({ fullName: 'طالب', email: 'student@afaq.test', password: PASSWORD, acceptPrivacy: true })
     .expect(201);
   tokens['student'] = await login('student@afaq.test', 'student');
 });

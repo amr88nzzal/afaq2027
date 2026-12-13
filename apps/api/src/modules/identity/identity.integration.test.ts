@@ -78,16 +78,22 @@ afterAll(async () => {
 
 describe('الطلاب', () => {
   it('تسجيل ثم دخول ثم /me، والطالب ممنوع من الإدارة', async () => {
-    const reg = await request(app)
-      .post('/api/v1/auth/student/register')
-      .send({ fullName: 'سارة أحمد', email: 'Sara@Example.com', password: PASSWORD });
+    const reg = await request(app).post('/api/v1/auth/student/register').send({
+      fullName: 'سارة أحمد',
+      email: 'Sara@Example.com',
+      password: PASSWORD,
+      acceptPrivacy: true,
+    });
     expect(reg.status).toBe(201);
     expect(reg.body.data.user).toMatchObject({ kind: 'student', email: 'sara@example.com' });
     refreshCookieOf(reg);
 
-    const dup = await request(app)
-      .post('/api/v1/auth/student/register')
-      .send({ fullName: 'سارة', email: 'sara@example.com', password: PASSWORD });
+    const dup = await request(app).post('/api/v1/auth/student/register').send({
+      fullName: 'سارة',
+      email: 'sara@example.com',
+      password: PASSWORD,
+      acceptPrivacy: true,
+    });
     expect(dup.status).toBe(409);
 
     const login = await request(app)
@@ -115,9 +121,12 @@ describe('الطلاب', () => {
   });
 
   it('كلمة مرور ضعيفة تُرفض', async () => {
-    const res = await request(app)
-      .post('/api/v1/auth/student/register')
-      .send({ fullName: 'طالب', email: 'weak@example.com', password: 'qwertyuiop' });
+    const res = await request(app).post('/api/v1/auth/student/register').send({
+      fullName: 'طالب',
+      email: 'weak@example.com',
+      password: 'qwertyuiop',
+      acceptPrivacy: true,
+    });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('WEAK_PASSWORD');
   });
@@ -125,7 +134,7 @@ describe('الطلاب', () => {
   it('RLS: الطالب يرى صفه فقط ولا يقرأ سجل التدقيق', async () => {
     await request(app)
       .post('/api/v1/auth/student/register')
-      .send({ fullName: 'علي', email: 'ali@example.com', password: PASSWORD })
+      .send({ fullName: 'علي', email: 'ali@example.com', password: PASSWORD, acceptPrivacy: true })
       .expect(201);
     const ali = await owner
       .selectFrom('users')

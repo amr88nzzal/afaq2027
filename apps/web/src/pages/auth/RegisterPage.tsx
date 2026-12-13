@@ -14,11 +14,13 @@ import { useTranslation } from 'react-i18next';
 import { MIN_PASSWORD_LENGTH } from '@afaq/shared';
 import { errorText } from '../../auth/errors';
 import { authStore } from '../../auth/store';
+import { PrivacyConsent } from './AcceptInvitePage';
 
 export const RegisterPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
+  const [privacy, setPrivacy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const field = (k: keyof typeof form) => ({
@@ -31,10 +33,19 @@ export const RegisterPage = () => {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!privacy) {
+      setError(t('account.privacy.required'));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await authStore.register({ ...form, phone: form.phone || undefined });
+      await authStore.register({
+        ...form,
+        phone: form.phone || undefined,
+        acceptPrivacy: true,
+        locale: i18n.language === 'en' ? 'en' : 'ar',
+      });
       await navigate({ to: '/portal' });
     } catch (err) {
       setError(errorText(t, err));
@@ -75,6 +86,7 @@ export const RegisterPage = () => {
             required
             {...field('password')}
           />
+          <PrivacyConsent checked={privacy} onChange={setPrivacy} />
           <Button type="submit" loading={busy}>
             {t('auth.register')}
           </Button>

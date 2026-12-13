@@ -255,6 +255,8 @@ export type StudentRow = {
 };
 
 export type StudentDetail = {
+  /** حالة الحساب: البريد مؤكَّد، ودعوة لم تُقبل بعد */
+  account: { emailVerified: boolean; invitePending: boolean };
   profile: StudentProfile;
   applications: ApplicationRow[];
   documents: DocumentRow[];
