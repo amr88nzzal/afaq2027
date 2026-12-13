@@ -24,6 +24,12 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { ConsultationPage } from './pages/ConsultationPage';
+import { InquiriesPage } from './pages/admin/inquiries/InquiriesPage';
+import { InquiryDetailPage } from './pages/admin/inquiries/InquiryDetailPage';
+import { AvailabilityPage } from './pages/admin/meetings/AvailabilityPage';
+import { MeetingsPage } from './pages/admin/meetings/MeetingsPage';
+import { PortalMeetingsPage } from './pages/portal/PortalMeetingsPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApplicationDetailPage } from './pages/admin/applications/ApplicationDetailPage';
@@ -87,6 +93,12 @@ const privacyRoute = createRoute({
   path: '/privacy',
   component: PrivacyPage,
 });
+// النموذج العام للاستفسار وحجز الاستشارة (يُدمج في الموقع العام في المرحلة 7)
+const consultationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/consultation',
+  component: ConsultationPage,
+});
 const passwordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/account/password',
@@ -112,6 +124,11 @@ const portalDocumentsRoute = createRoute({
   getParentRoute: () => portalRoute,
   path: '/documents',
   component: PortalDocumentsPage,
+});
+const portalMeetingsRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/meetings',
+  component: PortalMeetingsPage,
 });
 const portalAccountRoute = createRoute({
   getParentRoute: () => portalRoute,
@@ -259,6 +276,46 @@ const adminStudentRoute = createRoute({
   },
 });
 
+const adminInquiriesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/inquiries',
+  component: () => (
+    <RequireAuth kind="staff" permission="inquiries.read">
+      <InquiriesPage />
+    </RequireAuth>
+  ),
+});
+const adminInquiryRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/inquiries/$id',
+  component: function AdminInquiry() {
+    const { id } = adminInquiryRoute.useParams();
+    return (
+      <RequireAuth kind="staff" permission="inquiries.read">
+        <InquiryDetailPage key={id} id={id} />
+      </RequireAuth>
+    );
+  },
+});
+const adminMeetingsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/meetings',
+  component: () => (
+    <RequireAuth kind="staff" permission="meetings.manage">
+      <MeetingsPage />
+    </RequireAuth>
+  ),
+});
+const adminAvailabilityRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/meetings/availability',
+  component: () => (
+    <RequireAuth kind="staff" permission="meetings.manage">
+      <AvailabilityPage />
+    </RequireAuth>
+  ),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   studentLoginRoute,
@@ -269,11 +326,13 @@ const routeTree = rootRoute.addChildren([
   verifyRoute,
   inviteRoute,
   privacyRoute,
+  consultationRoute,
   passwordRoute,
   portalRoute.addChildren([
     portalIndexRoute,
     portalProfileRoute,
     portalDocumentsRoute,
+    portalMeetingsRoute,
     portalAccountRoute,
     portalNewApplicationRoute,
     portalApplicationRoute,
@@ -292,6 +351,10 @@ const routeTree = rootRoute.addChildren([
     adminApplicationRoute,
     adminStudentsRoute,
     adminStudentRoute,
+    adminInquiriesRoute,
+    adminInquiryRoute,
+    adminMeetingsRoute,
+    adminAvailabilityRoute,
   ]),
 ]);
 

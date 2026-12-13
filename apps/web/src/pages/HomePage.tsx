@@ -1,4 +1,5 @@
-import { Badge, Container, Group, Stack, Text, Title } from '@mantine/core';
+import { Badge, Button, Container, Group, Stack, Text, Title } from '@mantine/core';
+import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Health } from '@afaq/shared';
@@ -22,6 +23,11 @@ export const HomePage = () => {
         <Title order={2}>{t('home.title')}</Title>
         <Text c="dimmed">{t('app.tagline')}</Text>
         <Text>{t('home.body')}</Text>
+        <Group>
+          <Button renderRoot={(props) => <Link {...props} to="/consultation" />}>
+            {t('consultations.public.homeCta')}
+          </Button>
+        </Group>
         <Group gap="xs">
           <Text fw={500}>{t('home.status')}</Text>
           <Badge color={status.color} variant="light">

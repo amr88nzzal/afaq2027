@@ -13,6 +13,7 @@ const EMAIL_ONLY: ReadonlySet<NotificationTemplate> = new Set([
   'password_reset',
   'email_verify',
   'student_invite',
+  'inquiry_received',
 ]);
 
 /**
@@ -37,6 +38,29 @@ export const enqueueNotification = async (
         payload: JSON.stringify(payload),
       })),
     )
+    .execute();
+};
+
+/**
+ * بريد لزائر بلا حساب (استفسار أو حجز من النموذج العام): العنوان واللغة في الصف نفسه،
+ * والتحية بلا اسم لأن الاسم مدخل عام.
+ */
+export const enqueueEmail = async (
+  ctx: Ctx,
+  to: { email: string; locale: 'ar' | 'en' },
+  template: NotificationTemplate,
+  payload: Record<string, unknown> = {},
+): Promise<void> => {
+  await ctx.trx
+    .insertInto('notificationOutbox')
+    .values({
+      userId: null,
+      toEmail: to.email,
+      toLocale: to.locale,
+      channel: 'email',
+      template,
+      payload: JSON.stringify(payload),
+    })
     .execute();
 };
 
@@ -68,7 +92,9 @@ export const processOutboxBatch = async (deps: DeliveryDeps, limit = 20): Promis
   const claimed = await withActor(db, system, async ({ trx }) => {
     const rows = await sql<{
       id: string;
-      userId: string;
+      userId: string | null;
+      toEmail: string | null;
+      toLocale: 'ar' | 'en' | null;
       channel: Channel;
       template: string;
       payload: Record<string, unknown>;
@@ -81,7 +107,9 @@ export const processOutboxBatch = async (deps: DeliveryDeps, limit = 20): Promis
                      order by next_attempt_at
                      limit ${limit}
                      for update skip locked)
-      returning id, user_id as "userId", channel, template, payload, attempts`.execute(trx);
+      returning id, user_id as "userId", to_email as "toEmail", to_locale as "toLocale", channel, template, payload, attempts`.execute(
+      trx,
+    );
     return rows.rows;
   });
 
@@ -129,8 +157,35 @@ export const processOutboxBatch = async (deps: DeliveryDeps, limit = 20): Promis
 
 const deliver = async (
   deps: DeliveryDeps,
-  row: { userId: string; channel: Channel; template: string; payload: Record<string, unknown> },
+  row: {
+    userId: string | null;
+    toEmail: string | null;
+    toLocale: 'ar' | 'en' | null;
+    channel: Channel;
+    template: string;
+    payload: Record<string, unknown>;
+  },
 ): Promise<Outcome> => {
+  if (!row.userId) {
+    if (!row.toEmail || row.channel !== 'email') return { status: 'skipped' };
+    const locale = row.toLocale ?? 'ar';
+    const rendered = render({
+      template: row.template,
+      locale,
+      name: '',
+      payload: row.payload,
+      publicUrl: deps.publicUrl,
+    });
+    await deps.mail.send({
+      to: row.toEmail,
+      subject: rendered.subject,
+      text: toText(rendered),
+      html: toHtml(rendered, locale),
+      attachments: rendered.attachment ? [rendered.attachment] : undefined,
+    });
+    return { status: 'sent' };
+  }
+  const userId = row.userId;
   const user = await withActor(deps.db, system, ({ trx }) =>
     trx
       .selectFrom('users')
@@ -142,7 +197,7 @@ const deliver = async (
         'users.status',
         'telegramLinks.chatId',
       ])
-      .where('users.id', '=', row.userId)
+      .where('users.id', '=', userId)
       .executeTakeFirst(),
   );
   if (!user || user.status !== 'active') return { status: 'skipped' };
@@ -159,6 +214,7 @@ const deliver = async (
       subject: rendered.subject,
       text: toText(rendered),
       html: toHtml(rendered, user.locale),
+      attachments: rendered.attachment ? [rendered.attachment] : undefined,
     });
     return { status: 'sent' };
   }

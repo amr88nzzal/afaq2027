@@ -252,7 +252,10 @@ export interface TelegramLinkCodesTable {
 
 export interface NotificationOutboxTable {
   id: Generated<string>;
-  userId: string;
+  /** null = زائر بلا حساب (to_email + to_locale) */
+  userId: string | null;
+  toEmail: string | null;
+  toLocale: 'ar' | 'en' | null;
   channel: 'email' | 'telegram';
   template: string;
   payload: ColumnType<Record<string, unknown>, string, string>;
@@ -262,6 +265,81 @@ export interface NotificationOutboxTable {
   lastError: string | null;
   sentAt: Date | null;
   createdAt: Timestamp;
+}
+
+export interface InquiriesTable {
+  id: Generated<string>;
+  reference: Generated<string>;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  residenceCountry: string | null;
+  destination: string | null;
+  studyLevel: string | null;
+  message: string | null;
+  source: 'contact_form' | 'booking' | 'staff';
+  locale: Generated<'ar' | 'en'>;
+  timezone: string | null;
+  status: Generated<string>;
+  closeReason: string | null;
+  assignedTo: string | null;
+  studentId: string | null;
+  privacyAcceptedAt: Date | null;
+  createdBy: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface InquiryNotesTable {
+  id: Generated<string>;
+  inquiryId: string;
+  authorId: string | null;
+  authorName: string;
+  body: string;
+  createdAt: Timestamp;
+}
+
+export interface CounselorAvailabilityTable {
+  id: Generated<string>;
+  counselorId: string;
+  weekday: number;
+  // time يعود نصاً HH:MM:SS
+  startTime: string;
+  endTime: string;
+  timezone: string;
+  createdAt: Timestamp;
+}
+
+export interface CounselorTimeOffTable {
+  id: Generated<string>;
+  counselorId: string;
+  startsAt: Date | string;
+  endsAt: Date | string;
+  note: string | null;
+  createdAt: Timestamp;
+}
+
+export interface MeetingsTable {
+  id: Generated<string>;
+  counselorId: string;
+  counselorName: string;
+  counselorTimezone: string | null;
+  studentId: string | null;
+  inquiryId: string | null;
+  startsAt: Timestamp;
+  endsAt: Timestamp;
+  meetingUrl: string | null;
+  topic: string | null;
+  status: Generated<string>;
+  cancelReason: string | null;
+  bookedBy: 'visitor' | 'student' | 'staff';
+  attendeeTimezone: string | null;
+  sequence: Generated<number>;
+  reminderDayAt: Date | null;
+  reminderHourAt: Date | null;
+  createdBy: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
 /** أنواع الجداول؛ تُضاف مع كل مرحلة */
@@ -285,6 +363,11 @@ export interface Database {
   telegramLinks: TelegramLinksTable;
   telegramLinkCodes: TelegramLinkCodesTable;
   notificationOutbox: NotificationOutboxTable;
+  inquiries: InquiriesTable;
+  inquiryNotes: InquiryNotesTable;
+  counselorAvailability: CounselorAvailabilityTable;
+  counselorTimeOff: CounselorTimeOffTable;
+  meetings: MeetingsTable;
 }
 
 export type Db = Kysely<Database>;

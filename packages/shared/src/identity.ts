@@ -13,6 +13,9 @@ export const PERMISSIONS = [
   'universities.read',
   'universities.manage',
   'content.manage',
+  'inquiries.read',
+  'inquiries.manage',
+  'meetings.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -24,9 +27,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, Permission[]> = {
     'applications.read',
     'applications.manage',
     'universities.read',
+    'inquiries.read',
+    'inquiries.manage',
+    'meetings.manage',
   ],
   editor: ['content.manage', 'universities.read', 'universities.manage'],
-  viewer: ['students.read', 'applications.read', 'universities.read'],
+  viewer: ['students.read', 'applications.read', 'universities.read', 'inquiries.read'],
 };
 
 export const USER_KINDS = ['staff', 'student'] as const;

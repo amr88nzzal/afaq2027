@@ -1,6 +1,7 @@
 import { BRAND_NAME } from '@afaq/shared';
 import { createApp } from './app.js';
 import { createDb, pingDb } from './db/index.js';
+import { startReminderWorker } from './modules/consultations/index.js';
 import { startOutboxWorker } from './modules/notifications/outbox.js';
 import { startTelegramPoller } from './modules/notifications/telegram.js';
 import {
@@ -70,6 +71,11 @@ const worker =
         publicUrl: config.PUBLIC_URL ?? 'http://localhost:5173',
       })
     : undefined;
+// تذكيرات الاجتماعات (قبل يوم وقبل ساعة) تُدرج في الطابور نفسه
+const reminders =
+  db && config.WORKER_ENABLED
+    ? startReminderWorker(db, (err) => logger.error({ err }, 'meeting reminders failed'))
+    : undefined;
 const poller =
   db && config.WORKER_ENABLED && telegram
     ? startTelegramPoller(db, telegram.api, logger)
@@ -93,6 +99,7 @@ const server = app.listen(config.PORT, () => {
 const shutdown = (signal: string) => {
   logger.info({ signal }, 'shutting down');
   poller?.stop();
+  reminders?.stop();
   server.close(() => {
     void (worker ? worker.stop() : Promise.resolve())
       .then(() => (db ? db.destroy() : undefined))
