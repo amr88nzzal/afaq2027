@@ -3,3 +3,5 @@ dist
 coverage
 docs
 pnpm-lock.yaml
+# SSI من nginx داخل وسم html لا يفهمه prettier
+apps/web/index.html

@@ -14,6 +14,8 @@ type Props = {
   withStatement?: boolean;
   /** مصدر البحث في التخصصات (الكتالوج العام افتراضياً) */
   catalogPath?: string;
+  /** تخصص محدد مسبقاً (زر «قدّم الآن» في الموقع العام) */
+  initialProgram?: PublicProgramRow | null;
   onSubmit: (input: ApplicationInput) => void;
   onCancel?: () => void;
 };
@@ -24,6 +26,7 @@ export const ApplicationForm = ({
   submitLabel,
   withStatement,
   catalogPath = '/api/v1/catalog/programs',
+  initialProgram,
   onSubmit,
   onCancel,
 }: Props) => {
@@ -31,8 +34,8 @@ export const ApplicationForm = ({
   const lang = i18n.language;
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search, 300);
-  const [programId, setProgramId] = useState<string | null>(null);
-  const [picked, setPicked] = useState<PublicProgramRow | null>(null);
+  const [programId, setProgramId] = useState<string | null>(initialProgram?.id ?? null);
+  const [picked, setPicked] = useState<PublicProgramRow | null>(initialProgram ?? null);
   const thisYear = new Date().getUTCFullYear();
   const [year, setYear] = useState<string | null>(String(thisYear + 1));
   const [month, setMonth] = useState<string | null>(null);

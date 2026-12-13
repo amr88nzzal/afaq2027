@@ -44,6 +44,8 @@ const app = createApp({
           db,
           cookieSecure: config.COOKIE_SECURE,
           telegramBotUsername: telegram?.username,
+          // روابط الصفحات العامة في الوسوم وsitemap تُبنى منه
+          publicUrl: config.PUBLIC_URL ?? 'http://localhost:5173',
           settings: {
             jwtSecret: config.JWT_SECRET,
             accessTtlSeconds: config.ACCESS_TTL_SECONDS,

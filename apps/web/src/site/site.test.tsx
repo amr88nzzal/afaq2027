@@ -1,0 +1,168 @@
+import { createMemoryHistory } from '@tanstack/react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Me } from '@afaq/shared';
+import { App } from '../App';
+import { authStore } from '../auth/store';
+import { setLang } from '../i18n';
+import { createAppRouter } from '../routes';
+import { PROGRAMS, publicResponse } from '../test/publicApi';
+
+const calls: string[] = [];
+let user: Me | null = null;
+
+const renderAt = (path: string) => {
+  const history = createMemoryHistory({ initialEntries: [path] });
+  render(<App router={createAppRouter(history)} />);
+  return history;
+};
+
+const noAxeViolations = async () => {
+  const result = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } });
+  expect(result.violations.map((v) => v.id)).toEqual([]);
+};
+
+beforeEach(async () => {
+  authStore.reset();
+  calls.length = 0;
+  user = null;
+  await setLang('ar');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      calls.push(url);
+      if (url.startsWith('/api/v1/auth/refresh')) {
+        return user
+          ? Response.json({ data: { accessToken: 'tok', expiresIn: 900, user } })
+          : new Response(null, { status: 401 });
+      }
+      if (url.startsWith('/api/v1/catalog/programs')) return Response.json({ data: [] });
+      return publicResponse(url) ?? Response.json({ data: [] });
+    }),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('الموقع العام', () => {
+  it('الرئيسية: الوجهات والجامعات المختارة والمقالات والتذييل من الإعدادات', async () => {
+    renderAt('/');
+    expect(
+      (await screen.findAllByRole('link', { name: 'الدراسة في المملكة المتحدة' }))[0],
+    ).toHaveAttribute('href', '/destinations/gb');
+    expect(await screen.findByRole('link', { name: 'جامعة ليدز' })).toHaveAttribute(
+      'href',
+      '/universities/university-of-leeds',
+    );
+    expect(screen.getByRole('link', { name: 'الدراسة في بريطانيا' })).toHaveAttribute(
+      'href',
+      '/articles/study-in-uk',
+    );
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('link', { name: 'info@afaq.test' })).toHaveAttribute(
+      'href',
+      'mailto:info@afaq.test',
+    );
+    expect(within(footer).getByRole('link', { name: 'إنستغرام' })).toHaveAttribute(
+      'href',
+      'https://instagram.com/afaq',
+    );
+    expect(document.title).toMatch(/^آفاق العالمية: القبول الجامعي/);
+  });
+
+  it('الروابط بالإنجليزية تحمل البادئة /en', async () => {
+    renderAt('/en');
+    expect(await screen.findByRole('link', { name: 'University of Leeds' })).toHaveAttribute(
+      'href',
+      '/en/universities/university-of-leeds',
+    );
+    expect(screen.getAllByRole('link', { name: 'Study in United Kingdom' })[0]).toHaveAttribute(
+      'href',
+      '/en/destinations/gb',
+    );
+  });
+
+  it('دليل الجامعات: البحث والدولة في الرابط ويُرسلان إلى الخادم', async () => {
+    const history = renderAt('/universities');
+    await screen.findByRole('link', { name: 'جامعة ليدز' });
+    expect(screen.getByText('عدد النتائج: 1')).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'البحث' }), 'leeds');
+    await waitFor(() => expect(history.location.search).toContain('q=leeds'));
+    await waitFor(() => expect(calls.some((c) => c.includes('search=leeds'))).toBe(true));
+    await noAxeViolations();
+  });
+
+  it('رابط الدليل بدولة لا جامعات فيها يعرض رسالة فارغة', async () => {
+    renderAt('/universities?country=AU');
+    expect(await screen.findByText('لا توجد جامعات مطابقة.')).toBeInTheDocument();
+    expect(calls.some((c) => c.includes('country=AU'))).toBe(true);
+  });
+
+  it('صفحة الجامعة: التخصصات وتصفيتها بالمرحلة وزر التقديم برقم التخصص', async () => {
+    renderAt('/universities/university-of-leeds');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'جامعة ليدز' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ماجستير علم البيانات' })).toBeInTheDocument();
+    expect(screen.getByText('12 شهراً')).toBeInTheDocument();
+    const apply = screen.getAllByRole('link', { name: 'قدّم الآن' })[0]!;
+    expect(apply.getAttribute('href')).toBe(
+      `/portal/applications/new?program=${PROGRAMS[0]!.id}&university=university-of-leeds`,
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'بكالوريوس' }));
+    expect(screen.queryByRole('heading', { name: 'ماجستير علم البيانات' })).not.toBeInTheDocument();
+    expect(screen.getByText('36 شهراً')).toBeInTheDocument();
+    expect(document.title).toBe('جامعة ليدز | آفاق العالمية');
+    await noAxeViolations();
+  });
+
+  it('جامعة غير موجودة: «الصفحة غير موجودة» داخل الموقع', async () => {
+    renderAt('/universities/nope');
+    expect(await screen.findByRole('heading', { name: 'الصفحة غير موجودة' })).toBeInTheDocument();
+  });
+
+  it('صفحة الوجهة: اسم الدولة وجامعاتها', async () => {
+    renderAt('/destinations/gb');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'الدراسة في المملكة المتحدة' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'جامعة ليدز' })).toBeInTheDocument();
+    expect(calls.some((c) => c.includes('country=GB'))).toBe(true);
+  });
+
+  it('وجهة غير مفعّلة: غير موجودة', async () => {
+    renderAt('/destinations/fr');
+    expect(await screen.findByRole('heading', { name: 'الصفحة غير موجودة' })).toBeInTheDocument();
+  });
+
+  it('المقال: العنوان والنص Markdown وتاريخ النشر، بلا مخالفات axe', async () => {
+    renderAt('/articles/study-in-uk');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'الدراسة في بريطانيا' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'مقدمة' })).toBeInTheDocument();
+    expect(screen.getByText('نص المقال.')).toBeInTheDocument();
+    await noAxeViolations();
+  });
+
+  it('زر «قدّم الآن» يفتح نموذج الطلب والتخصص مختار مسبقاً', async () => {
+    user = {
+      id: 's1',
+      kind: 'student',
+      email: 's@afaq.test',
+      fullName: 'سارة',
+      mustChangePassword: false,
+      locale: 'ar',
+      emailVerified: true,
+      totpEnabled: false,
+      mfaSetupRequired: false,
+      permissions: [],
+    };
+    renderAt(`/portal/applications/new?program=${PROGRAMS[0]!.id}&university=university-of-leeds`);
+    await waitFor(async () => {
+      const input = (await screen.findAllByLabelText(/^التخصص/)).find((e) => e.tagName === 'INPUT');
+      expect(input).toHaveValue('ماجستير علم البيانات — جامعة ليدز');
+    });
+  });
+});

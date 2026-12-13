@@ -239,6 +239,8 @@ export const SETTINGS_SCHEMAS = {
     descriptionEn: optText(300),
     /** صورة المشاركة الافتراضية من مكتبة الوسائط */
     ogImageMediaId: mediaId,
+    /** السماح لمحركات البحث بالفهرسة؛ مغلق افتراضياً حتى ينتقل الموقع إلى نطاقه النهائي */
+    allowIndexing: z.boolean().nullish(),
   }),
 } as const;
 export type SettingsKey = keyof typeof SETTINGS_SCHEMAS;

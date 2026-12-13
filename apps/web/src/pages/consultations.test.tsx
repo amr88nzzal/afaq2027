@@ -8,6 +8,7 @@ import { App } from '../App';
 import { authStore } from '../auth/store';
 import { setLang } from '../i18n';
 import { createAppRouter } from '../routes';
+import { publicResponse } from '../test/publicApi';
 
 const INQ_ID = '44444444-4444-4444-8444-444444444444';
 const MEET_ID = '55555555-5555-4555-8555-555555555555';
@@ -114,6 +115,8 @@ beforeEach(async () => {
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      const pub = publicResponse(url);
+      if (pub) return pub;
       if (url.startsWith('/api/v1/auth/refresh')) {
         return user
           ? Response.json({ data: { accessToken: 'tok', expiresIn: 900, user } })

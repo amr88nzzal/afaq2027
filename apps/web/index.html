@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="<!--# echo var="page_lang" default="ar" -->" dir="<!--# echo var="page_dir" default="rtl" -->">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>آفاق العالمية</title>
-    <meta
-      name="description"
-      content="آفاق العالمية: القبول الجامعي في بريطانيا وأستراليا ونيوزيلندا."
-    />
+    <!--
+      وسوم الصفحة (العنوان والوصف وcanonical وhreflang وOpen Graph) يحقنها nginx من
+      /api/v1/seo/head بطلب SSI فرعي، والكتلة fallback تُستعمل إن تعذّر الطلب.
+    -->
+    <!--# block name="fallback" --><title>آفاق العالمية</title><!--# endblock -->
+    <!--# include virtual="/__seo/head" stub="fallback" -->
     <meta name="theme-color" content="#087f5b" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="/brand/logo-192.png" type="image/png" sizes="192x192" />

@@ -56,3 +56,71 @@ table:dir(rtl)
   :is(td, th)[dir='ltr']:is([style*='text-align: start'], :not([style*='text-align'])) {
   text-align: right !important;
 }
+
+/* ───────── الموقع العام (المرحلة 7): ألوان الثيم فقط ───────── */
+
+/* شريط رأس الصفحة والبطل بخلفية teal فاتحة تتبع الوضع الفاتح/الداكن */
+.site-band,
+.site-hero {
+  background: var(--mantine-color-teal-light);
+  border-block-end: 1px solid var(--mantine-color-default-border);
+}
+.site-hero {
+  background: linear-gradient(
+    to bottom,
+    var(--mantine-color-teal-light),
+    var(--mantine-color-body)
+  );
+}
+
+/* البطاقة كلها قابلة للنقر عبر رابط عنوانها (رابط واحد لكل بطاقة لقارئ الشاشة) */
+.site-card {
+  position: relative;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.site-card:hover,
+.site-card:focus-within {
+  border-color: var(--mantine-color-teal-outline);
+  box-shadow: var(--mantine-shadow-sm);
+}
+.site-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.site-card-link:focus-visible {
+  outline: none;
+}
+.site-card-link:focus-visible::after {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+  border-radius: var(--mantine-radius-md);
+}
+
+/* دعوة الحجز: تعبئة teal والنص بتباين تلقائي */
+.site-cta {
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+}
+.site-cta :is(p, h2, li, a:not(.mantine-Button-root)) {
+  color: inherit;
+}
+
+.site-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.site-footer {
+  background: var(--mantine-color-default-hover);
+  border-block-start: 1px solid var(--mantine-color-default-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-card {
+    transition: none;
+  }
+}

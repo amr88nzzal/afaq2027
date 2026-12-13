@@ -1,15 +1,33 @@
-import { Anchor, Stack, Text, Title } from '@mantine/core';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Anchor, Loader, Stack, Text, Title } from '@mantine/core';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import type { ApplicationInput } from '@afaq/shared';
-import { api } from '../../api/client';
+import type { ApplicationInput, PublicProgramRow, UniversityDetail } from '@afaq/shared';
+import { api, apiGet } from '../../api/client';
 import { errorText } from '../../auth/errors';
 import { ApplicationForm } from '../../features/applications/ApplicationForm';
 import { notify } from '../../ui/notify';
 
-export const NewApplicationPage = () => {
+type Props = { programId?: string; universitySlug?: string };
+
+/** التخصص المختار من صفحة الجامعة العامة (بلا مسار لتخصص مفرد: يُستخرج من الجامعة) */
+const usePreselected = (programId?: string, universitySlug?: string) =>
+  useQuery({
+    queryKey: ['public', 'university', universitySlug],
+    queryFn: () => apiGet<UniversityDetail>(`/api/v1/catalog/universities/${universitySlug}`),
+    enabled: !!programId && !!universitySlug,
+    retry: false,
+    select: (u): PublicProgramRow | null => {
+      const p = u.programs.find((x) => x.id === programId);
+      if (!p) return null;
+      const { slug, nameAr, nameEn, countryCode, cityAr, cityEn } = u;
+      return { ...p, university: { slug, nameAr, nameEn, countryCode, cityAr, cityEn } };
+    },
+  });
+
+export const NewApplicationPage = ({ programId, universitySlug }: Props = {}) => {
   const { t } = useTranslation();
+  const preselected = usePreselected(programId, universitySlug);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const create = useMutation({
@@ -31,12 +49,17 @@ export const NewApplicationPage = () => {
       <Text c="dimmed" size="sm">
         {t('portal.draftHint')}
       </Text>
-      <ApplicationForm
-        busy={create.isPending}
-        submitLabel={t('portal.createDraft')}
-        withStatement
-        onSubmit={create.mutate}
-      />
+      {preselected.isFetching ? (
+        <Loader aria-label={t('auth.loading')} />
+      ) : (
+        <ApplicationForm
+          initialProgram={preselected.data ?? null}
+          busy={create.isPending}
+          submitLabel={t('portal.createDraft')}
+          withStatement
+          onSubmit={create.mutate}
+        />
+      )}
     </Stack>
   );
 };

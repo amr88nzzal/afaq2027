@@ -1,58 +1,235 @@
+import { Center, Loader } from '@mantine/core';
 import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
+  notFound,
   type RouterHistory,
 } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { directorySearchSchema } from '@afaq/shared';
+import { ConsultationPage } from './pages/ConsultationPage';
+import { PrivacyPage } from './pages/PrivacyPage';
+import { ArticlesPage } from './site/ArticlesPage';
+import { DestinationPage } from './site/DestinationPage';
+import { HomePage } from './site/HomePage';
+import { LangLayout } from './site/LangLayout';
+import { SiteNotFound } from './site/NotFound';
+import { PostPage } from './site/PostPage';
+import { UniversitiesPage } from './site/UniversitiesPage';
+import { UniversityPage } from './site/UniversityPage';
 import { RequireAuth } from './auth/RequireAuth';
 import { AppLayout } from './layout/AppLayout';
-import { AdminHomePage } from './pages/admin/AdminHomePage';
-import { AdminLayout } from './pages/admin/AdminLayout';
-import { AuditPage } from './pages/admin/AuditPage';
-import { CountriesPage } from './pages/admin/catalog/CountriesPage';
-import { UniversitiesPage } from './pages/admin/catalog/UniversitiesPage';
-import { UniversityDetailPage } from './pages/admin/catalog/UniversityDetailPage';
-import { RolesPage } from './pages/admin/RolesPage';
-import { MEDIA_PERMISSIONS } from './pages/admin/AdminLayout';
-import { BlocksPage } from './pages/admin/content/BlocksPage';
-import { MediaPage } from './pages/admin/content/MediaPage';
-import { PostEditorPage } from './pages/admin/content/PostEditorPage';
-import { PostsPage } from './pages/admin/content/PostsPage';
-import { SettingsPage } from './pages/admin/content/SettingsPage';
-import { UsersPage } from './pages/admin/UsersPage';
-import { ChangePasswordPage } from './pages/auth/ChangePasswordPage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
-import { AccountPage } from './pages/account/AccountPage';
-import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
-import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { ConsultationPage } from './pages/ConsultationPage';
-import { InquiriesPage } from './pages/admin/inquiries/InquiriesPage';
-import { InquiryDetailPage } from './pages/admin/inquiries/InquiryDetailPage';
-import { AvailabilityPage } from './pages/admin/meetings/AvailabilityPage';
-import { MeetingsPage } from './pages/admin/meetings/MeetingsPage';
-import { PortalMeetingsPage } from './pages/portal/PortalMeetingsPage';
-import { HomePage } from './pages/HomePage';
+import { MEDIA_PERMISSIONS } from './pages/admin/permissions';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { ApplicationDetailPage } from './pages/admin/applications/ApplicationDetailPage';
-import { ApplicationsPage } from './pages/admin/applications/ApplicationsPage';
-import { StudentDetailPage } from './pages/admin/students/StudentDetailPage';
-import { StudentsPage } from './pages/admin/students/StudentsPage';
-import { NewApplicationPage } from './pages/portal/NewApplicationPage';
-import { PortalApplicationPage } from './pages/portal/PortalApplicationPage';
-import { PortalDocumentsPage } from './pages/portal/PortalDocumentsPage';
-import { PortalLayout } from './pages/portal/PortalLayout';
-import { PortalPage } from './pages/portal/PortalPage';
-import { PortalProfilePage } from './pages/portal/PortalProfilePage';
+
+// الإدارة والبوابة وصفحات الحساب تُحمَّل كسولاً: زائر الموقع العام لا ينزّل شيفرتها
+const AdminHomePage = lazyRouteComponent(
+  () => import('./pages/admin/AdminHomePage'),
+  'AdminHomePage',
+);
+const AdminLayout = lazyRouteComponent(() => import('./pages/admin/AdminLayout'), 'AdminLayout');
+const AuditPage = lazyRouteComponent(() => import('./pages/admin/AuditPage'), 'AuditPage');
+const CountriesPage = lazyRouteComponent(
+  () => import('./pages/admin/catalog/CountriesPage'),
+  'CountriesPage',
+);
+const AdminUniversitiesPage = lazyRouteComponent(
+  () => import('./pages/admin/catalog/UniversitiesPage'),
+  'UniversitiesPage',
+);
+const UniversityDetailPage = lazyRouteComponent(
+  () => import('./pages/admin/catalog/UniversityDetailPage'),
+  'UniversityDetailPage',
+);
+const RolesPage = lazyRouteComponent(() => import('./pages/admin/RolesPage'), 'RolesPage');
+const BlocksPage = lazyRouteComponent(
+  () => import('./pages/admin/content/BlocksPage'),
+  'BlocksPage',
+);
+const MediaPage = lazyRouteComponent(() => import('./pages/admin/content/MediaPage'), 'MediaPage');
+const PostEditorPage = lazyRouteComponent(
+  () => import('./pages/admin/content/PostEditorPage'),
+  'PostEditorPage',
+);
+const PostsPage = lazyRouteComponent(() => import('./pages/admin/content/PostsPage'), 'PostsPage');
+const SettingsPage = lazyRouteComponent(
+  () => import('./pages/admin/content/SettingsPage'),
+  'SettingsPage',
+);
+const UsersPage = lazyRouteComponent(() => import('./pages/admin/UsersPage'), 'UsersPage');
+const ChangePasswordPage = lazyRouteComponent(
+  () => import('./pages/auth/ChangePasswordPage'),
+  'ChangePasswordPage',
+);
+const LoginPage = lazyRouteComponent(() => import('./pages/auth/LoginPage'), 'LoginPage');
+const RegisterPage = lazyRouteComponent(() => import('./pages/auth/RegisterPage'), 'RegisterPage');
+const AccountPage = lazyRouteComponent(() => import('./pages/account/AccountPage'), 'AccountPage');
+const AcceptInvitePage = lazyRouteComponent(
+  () => import('./pages/auth/AcceptInvitePage'),
+  'AcceptInvitePage',
+);
+const ForgotPasswordPage = lazyRouteComponent(
+  () => import('./pages/auth/ForgotPasswordPage'),
+  'ForgotPasswordPage',
+);
+const ResetPasswordPage = lazyRouteComponent(
+  () => import('./pages/auth/ResetPasswordPage'),
+  'ResetPasswordPage',
+);
+const VerifyEmailPage = lazyRouteComponent(
+  () => import('./pages/auth/VerifyEmailPage'),
+  'VerifyEmailPage',
+);
+const InquiriesPage = lazyRouteComponent(
+  () => import('./pages/admin/inquiries/InquiriesPage'),
+  'InquiriesPage',
+);
+const InquiryDetailPage = lazyRouteComponent(
+  () => import('./pages/admin/inquiries/InquiryDetailPage'),
+  'InquiryDetailPage',
+);
+const AvailabilityPage = lazyRouteComponent(
+  () => import('./pages/admin/meetings/AvailabilityPage'),
+  'AvailabilityPage',
+);
+const MeetingsPage = lazyRouteComponent(
+  () => import('./pages/admin/meetings/MeetingsPage'),
+  'MeetingsPage',
+);
+const PortalMeetingsPage = lazyRouteComponent(
+  () => import('./pages/portal/PortalMeetingsPage'),
+  'PortalMeetingsPage',
+);
+const ApplicationDetailPage = lazyRouteComponent(
+  () => import('./pages/admin/applications/ApplicationDetailPage'),
+  'ApplicationDetailPage',
+);
+const ApplicationsPage = lazyRouteComponent(
+  () => import('./pages/admin/applications/ApplicationsPage'),
+  'ApplicationsPage',
+);
+const StudentDetailPage = lazyRouteComponent(
+  () => import('./pages/admin/students/StudentDetailPage'),
+  'StudentDetailPage',
+);
+const StudentsPage = lazyRouteComponent(
+  () => import('./pages/admin/students/StudentsPage'),
+  'StudentsPage',
+);
+const NewApplicationPage = lazyRouteComponent(
+  () => import('./pages/portal/NewApplicationPage'),
+  'NewApplicationPage',
+);
+const PortalApplicationPage = lazyRouteComponent(
+  () => import('./pages/portal/PortalApplicationPage'),
+  'PortalApplicationPage',
+);
+const PortalDocumentsPage = lazyRouteComponent(
+  () => import('./pages/portal/PortalDocumentsPage'),
+  'PortalDocumentsPage',
+);
+const PortalLayout = lazyRouteComponent(
+  () => import('./pages/portal/PortalLayout'),
+  'PortalLayout',
+);
+const PortalPage = lazyRouteComponent(() => import('./pages/portal/PortalPage'), 'PortalPage');
+const PortalProfilePage = lazyRouteComponent(
+  () => import('./pages/portal/PortalProfilePage'),
+  'PortalProfilePage',
+);
 
 const redirectSearch = z.object({ redirect: z.string().optional() });
 
+const PageLoader = () => {
+  const { t } = useTranslation();
+  return (
+    <Center py="xl">
+      <Loader aria-label={t('auth.loading')} />
+    </Center>
+  );
+};
+
 const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage });
-const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: HomePage });
+
+// ───────────── الموقع العام (المرحلة 7) ─────────────
+// العربية بلا بادئة والإنجليزية تحت /en؛ أي بادئة أخرى «غير موجودة». الخريطة نفسها في
+// packages/shared/src/site.ts يستعملها الخادم للوسوم وsitemap.
+const langRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/{-$lang}',
+  beforeLoad: ({ params }) => {
+    if (params.lang !== undefined && params.lang !== 'en') throw notFound();
+  },
+  component: function SiteLayout() {
+    const { lang } = langRoute.useParams();
+    return <LangLayout lang={lang === 'en' ? 'en' : undefined} />;
+  },
+  notFoundComponent: SiteNotFound,
+});
+const homeRoute = createRoute({ getParentRoute: () => langRoute, path: '/', component: HomePage });
+const universitiesRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/universities',
+  validateSearch: directorySearchSchema,
+  component: function Directory() {
+    return <UniversitiesPage search={universitiesRoute.useSearch()} />;
+  },
+});
+const universityRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/universities/$slug',
+  component: function University() {
+    const { slug } = universityRoute.useParams();
+    return <UniversityPage key={slug} slug={slug} />;
+  },
+});
+const destinationRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/destinations/$code',
+  component: function Destination() {
+    const { code } = destinationRoute.useParams();
+    return <DestinationPage key={code} code={code} />;
+  },
+});
+const articlesRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/articles',
+  validateSearch: z.object({
+    page: z.coerce.number().int().min(1).max(500).optional().catch(undefined),
+  }),
+  component: function Articles() {
+    return <ArticlesPage page={articlesRoute.useSearch().page} />;
+  },
+});
+const articleRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/articles/$slug',
+  component: function Article() {
+    const { slug } = articleRoute.useParams();
+    return <PostPage key={slug} kind="article" slug={slug} />;
+  },
+});
+const contentPageRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/pages/$slug',
+  component: function ContentPage() {
+    const { slug } = contentPageRoute.useParams();
+    return <PostPage key={slug} kind="page" slug={slug} />;
+  },
+});
+const privacyRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/privacy',
+  component: PrivacyPage,
+});
+const consultationRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/consultation',
+  component: ConsultationPage,
+});
 
 const studentLoginRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -94,17 +271,6 @@ const inviteRoute = createRoute({
   path: '/invite',
   component: AcceptInvitePage,
 });
-const privacyRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/privacy',
-  component: PrivacyPage,
-});
-// النموذج العام للاستفسار وحجز الاستشارة (يُدمج في الموقع العام في المرحلة 7)
-const consultationRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/consultation',
-  component: ConsultationPage,
-});
 const passwordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/account/password',
@@ -141,10 +307,18 @@ const portalAccountRoute = createRoute({
   path: '/account',
   component: AccountPage,
 });
+// من زر «قدّم الآن» في صفحة الجامعة: التخصص محدد مسبقاً
 const portalNewApplicationRoute = createRoute({
   getParentRoute: () => portalRoute,
   path: '/applications/new',
-  component: NewApplicationPage,
+  validateSearch: z.object({
+    program: z.string().uuid().optional().catch(undefined),
+    university: z.string().max(120).optional().catch(undefined),
+  }),
+  component: function NewApplication() {
+    const { program, university } = portalNewApplicationRoute.useSearch();
+    return <NewApplicationPage programId={program} universitySlug={university} />;
+  },
 });
 const portalApplicationRoute = createRoute({
   getParentRoute: () => portalRoute,
@@ -213,7 +387,7 @@ const adminUniversitiesRoute = createRoute({
   path: '/universities',
   component: () => (
     <RequireAuth kind="staff" permission="universities.read">
-      <UniversitiesPage />
+      <AdminUniversitiesPage />
     </RequireAuth>
   ),
 });
@@ -394,7 +568,17 @@ const adminSettingsRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
-  homeRoute,
+  langRoute.addChildren([
+    homeRoute,
+    universitiesRoute,
+    universityRoute,
+    destinationRoute,
+    articlesRoute,
+    articleRoute,
+    contentPageRoute,
+    privacyRoute,
+    consultationRoute,
+  ]),
   studentLoginRoute,
   registerRoute,
   forgotRoute,
@@ -402,8 +586,6 @@ const routeTree = rootRoute.addChildren([
   resetRoute,
   verifyRoute,
   inviteRoute,
-  privacyRoute,
-  consultationRoute,
   passwordRoute,
   portalRoute.addChildren([
     portalIndexRoute,
@@ -442,7 +624,14 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-export const createAppRouter = (history?: RouterHistory) => createRouter({ routeTree, history });
+export const createAppRouter = (history?: RouterHistory) =>
+  createRouter({
+    routeTree,
+    history,
+    // يلف كل مسار بـ Suspense أثناء تنزيل الصفحات الكسولة
+    defaultPendingComponent: PageLoader,
+    scrollRestoration: true,
+  });
 
 export const router = createAppRouter();
 

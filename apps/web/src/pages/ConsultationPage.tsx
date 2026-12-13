@@ -21,6 +21,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DESTINATIONS,
+  PAGE_META,
   PROGRAM_LEVELS,
   type FormToken,
   type Lang,
@@ -32,6 +33,8 @@ import { errorText } from '../auth/errors';
 import { countryName, countryOptions } from '../features/applications/format';
 import { localZone, whenText } from '../features/consultations/format';
 import { SlotPicker } from '../features/consultations/SlotPicker';
+import { useLangParam } from '../site/lang';
+import { usePageMeta } from '../site/head';
 
 const EMPTY = {
   fullName: '',
@@ -51,6 +54,9 @@ const EMPTY = {
 export const ConsultationPage = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const langParam = useLangParam();
+  const meta = PAGE_META.consultation[lang === 'en' ? 'en' : 'ar'];
+  usePageMeta(meta.title, meta.description);
   const [form, setForm] = useState(EMPTY);
   const [slot, setSlot] = useState<string | null>(null);
   const [privacy, setPrivacy] = useState(false);
@@ -150,7 +156,7 @@ export const ConsultationPage = () => {
       <form onSubmit={submit} noValidate>
         <Stack gap="lg">
           <div>
-            <Title order={2}>{t('consultations.public.title')}</Title>
+            <Title order={1}>{t('consultations.public.title')}</Title>
             <Text c="dimmed">{t('consultations.public.intro')}</Text>
           </div>
           {error && (
@@ -161,7 +167,7 @@ export const ConsultationPage = () => {
 
           <Card withBorder>
             <Stack>
-              <Title order={3} size="h4">
+              <Title order={2} size="h4">
                 {t('consultations.public.contact')}
               </Title>
               <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -227,7 +233,7 @@ export const ConsultationPage = () => {
 
           <Card withBorder>
             <Stack>
-              <Title order={3} size="h4">
+              <Title order={2} size="h4">
                 {t('consultations.public.plan')}
               </Title>
               <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -262,7 +268,7 @@ export const ConsultationPage = () => {
           <Card withBorder>
             <Stack>
               <div>
-                <Title order={3} size="h4">
+                <Title order={2} size="h4">
                   {t('consultations.public.slot')}
                 </Title>
                 <Text size="sm" c="dimmed">
@@ -296,7 +302,12 @@ export const ConsultationPage = () => {
             label={
               <>
                 {t('consultations.public.privacy')}{' '}
-                <Anchor component={Link} to="/privacy" target="_blank" inherit>
+                <Anchor
+                  renderRoot={(props) => (
+                    <Link {...props} to="/{-$lang}/privacy" params={langParam} target="_blank" />
+                  )}
+                  inherit
+                >
                   {t('consultations.public.privacyLink')}
                 </Anchor>
               </>
