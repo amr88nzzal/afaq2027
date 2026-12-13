@@ -21,6 +21,7 @@ import {
   createContentPublicRouter,
   createMediaPublicRouter,
 } from './modules/content/index.js';
+import { createSeoApiRouter, createSeoRootRouter } from './modules/seo/index.js';
 import type { FileStore } from './shared/files.js';
 import { createErrorHandler, notFoundHandler } from './shared/errors.js';
 import { requestIdMiddleware } from './shared/logging.js';
@@ -37,6 +38,8 @@ export type AppDeps = {
     loginRateLimit?: { windowMs: number; max: number };
     /** اسم بوت تيليجرام (بلا @)؛ غيابه = الربط غير متاح */
     telegramBotUsername?: string;
+    /** أصل الموقع العام (PUBLIC_URL) للروابط المطلقة في وسوم الصفحات وsitemap */
+    publicUrl?: string;
     /** حد معدّل النموذج العام للاستفسارات */
     publicRateLimit?: { windowMs: number; max: number };
   };
@@ -75,6 +78,10 @@ export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Expres
     api.use('/admin', createContentAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/content', createContentPublicRouter(identity.db));
     api.use('/media', createMediaPublicRouter(identity.db));
+    // وسوم الصفحات العامة (تُحقن في index.html عبر SSI في nginx) وsitemap وrobots
+    const publicUrl = identity.publicUrl ?? 'http://localhost:5173';
+    api.use('/seo', createSeoApiRouter(identity.db, publicUrl));
+    app.use(createSeoRootRouter(identity.db, publicUrl));
     api.use(
       '/admin',
       createApplicationsAdminRouter(identity.db, identity.settings.jwtSecret, files),

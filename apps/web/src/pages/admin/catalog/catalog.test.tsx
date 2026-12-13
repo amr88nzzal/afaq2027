@@ -58,6 +58,7 @@ const leeds: UniversityDetail = {
   descriptionEn: null,
   worldRanking: 82,
   logoMediaId: null,
+  coverMediaId: null,
   isPublished: true,
   isFeatured: false,
   programCount: 1,

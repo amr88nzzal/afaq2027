@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import type { Lang } from '@afaq/shared';
+import { parsePublicPath, type Lang } from '@afaq/shared';
 import { ar } from './ar';
 import { en } from './en';
 
@@ -34,12 +34,21 @@ export const setLang = async (lang: Lang): Promise<void> => {
   applyDocumentLang(lang);
 };
 
+/** الصفحات العامة: اللغة من الرابط (/en)، وغيرها: آخر اختيار للمستخدم */
+const initial = (): Lang => {
+  if (typeof window !== 'undefined') {
+    const parsed = parsePublicPath(window.location.pathname);
+    if (parsed) return parsed.lang;
+  }
+  return stored();
+};
+
 void i18n.use(initReactI18next).init({
   resources: { ar: { translation: ar }, en: { translation: en } },
-  lng: stored(),
+  lng: initial(),
   fallbackLng: 'ar',
   interpolation: { escapeValue: false },
 });
-applyDocumentLang(stored());
+applyDocumentLang(initial());
 
 export { i18n };

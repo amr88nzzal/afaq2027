@@ -28,6 +28,7 @@ export type UniversityForm = {
   descriptionEn: string;
   worldRanking: number | null;
   logoMediaId: string | null;
+  coverMediaId: string | null;
   isPublished: boolean;
   isFeatured: boolean;
 };
@@ -65,6 +66,7 @@ export const UniversityModal = ({
     descriptionEn: existing?.descriptionEn ?? '',
     worldRanking: existing?.worldRanking ?? null,
     logoMediaId: existing?.logoMediaId ?? null,
+    coverMediaId: existing?.coverMediaId ?? null,
     isPublished: existing?.isPublished ?? false,
     isFeatured: existing?.isFeatured ?? false,
   });
@@ -169,6 +171,12 @@ export const UniversityModal = ({
             label={t('admin.catalog.logo')}
             value={form.logoMediaId}
             onChange={(v) => set('logoMediaId', v)}
+          />
+          <MediaField
+            label={t('admin.catalog.cover')}
+            description={t('admin.catalog.coverHint')}
+            value={form.coverMediaId}
+            onChange={(v) => set('coverMediaId', v)}
           />
           <Group>
             <Switch

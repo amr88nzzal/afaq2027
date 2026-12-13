@@ -16,6 +16,7 @@ import { MIN_PASSWORD_LENGTH } from '@afaq/shared';
 import { errorText } from '../../auth/errors';
 import { useHashToken } from '../../auth/hashToken';
 import { authStore } from '../../auth/store';
+import { useLangParam } from '../../site/lang';
 
 export const PrivacyConsent = ({
   checked,
@@ -25,6 +26,7 @@ export const PrivacyConsent = ({
   onChange: (v: boolean) => void;
 }) => {
   const { t } = useTranslation();
+  const langParam = useLangParam();
   return (
     <Checkbox
       checked={checked}
@@ -33,7 +35,12 @@ export const PrivacyConsent = ({
       label={
         <>
           {t('account.privacy.consentPrefix')}{' '}
-          <Anchor component={Link} to="/privacy" target="_blank" inherit>
+          <Anchor
+            renderRoot={(props) => (
+              <Link {...props} to="/{-$lang}/privacy" params={langParam} target="_blank" />
+            )}
+            inherit
+          >
             {t('account.privacy.link')}
           </Anchor>
         </>

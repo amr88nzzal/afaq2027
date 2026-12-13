@@ -3,6 +3,7 @@ import {
   Group,
   SimpleGrid,
   Stack,
+  Switch,
   Tabs,
   Text,
   Textarea,
@@ -18,7 +19,7 @@ import { errorText } from '../../../auth/errors';
 import { MediaField } from '../../../features/content/MediaPicker';
 import { notify } from '../../../ui/notify';
 
-type Values = Record<string, string | null>;
+type Values = Record<string, string | boolean | null>;
 
 /** نموذج مجموعة واحدة: يحفظ المجموعة كاملة (PUT) */
 const Section = <K extends SettingsKey>({
@@ -34,15 +35,15 @@ const Section = <K extends SettingsKey>({
       onChange: (e: { currentTarget: { value: string } }) => void;
     },
     values: Values,
-    set: (k: string, v: string | null) => void,
+    set: (k: string, v: string | boolean | null) => void,
   ) => ReactNode;
 }) => {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [values, setValues] = useState<Values>(() => ({ ...(initial as Values) }));
-  const set = (k: string, v: string | null) => setValues((s) => ({ ...s, [k]: v }));
+  const set = (k: string, v: string | boolean | null) => setValues((s) => ({ ...s, [k]: v }));
   const field = (k: string) => ({
-    value: values[k] ?? '',
+    value: typeof values[k] === 'string' ? values[k] : '',
     onChange: (e: { currentTarget: { value: string } }) => set(k, e.currentTarget.value),
   });
   const save = useMutation({
@@ -209,8 +210,14 @@ export const SettingsPage = () => {
                   <MediaField
                     label={t('admin.content.ogImage')}
                     description={t('admin.content.ogImageHint')}
-                    value={values['ogImageMediaId'] ?? null}
+                    value={(values['ogImageMediaId'] as string | null) ?? null}
                     onChange={(v) => set('ogImageMediaId', v)}
+                  />
+                  <Switch
+                    label={t('admin.content.allowIndexing')}
+                    description={t('admin.content.allowIndexingHint')}
+                    checked={values['allowIndexing'] === true}
+                    onChange={(e) => set('allowIndexing', e.currentTarget.checked)}
                   />
                 </>
               )}

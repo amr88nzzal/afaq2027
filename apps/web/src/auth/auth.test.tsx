@@ -9,6 +9,7 @@ import { setLang } from '../i18n';
 import { createAppRouter } from '../routes';
 import { safeRedirect } from '../pages/auth/LoginPage';
 import { authStore } from './store';
+import { publicResponse } from '../test/publicApi';
 
 const staff: Me = {
   id: 'u1',
@@ -43,6 +44,8 @@ beforeEach(async () => {
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, init });
+      const pub = publicResponse(url);
+      if (pub) return pub;
       const custom = handler(url, init);
       if (custom) return custom;
       if (url.startsWith('/api/v1/auth/refresh')) {
@@ -210,8 +213,9 @@ describe('المصادقة في الواجهة', () => {
         : undefined;
     renderAt('/login');
     await userEvent.click(await screen.findByRole('link', { name: 'نسيت كلمة المرور؟' }));
-    await userEvent.type(await screen.findByLabelText(/البريد الإلكتروني/), 'a@b.co');
-    await userEvent.click(screen.getByRole('button', { name: 'إرسال الرابط' }));
+    const send = await screen.findByRole('button', { name: 'إرسال الرابط' });
+    await userEvent.type(screen.getByLabelText(/البريد الإلكتروني/), 'a@b.co');
+    await userEvent.click(send);
     expect(await screen.findByText(/إن كان a@b.co مسجّلاً/)).toBeInTheDocument();
     const sent = calls.find((c) => c.url === '/api/v1/auth/password/forgot');
     expect(JSON.parse(String(sent?.init?.body))).toEqual({ email: 'a@b.co', kind: 'student' });

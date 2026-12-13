@@ -1,13 +1,16 @@
 import { Container, List, Stack, Text, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { BRAND_NAME, PRIVACY_VERSION, type Lang } from '@afaq/shared';
+import { BRAND_NAME, PAGE_META, PRIVACY_VERSION, type Lang } from '@afaq/shared';
+import { usePageMeta } from '../site/head';
 
 const SECTIONS = ['data', 'use', 'sharing', 'storage', 'rights', 'contact'] as const;
 
 /** ملخص سياسة الخصوصية (النص القانوني الكامل في المرحلة 7 مع الموقع العام) */
 export const PrivacyPage = () => {
   const { t, i18n } = useTranslation();
-  const brand = BRAND_NAME[(i18n.language === 'en' ? 'en' : 'ar') as Lang];
+  const lang: Lang = i18n.language === 'en' ? 'en' : 'ar';
+  const brand = BRAND_NAME[lang];
+  usePageMeta(PAGE_META.privacy[lang].title, PAGE_META.privacy[lang].description);
   return (
     <Container size="sm" py="xl">
       <Stack>

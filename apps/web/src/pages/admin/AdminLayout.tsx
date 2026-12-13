@@ -22,12 +22,9 @@ import type { Permission } from '@afaq/shared';
 import { RequireAuth } from '../../auth/RequireAuth';
 import { canAny, useAuth } from '../../auth/store';
 
-/** الصلاحيات التي تفتح مكتبة الوسائط (المحتوى، شعارات الجامعات، صورة المشاركة) */
-export const MEDIA_PERMISSIONS: Permission[] = [
-  'content.manage',
-  'universities.manage',
-  'settings.manage',
-];
+import { MEDIA_PERMISSIONS } from './permissions';
+
+export { MEDIA_PERMISSIONS };
 
 const ITEMS: {
   to: string;
