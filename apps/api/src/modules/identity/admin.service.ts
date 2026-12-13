@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import {
   PERMISSIONS,
   type AuditQuery,
+  type AuditRef,
   type AuditRow,
   type CreateStaffInput,
   type Permission,
@@ -446,8 +447,137 @@ export const listAudit = async (
     .limit(q.pageSize)
     .offset((q.page - 1) * q.pageSize)
     .execute();
+  const refs = await resolveAuditRefs(ctx, rows);
   return {
-    rows: rows.map((r) => ({ ...r, id: String(r.id), at: r.at.toISOString() })),
+    rows: rows.map((r) => {
+      const ids = new Set(refIdsOf(r).map(([, id]) => id));
+      return {
+        ...r,
+        id: String(r.id),
+        at: r.at.toISOString(),
+        refs: Object.fromEntries([...refs].filter(([id]) => ids.has(id))),
+      };
+    }),
     total: Number(total.n),
   };
+};
+
+/** الحقول التي تحمل معرّفاً لجدول آخر، ونوع ذلك الجدول */
+type RefKind = 'user' | 'role' | 'program' | 'university' | 'application' | 'inquiry' | 'media';
+const REF_FIELDS: Record<string, RefKind> = {
+  userId: 'user',
+  studentId: 'user',
+  counselorId: 'user',
+  assignedTo: 'user',
+  uploadedBy: 'user',
+  updatedBy: 'user',
+  createdBy: 'user',
+  roleId: 'role',
+  programId: 'program',
+  universityId: 'university',
+  applicationId: 'application',
+  inquiryId: 'inquiry',
+  mediaId: 'media',
+  coverMediaId: 'media',
+  logoMediaId: 'media',
+};
+/** كيانات معرّفها هو معرّف مستخدم */
+const USER_ENTITIES = new Set(['users', 'student_profiles', 'student_data']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const refIdsOf = (r: {
+  entity: string;
+  entityId: string | null;
+  before: unknown;
+  after: unknown;
+}): [RefKind, string][] => {
+  const out: [RefKind, string][] = [];
+  if (r.entityId && USER_ENTITIES.has(r.entity) && UUID.test(r.entityId)) {
+    out.push(['user', r.entityId]);
+  }
+  for (const side of [r.before, r.after]) {
+    if (!side || typeof side !== 'object') continue;
+    for (const [k, v] of Object.entries(side as Record<string, unknown>)) {
+      const kind = REF_FIELDS[k];
+      if (kind && typeof v === 'string' && UUID.test(v)) out.push([kind, v]);
+    }
+  }
+  return out;
+};
+
+/**
+ * أسماء مقروءة للمعرّفات في صفحة واحدة من السجل، بدفعة استعلام لكل نوع.
+ * تجري تحت سياسات RLS للفاعل: ما لا يراه يبقى بلا اسم وتعرض الواجهة بديلاً عاماً.
+ */
+const resolveAuditRefs = async (
+  ctx: Ctx,
+  rows: { entity: string; entityId: string | null; before: unknown; after: unknown }[],
+): Promise<Map<string, AuditRef>> => {
+  const wanted = new Map<RefKind, Set<string>>();
+  for (const r of rows) {
+    for (const [kind, id] of refIdsOf(r)) {
+      if (!wanted.has(kind)) wanted.set(kind, new Set());
+      wanted.get(kind)!.add(id);
+    }
+  }
+  const ids = (k: RefKind) => [...(wanted.get(k) ?? [])];
+  const refs = new Map<string, AuditRef>();
+  const both = (id: string, ar: string, en: string = ar) => refs.set(id, { ar, en });
+  if (ids('user').length) {
+    const users = await ctx.trx
+      .selectFrom('users')
+      .select(['id', 'fullName'])
+      .where('id', 'in', ids('user'))
+      .execute();
+    for (const u of users) both(u.id, u.fullName);
+  }
+  if (ids('role').length) {
+    const roles = await ctx.trx
+      .selectFrom('roles')
+      .select(['id', 'nameAr', 'nameEn'])
+      .where('id', 'in', ids('role'))
+      .execute();
+    for (const r of roles) both(r.id, r.nameAr, r.nameEn);
+  }
+  if (ids('program').length) {
+    const programs = await ctx.trx
+      .selectFrom('programs')
+      .select(['id', 'nameAr', 'nameEn'])
+      .where('id', 'in', ids('program'))
+      .execute();
+    for (const p of programs) both(p.id, p.nameAr, p.nameEn);
+  }
+  if (ids('university').length) {
+    const unis = await ctx.trx
+      .selectFrom('universities')
+      .select(['id', 'nameAr', 'nameEn'])
+      .where('id', 'in', ids('university'))
+      .execute();
+    for (const u of unis) both(u.id, u.nameAr, u.nameEn);
+  }
+  if (ids('application').length) {
+    const apps = await ctx.trx
+      .selectFrom('applications')
+      .select(['id', 'reference'])
+      .where('id', 'in', ids('application'))
+      .execute();
+    for (const a of apps) both(a.id, a.reference);
+  }
+  if (ids('inquiry').length) {
+    const inqs = await ctx.trx
+      .selectFrom('inquiries')
+      .select(['id', 'reference'])
+      .where('id', 'in', ids('inquiry'))
+      .execute();
+    for (const i of inqs) both(i.id, i.reference);
+  }
+  if (ids('media').length) {
+    const media = await ctx.trx
+      .selectFrom('media')
+      .select(['id', 'fileName'])
+      .where('id', 'in', ids('media'))
+      .execute();
+    for (const m of media) both(m.id, m.fileName);
+  }
+  return refs;
 };

@@ -1,9 +1,11 @@
-import { Code, Group, Pagination, Select, Stack, Table, Text, Title } from '@mantine/core';
+import { Group, Pagination, Select, Spoiler, Stack, Table, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AuditRow } from '@afaq/shared';
 import { apiRequest } from '../../api/client';
+import { dateTimeText } from '../../features/applications/format';
+import { describeAudit } from '../../features/audit/describe';
 
 const PAGE_SIZE = 50;
 const ENTITIES = [
@@ -12,23 +14,64 @@ const ENTITIES = [
   'roles',
   'role_permissions',
   'user_roles',
+  'student_profiles',
+  'student_data',
+  'applications',
+  'documents',
+  'application_post_offer',
+  'inquiries',
+  'meetings',
+  'counselor_availability',
+  'counselor_time_off',
   'countries',
   'universities',
   'programs',
+  'media',
+  'posts',
+  'content_blocks',
+  'site_settings',
   'reports',
 ];
 
-/** ملخص قصير للتغيير: الحقول التي اختلفت بين قبل وبعد */
-const summarize = (row: AuditRow): string => {
-  const before = (row.before ?? {}) as Record<string, unknown>;
-  const after = (row.after ?? {}) as Record<string, unknown>;
-  if (!row.before) return Object.keys(after).length ? JSON.stringify(after) : '—';
-  const changed = Object.keys({ ...before, ...after }).filter(
-    (k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]),
+/** أكثر من هذا العدد من السطور يُطوى خلف «عرض الكل» */
+const MAX_LINES = 4;
+
+const Details = ({ lines }: { lines: string[] }) => {
+  const { t } = useTranslation();
+  if (lines.length === 0) return <Text c="dimmed">—</Text>;
+  const list = (
+    <Stack gap={2}>
+      {lines.map((line, i) => (
+        <Text key={i} size="sm">
+          {line}
+        </Text>
+      ))}
+    </Stack>
   );
-  return changed
-    .map((k) => `${k}: ${JSON.stringify(before[k])} → ${JSON.stringify(after[k])}`)
-    .join('، ');
+  if (lines.length <= MAX_LINES) return list;
+  return (
+    <Spoiler
+      maxHeight={MAX_LINES * 22}
+      showLabel={t('admin.audit.showMore')}
+      hideLabel={t('admin.audit.showLess')}
+    >
+      {list}
+    </Spoiler>
+  );
+};
+
+const Target = ({ row, target }: { row: AuditRow; target: string | null }) => {
+  const { t } = useTranslation();
+  return (
+    <Stack gap={0}>
+      <Text size="sm">{t(`admin.audit.entities.${row.entity}`, { defaultValue: row.entity })}</Text>
+      {target && (
+        <Text size="xs" c="dimmed">
+          {target}
+        </Text>
+      )}
+    </Stack>
+  );
 };
 
 export const AuditPage = () => {
@@ -76,25 +119,33 @@ export const AuditPage = () => {
                 </Table.Td>
               </Table.Tr>
             )}
-            {audit.data?.data.map((row) => (
-              <Table.Tr key={row.id}>
-                <Table.Td>{new Date(row.at).toLocaleString(i18n.language)}</Table.Td>
-                <Table.Td>{row.actorName ?? t('admin.audit.system')}</Table.Td>
-                <Table.Td>
-                  <Text size="sm" fw={600} c="teal">
-                    {t(`admin.audit.actions.${row.action}`, { defaultValue: row.action })}
-                  </Text>
-                </Table.Td>
-                <Table.Td>
-                  {t(`admin.audit.entities.${row.entity}`, { defaultValue: row.entity })}
-                </Table.Td>
-                <Table.Td>
-                  <Code dir="ltr" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                    {summarize(row)}
-                  </Code>
-                </Table.Td>
-              </Table.Tr>
-            ))}
+            {audit.data?.data.map((row) => {
+              const described = describeAudit(row, t, i18n.language);
+              return (
+                <Table.Tr key={row.id}>
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                    {dateTimeText(i18n.language, row.at)}
+                  </Table.Td>
+                  <Table.Td>
+                    {row.actorName ??
+                      (row.actorKind === 'anonymous'
+                        ? t('admin.audit.values.visitor')
+                        : t('admin.audit.system'))}
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm" fw={600} c="teal">
+                      {t(`admin.audit.actions.${row.action}`, { defaultValue: row.action })}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Target row={row} target={described.target} />
+                  </Table.Td>
+                  <Table.Td maw={420}>
+                    <Details lines={described.lines} />
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>

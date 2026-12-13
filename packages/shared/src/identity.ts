@@ -153,4 +153,9 @@ export type AuditRow = {
   before: unknown;
   after: unknown;
   ip: string | null;
+  /** أسماء مقروءة للمعرّفات المذكورة في الحدث (مستخدم، دور، تخصص...) */
+  refs: Record<string, AuditRef>;
 };
+
+/** اسم معرّف في سجل التدقيق بلغتين (يتساويان إن لم يكن للاسم ترجمة) */
+export type AuditRef = { ar: string; en: string };
