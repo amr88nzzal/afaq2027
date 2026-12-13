@@ -1,4 +1,5 @@
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
+import type { Logger } from 'pino';
 import { z } from 'zod';
 import {
   adminApplicationsQuerySchema,
@@ -43,6 +44,7 @@ import {
   listMyApplications,
   listStudents,
   saveProfile,
+  notifyStaffOfSubmission,
   submitApplication,
   updateDraft,
   withdrawApplication,
@@ -106,7 +108,12 @@ const remove =
   };
 
 /** بوابة الطالب: /api/v1/portal/* (الطالب يرى ويكتب ما يخصّه فقط عبر RLS) */
-export const createPortalRouter = (db: Db, jwtSecret: string, files?: FileStore): Router => {
+export const createPortalRouter = (
+  db: Db,
+  jwtSecret: string,
+  files?: FileStore,
+  logger?: Pick<Logger, 'error'>,
+): Router => {
   const router = Router();
   const handle = createHandle(db);
   router.use(createAuthenticate(db, jwtSecret), requireKind('student'));
@@ -154,13 +161,19 @@ export const createPortalRouter = (db: Db, jwtSecret: string, files?: FileStore)
       return null;
     }, 204),
   );
-  router.post(
-    '/applications/:id/submit',
-    handle(async (ctx, req) => {
-      await submitApplication(ctx, idParam.parse(req.params).id);
-      return null;
-    }, 204),
-  );
+  router.post('/applications/:id/submit', async (req, res, next) => {
+    try {
+      const { id } = idParam.parse(req.params);
+      const info = await withActor(db, actorOf(req), (ctx) => submitApplication(ctx, id));
+      // بعد نجاح التقديم: إشعار الموظفين بمعاملة مستقلة؛ فشله لا يُفشل التقديم
+      await withActor(db, { kind: 'system', requestId: req.requestId }, (ctx) =>
+        notifyStaffOfSubmission(ctx, info),
+      ).catch((err: unknown) => logger?.error({ err, applicationId: id }, 'staff notify failed'));
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
   router.post(
     '/applications/:id/withdraw',
     handle(async (ctx, req) => {

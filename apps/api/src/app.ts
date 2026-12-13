@@ -109,7 +109,7 @@ export const createApp = ({
     api.use('/admin', createPrivacyAdminRouter(identity.db, identity.settings.jwtSecret, files));
     // الاستشارات قبل البوابة: حارسها مقصور على /portal/meetings
     api.use('/portal', createPortalMeetingsRouter(identity.db, identity.settings.jwtSecret));
-    api.use('/portal', createPortalRouter(identity.db, identity.settings.jwtSecret, files));
+    api.use('/portal', createPortalRouter(identity.db, identity.settings.jwtSecret, files, logger));
     api.use('/admin', createConsultationsAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/admin', createReportsAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use(

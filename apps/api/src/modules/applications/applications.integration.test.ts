@@ -250,6 +250,18 @@ describe('طلبات الطالب', () => {
     const after = await request(app).get(url).set(as('sara'));
     expect(after.body.data.status).toBe('submitted');
     expect(after.body.data.submittedAt).not.toBeNull();
+    // طلب بلا مستشار: يُشعر كل من يدير الطلبات (المستشار هنا)، لا المشاهد ولا المحرر
+    const staffNotes = await owner
+      .selectFrom('notificationOutbox')
+      .select(['userId', 'payload'])
+      .where('template', '=', 'application_submitted_staff')
+      .where('channel', '=', 'email')
+      .execute();
+    expect(staffNotes.map((n) => n.userId)).toEqual([ids['counselor']]);
+    expect(staffNotes[0]!.payload).toMatchObject({
+      resubmitted: false,
+      reference: expect.any(String),
+    });
     expect((await request(app).patch(url).set(as('sara')).send({ intakeMonth: 1 })).status).toBe(
       409,
     );

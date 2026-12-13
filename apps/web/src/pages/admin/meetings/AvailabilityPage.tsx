@@ -39,6 +39,13 @@ const zoneOptions = (current: string | null): string[] => {
   return [...new Set([...first, ...all])];
 };
 
+/** الفترة الجديدة في اليوم التالي لآخر فترة وبأوقاتها، فلا تتكرر الفترة نفسها فتتداخل */
+export const nextRule = (rules: AvailabilityRule[]): AvailabilityRule => {
+  const last = rules.at(-1);
+  if (!last) return { weekday: 0, startTime: '09:00', endTime: '17:00' };
+  return { weekday: (last.weekday + 1) % 7, startTime: last.startTime, endTime: last.endTime };
+};
+
 const RulesEditor = ({ counselorId, data }: { counselorId: string; data: Availability }) => {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -130,9 +137,7 @@ const RulesEditor = ({ counselorId, data }: { counselorId: string; data: Availab
           <Button
             variant="default"
             leftSection={<IconPlus size={16} aria-hidden />}
-            onClick={() =>
-              setRules((rs) => [...rs, { weekday: 0, startTime: '09:00', endTime: '17:00' }])
-            }
+            onClick={() => setRules((rs) => [...rs, nextRule(rs)])}
           >
             {t('consultations.meetings.addRule')}
           </Button>

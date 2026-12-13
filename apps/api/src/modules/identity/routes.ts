@@ -69,6 +69,12 @@ export const createAuthRouter = ({
     windowMs: loginRateLimit.windowMs,
     max: Math.max(10, Math.floor(loginRateLimit.max / 3)),
   });
+  // التجديد يحدث مع كل فتح للصفحة أو تبويب جديد وكل ربع ساعة، ورمزه عشوائي طويل لا يُخمَّن:
+  // له دلو مستقل أوسع، وإلا فإن تصفح 30 صفحة يُخرج المستخدم ويمنعه من الدخول (ويتشاركه موظفو مكتب واحد)
+  const refreshLimit = createRateLimit({
+    windowMs: loginRateLimit.windowMs,
+    max: loginRateLimit.max * 20,
+  });
 
   // الكوكي محصور بمسار المصادقة فلا يُرسل مع بقية الطلبات
   const cookieOptions = (): CookieOptions => ({
@@ -171,7 +177,7 @@ export const createAuthRouter = ({
     }
   });
 
-  router.post('/refresh', limit, async (req, res, next) => {
+  router.post('/refresh', refreshLimit, async (req, res, next) => {
     try {
       const token = req.cookies?.[REFRESH_COOKIE] as string | undefined;
       if (!token) {

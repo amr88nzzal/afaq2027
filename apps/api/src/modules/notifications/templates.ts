@@ -404,6 +404,36 @@ const T: Record<NotificationTemplate, Record<Lang, Builder>> = {
       };
     },
   },
+  application_submitted_staff: {
+    ar: (i, brand) => {
+      const ref = str(i.payload['reference'], 30);
+      const student = str(i.payload['studentName'], 200);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      const what = i.payload['resubmitted']
+        ? `أعاد ${student} تقديم الطلب ${ref} بعد الاستكمال`
+        : `طلب جديد ${ref} من ${student}`;
+      return {
+        subject: what,
+        text: `${hello('ar', i.name)}\n\n${what}، وينتظر المراجعة.`,
+        action: { label: 'فتح الطلب', url },
+        telegram: `${brand}: ${what}.\n${url}`,
+      };
+    },
+    en: (i, brand) => {
+      const ref = str(i.payload['reference'], 30);
+      const student = str(i.payload['studentName'], 200);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      const what = i.payload['resubmitted']
+        ? `${student} resubmitted application ${ref}`
+        : `New application ${ref} from ${student}`;
+      return {
+        subject: what,
+        text: `${hello('en', i.name)}\n\n${what}. It is waiting for review.`,
+        action: { label: 'Open application', url },
+        telegram: `${brand}: ${what}.\n${url}`,
+      };
+    },
+  },
   inquiry_received: {
     ar: (i, brand) => ({
       subject: `استلمنا استفسارك ${str(i.payload['reference'], 30)}`,

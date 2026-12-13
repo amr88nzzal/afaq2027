@@ -19,7 +19,12 @@ import { authStore } from '../../auth/store';
 
 /** وجهة آمنة بعد الدخول: مسار داخلي فقط (لا روابط خارجية) */
 export const safeRedirect = (value: unknown, fallback: string): string =>
-  typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : fallback;
+  typeof value === 'string' &&
+  value.startsWith('/') &&
+  !value.startsWith('//') &&
+  !value.includes('\\')
+    ? value
+    : fallback;
 
 type Props = { kind: UserKind; redirect?: string };
 
@@ -136,7 +141,10 @@ export const LoginPage = ({ kind, redirect }: Props) => {
             </>
           )}
           {kind === 'student' && !mfaToken && (
-            <Anchor component={Link} to="/register" ta="center">
+            <Anchor
+              renderRoot={(p) => <Link {...p} to="/register" search={{ redirect }} />}
+              ta="center"
+            >
               {t('auth.noAccount')}
             </Anchor>
           )}

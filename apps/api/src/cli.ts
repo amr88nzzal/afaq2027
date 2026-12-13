@@ -3,12 +3,15 @@
  *   node dist/cli.js post-migrate            يفعّل دور afaq_app بكلمة APP_DB_PASSWORD
  *   node dist/cli.js create-admin <email> <full name>
  *       ينشئ مدير نظام بكلمة مرور مؤقتة تُطبع مرة واحدة ويجب تغييرها عند أول دخول
+ *   node dist/cli.js import-legacy-catalog [--publish]
+ *       يضيف جامعات الموقع القديم وتخصصاته (مسودات افتراضياً)، ولا يلمس الموجود بالمعرّف نفسه
  */
 import { sql } from 'kysely';
 import { createDb } from './db/index.js';
 import { withActor } from './db/context.js';
 import { hashPassword } from './modules/identity/password.js';
 import { generateTempPassword } from './modules/identity/tokens.js';
+import { importLegacyCatalog } from './modules/catalog/legacy/import.js';
 
 const fail = (msg: string): never => {
   console.error(msg);
@@ -57,8 +60,16 @@ try {
       await trx.insertInto('userRoles').values({ userId: user.id, roleId: role.id }).execute();
     });
     console.log(`admin created: ${email}\ntemporary password (shown once): ${temp}`);
+  } else if (command === 'import-legacy-catalog') {
+    const r = await importLegacyCatalog(db, { publish: args.includes('--publish') });
+    console.log(
+      `universities: ${r.universitiesAdded} added, ${r.universitiesSkipped} already present\n` +
+        `programs: ${r.programsAdded} added, ${r.programsSkipped} already present`,
+    );
   } else {
-    fail('commands: post-migrate | create-admin <email> <full name>');
+    fail(
+      'commands: post-migrate | create-admin <email> <full name> | import-legacy-catalog [--publish]',
+    );
   }
 } finally {
   await db.destroy();
