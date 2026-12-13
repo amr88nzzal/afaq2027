@@ -2,7 +2,6 @@ import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 import {
   PERMISSIONS,
-  USER_KINDS,
   auditQuerySchema,
   createStaffSchema,
   roleInputSchema,
@@ -26,8 +25,8 @@ import { invalidateAuthCache } from './auth-cache.js';
 import { actorOf, createAuthenticate, requireKind, requirePermission } from './middleware.js';
 
 const idParam = z.object({ id: z.string().uuid() });
+// شاشة «الموظفون»: لا تعرض الطلاب ولا تعدّلهم؛ حسابات الطلاب تُدار من /admin/students
 const usersQuery = z.object({
-  kind: z.enum(USER_KINDS).optional(),
   search: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
@@ -61,7 +60,7 @@ export const createAdminRouter = (db: Db, jwtSecret: string): Router => {
     requirePermission('users.read'),
     handle(async (ctx, req) => {
       const q = usersQuery.parse(req.query);
-      const { rows, total } = await listUsers(ctx, q);
+      const { rows, total } = await listUsers(ctx, { ...q, kind: 'staff' });
       return { data: rows, meta: { total, page: q.page, pageSize: q.pageSize } };
     }),
   );

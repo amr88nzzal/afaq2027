@@ -15,6 +15,9 @@ export const ar = {
     password: 'كلمة المرور',
     account: 'حسابي',
     menu: 'القائمة',
+    openMenu: 'فتح القائمة',
+    closeMenu: 'إغلاق القائمة',
+    accountMenu: 'قائمة الحساب: {{name}}',
     homeLink: '{{brand}}: الصفحة الرئيسية',
   },
   actions: {
@@ -253,7 +256,7 @@ export const ar = {
     title: 'لوحة الإدارة',
     welcome: 'مرحباً {{name}}، اختر قسماً من القائمة.',
     nav: {
-      users: 'المستخدمون',
+      users: 'الموظفون',
       roles: 'الأدوار والصلاحيات',
       audit: 'سجل التدقيق',
       universities: 'الجامعات والتخصصات',
@@ -270,7 +273,8 @@ export const ar = {
       settings: 'إعدادات الموقع',
     },
     users: {
-      title: 'المستخدمون',
+      title: 'الموظفون',
+      studentsHint: 'حسابات موظفي المكتب وأدوارهم. حسابات الطلاب تُدار من شاشة «الطلاب».',
       search: 'بحث بالاسم أو البريد',
       kind: 'النوع',
       all: 'الكل',
@@ -296,7 +300,7 @@ export const ar = {
       tempBody: 'انسخها وسلّمها للمستخدم بطريقة آمنة. لن تظهر مرة أخرى.',
       copy: 'نسخ',
       copied: 'تم النسخ',
-      empty: 'لا يوجد مستخدمون',
+      empty: 'لا يوجد موظفون',
       total: 'العدد: {{count}}',
       saved: 'تم الحفظ',
     },
@@ -504,6 +508,13 @@ export const ar = {
       invitePending: 'لم يقبل الطالب الدعوة بعد.',
       resendInvite: 'إعادة إرسال الدعوة',
       inviteResent: 'أُعيد إرسال الدعوة',
+      disable: 'تعطيل الحساب',
+      enable: 'تفعيل الحساب',
+      disableTitle: 'تعطيل حساب الطالب',
+      confirmDisable:
+        'تعطيل حساب {{name}} يوقف دخوله إلى البوابة فوراً ويُنهي جلساته، وتبقى طلباته ومستنداته كما هي. هل تتابع؟',
+      enabled: 'فُعِّل الحساب',
+      disabledDone: 'عُطِّل الحساب',
     },
     content: {
       pages: 'الصفحات',
@@ -636,7 +647,7 @@ export const ar = {
   },
   // صلاحيات الكتالوج (المفتاح module.action يطابق المسار المتداخل)
   permissions: {
-    users: { read: 'عرض المستخدمين', manage: 'إدارة المستخدمين' },
+    users: { read: 'عرض الموظفين', manage: 'إدارة الموظفين' },
     roles: { manage: 'إدارة الأدوار' },
     audit: { read: 'عرض سجل التدقيق' },
     students: { read: 'عرض الطلاب', manage: 'إدارة الطلاب' },

@@ -15,6 +15,9 @@ export const en: Messages = {
     password: 'Password',
     account: 'My account',
     menu: 'Menu',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    accountMenu: 'Account menu: {{name}}',
     homeLink: '{{brand}}: home page',
   },
   actions: {
@@ -260,7 +263,7 @@ export const en: Messages = {
     title: 'Admin panel',
     welcome: 'Welcome {{name}}, pick a section from the menu.',
     nav: {
-      users: 'Users',
+      users: 'Staff',
       roles: 'Roles and permissions',
       audit: 'Audit log',
       universities: 'Universities and programs',
@@ -277,7 +280,9 @@ export const en: Messages = {
       settings: 'Site settings',
     },
     users: {
-      title: 'Users',
+      title: 'Staff',
+      studentsHint:
+        'Office staff accounts and their roles. Student accounts are managed from the Students screen.',
       search: 'Search by name or email',
       kind: 'Type',
       all: 'All',
@@ -305,7 +310,7 @@ export const en: Messages = {
       tempBody: 'Copy it and hand it to the user securely. It will not be shown again.',
       copy: 'Copy',
       copied: 'Copied',
-      empty: 'No users',
+      empty: 'No staff',
       total: 'Total: {{count}}',
       saved: 'Saved',
     },
@@ -516,6 +521,13 @@ export const en: Messages = {
       invitePending: 'The student has not accepted the invitation yet.',
       resendInvite: 'Resend invitation',
       inviteResent: 'Invitation sent again',
+      disable: 'Disable account',
+      enable: 'Enable account',
+      disableTitle: 'Disable student account',
+      confirmDisable:
+        'Disabling {{name}} blocks portal sign-in immediately and ends their sessions. Their applications and documents stay as they are. Continue?',
+      enabled: 'Account enabled',
+      disabledDone: 'Account disabled',
     },
     content: {
       pages: 'Pages',
@@ -650,7 +662,7 @@ export const en: Messages = {
   },
   // صلاحيات الكتالوج (المفتاح module.action يطابق المسار المتداخل)
   permissions: {
-    users: { read: 'View users', manage: 'Manage users' },
+    users: { read: 'View staff', manage: 'Manage staff' },
     roles: { manage: 'Manage roles' },
     audit: { read: 'View audit log' },
     students: { read: 'View students', manage: 'Manage students' },

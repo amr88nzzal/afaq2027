@@ -13,6 +13,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -72,6 +73,17 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
     onSuccess: () => notify({ color: 'teal', message: t('admin.students.inviteResent') }),
     onError: fail,
   });
+  const setStatus = useMutation({
+    mutationFn: (status: 'active' | 'disabled') => api.patch(`${base}/status`, { status }),
+    onSuccess: (_d, status) => {
+      notify({
+        color: 'teal',
+        message: t(status === 'active' ? 'admin.students.enabled' : 'admin.students.disabledDone'),
+      });
+      refresh();
+    },
+    onError: fail,
+  });
   const apply = useMutation({
     mutationFn: (input: ApplicationInput) =>
       api.post<{ id: string }>(`${base}/applications`, input),
@@ -98,8 +110,40 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
           <Badge color={account.emailVerified ? 'teal' : 'orange'} variant="light">
             {account.emailVerified ? t('account.verify.verified') : t('account.verify.pending')}
           </Badge>
+          {account.status === 'disabled' && (
+            <Badge color="gray" variant="light">
+              {t('admin.users.disabled')}
+            </Badge>
+          )}
         </Group>
         <Group>
+          {manageStudents && (
+            <Button
+              variant="default"
+              color={account.status === 'active' ? 'red' : undefined}
+              loading={setStatus.isPending}
+              onClick={() =>
+                account.status === 'active'
+                  ? modals.openConfirmModal({
+                      title: t('admin.students.disableTitle'),
+                      children: (
+                        <Text size="sm">
+                          {t('admin.students.confirmDisable', { name: p.fullName })}
+                        </Text>
+                      ),
+                      labels: {
+                        confirm: t('admin.users.disable'),
+                        cancel: t('admin.users.cancel'),
+                      },
+                      confirmProps: { color: 'red' },
+                      onConfirm: () => setStatus.mutate('disabled'),
+                    })
+                  : setStatus.mutate('active')
+              }
+            >
+              {t(account.status === 'active' ? 'admin.students.disable' : 'admin.students.enable')}
+            </Button>
+          )}
           {manageStudents && (
             <Button variant="default" onClick={() => setEditing(true)}>
               {t('admin.students.editProfile')}
