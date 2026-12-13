@@ -244,7 +244,11 @@ const studentLoginRoute = createRoute({
 const registerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/register',
-  component: RegisterPage,
+  validateSearch: redirectSearch,
+  component: function Register() {
+    const { redirect } = registerRoute.useSearch();
+    return <RegisterPage redirect={redirect} />;
+  },
 });
 // صفحات الروابط البريدية: التوكن في الجزء # (انظر auth/hashToken.ts)
 const forgotRoute = createRoute({

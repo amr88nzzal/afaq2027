@@ -96,6 +96,7 @@ export const NOTIFICATION_TEMPLATES = [
   'application_status',
   'application_message',
   'application_message_staff',
+  'application_submitted_staff',
   'inquiry_received',
   'inquiry_new_staff',
   'meeting_scheduled',

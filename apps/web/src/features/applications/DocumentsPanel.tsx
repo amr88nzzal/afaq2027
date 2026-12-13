@@ -80,20 +80,21 @@ export const DocumentsPanel = ({
       onConfirm: () => remove.mutate(d.id),
     });
 
+  // على الجوال تُخفى الأعمدة الثانوية (الحجم والرافع والتاريخ) فيظهر زرا التنزيل والحذف بلا تمرير أفقي
   return (
     <Stack>
       {documents.length === 0 ? (
         <Text c="dimmed">{t('applications.noDocuments')}</Text>
       ) : (
-        <Table.ScrollContainer minWidth={560}>
+        <Table.ScrollContainer minWidth={320}>
           <Table striped>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>{t('applications.name')}</Table.Th>
                 <Table.Th>{t('applications.category')}</Table.Th>
-                <Table.Th>{t('applications.size')}</Table.Th>
-                <Table.Th>{t('applications.uploadedBy')}</Table.Th>
-                <Table.Th>{t('applications.date')}</Table.Th>
+                <Table.Th visibleFrom="sm">{t('applications.size')}</Table.Th>
+                <Table.Th visibleFrom="sm">{t('applications.uploadedBy')}</Table.Th>
+                <Table.Th visibleFrom="sm">{t('applications.date')}</Table.Th>
                 <Table.Th>{t('applications.actions')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -102,9 +103,9 @@ export const DocumentsPanel = ({
                 <Table.Tr key={d.id}>
                   <Table.Td style={{ wordBreak: 'break-word' }}>{d.originalName}</Table.Td>
                   <Table.Td>{t(`applications.categories.${d.category}`)}</Table.Td>
-                  <Table.Td>{sizeText(lang, d.sizeBytes)}</Table.Td>
-                  <Table.Td>{d.uploadedByName}</Table.Td>
-                  <Table.Td>{dateText(lang, d.createdAt)}</Table.Td>
+                  <Table.Td visibleFrom="sm">{sizeText(lang, d.sizeBytes)}</Table.Td>
+                  <Table.Td visibleFrom="sm">{d.uploadedByName}</Table.Td>
+                  <Table.Td visibleFrom="sm">{dateText(lang, d.createdAt)}</Table.Td>
                   <Table.Td>
                     <Group gap={4} wrap="nowrap">
                       <ActionIcon

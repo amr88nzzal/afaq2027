@@ -30,6 +30,7 @@ import {
 } from '@afaq/shared';
 import { apiGet, apiRequest } from '../api/client';
 import { errorText } from '../auth/errors';
+import { useAuth } from '../auth/store';
 import { countryName, countryOptions } from '../features/applications/format';
 import { localZone, whenText } from '../features/consultations/format';
 import { SlotPicker } from '../features/consultations/SlotPicker';
@@ -57,6 +58,7 @@ export const ConsultationPage = () => {
   const langParam = useLangParam();
   const meta = PAGE_META.consultation[lang === 'en' ? 'en' : 'ar'];
   usePageMeta(meta.title, meta.description);
+  const auth = useAuth();
   const [form, setForm] = useState(EMPTY);
   const [slot, setSlot] = useState<string | null>(null);
   const [privacy, setPrivacy] = useState(false);
@@ -144,6 +146,25 @@ export const ConsultationPage = () => {
               }}
             >
               {t('consultations.public.another')}
+            </Button>
+          </Stack>
+        </Card>
+      </Container>
+    );
+  }
+
+  // الطالب المسجَّل يحجز من بوابته فيُربط الموعد بحسابه، بدل استفسار جديد يكرّر بياناته
+  if (auth.status === 'authenticated' && auth.user.kind === 'student') {
+    return (
+      <Container size="sm" py="xl">
+        <Card withBorder padding="xl">
+          <Stack align="center" ta="center">
+            <Title order={1} size="h2">
+              {t('consultations.public.title')}
+            </Title>
+            <Text>{t('consultations.public.signedIn', { name: auth.user.fullName })}</Text>
+            <Button renderRoot={(p) => <Link {...p} to="/portal/meetings" />}>
+              {t('consultations.public.signedInAction')}
             </Button>
           </Stack>
         </Card>

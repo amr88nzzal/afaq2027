@@ -248,14 +248,16 @@ describe('الاستفسارات في الإدارة', () => {
 });
 
 describe('الأوقات المتاحة', () => {
-  it('التداخل يُنبَّه ويعطّل الحفظ، والحفظ يرسل المنطقة والفترات', async () => {
+  it('الفترة المضافة في اليوم التالي بلا تداخل، والحفظ يرسل المنطقة والفترات', async () => {
     user = staff(['meetings.manage']);
     renderAt('/admin/meetings/availability');
     expect(await screen.findByText(/لم تضف أوقاتاً بعد/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'إضافة فترة' }));
     await userEvent.click(screen.getByRole('button', { name: 'إضافة فترة' }));
-    expect(await screen.findByText('فترات متداخلة في اليوم نفسه')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'حفظ الأوقات' })).toBeDisabled();
+    // الفترة الثانية تأتي في اليوم التالي بالأوقات نفسها فلا تتداخل
+    expect(screen.queryByText('فترات متداخلة في اليوم نفسه')).not.toBeInTheDocument();
+    const days = screen.getAllByRole('combobox', { name: 'اليوم' });
+    expect(days.map((d) => (d as HTMLInputElement).value)).toEqual(['الأحد', 'الاثنين']);
     await userEvent.click(screen.getAllByRole('button', { name: 'حذف الفترة' })[1]!);
     await userEvent.click(screen.getByRole('button', { name: 'حفظ الأوقات' }));
     await waitFor(() => {

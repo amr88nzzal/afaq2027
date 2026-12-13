@@ -453,8 +453,16 @@ export const deleteDraft = async (ctx: Ctx, id: string) => {
   await ctx.trx.deleteFrom('applications').where('id', '=', id).execute();
 };
 
+export type SubmittedInfo = {
+  id: string;
+  reference: string;
+  counselorId: string | null;
+  studentName: string;
+  resubmitted: boolean;
+};
+
 /** تقديم الطالب لمسودته، أو إعادة التقديم بعد طلب الاستكمال */
-export const submitApplication = async (ctx: Ctx, id: string) => {
+export const submitApplication = async (ctx: Ctx, id: string): Promise<SubmittedInfo> => {
   const app = await lockApplication(ctx, id);
   if (!studentCanSubmit(app.status)) {
     throw new AppError('INVALID_TRANSITION', 409, 'لا يمكن تقديم الطلب في حالته الحالية');
@@ -481,6 +489,31 @@ export const submitApplication = async (ctx: Ctx, id: string) => {
     .where('id', '=', id)
     .execute();
   await addEvent(ctx, id, app.status, 'submitted');
+  return {
+    id,
+    reference: app.reference,
+    counselorId: app.counselorId,
+    studentName: await actorName(ctx),
+    resubmitted: app.status !== 'draft',
+  };
+};
+
+/**
+ * إشعار الموظفين بطلب مقدَّم أو معاد تقديمه: المستشار المسند، وإلا كل من يدير الطلبات.
+ * يعمل بفاعل system بعد معاملة الطالب، لأن الطالب لا يرى حسابات الموظفين (RLS).
+ */
+export const notifyStaffOfSubmission = async (ctx: Ctx, info: SubmittedInfo): Promise<void> => {
+  const recipients = info.counselorId
+    ? [info.counselorId]
+    : (await listAssignees(ctx)).map((a) => a.id);
+  for (const userId of recipients) {
+    await enqueueNotification(ctx, userId, 'application_submitted_staff', {
+      reference: info.reference,
+      studentName: info.studentName,
+      resubmitted: info.resubmitted,
+      path: `/admin/applications/${info.id}`,
+    });
+  }
 };
 
 export const withdrawApplication = async (ctx: Ctx, id: string, note?: string | null) => {

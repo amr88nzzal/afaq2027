@@ -646,6 +646,7 @@ export const en: Messages = {
       articles: 'Articles',
       addPage: 'New page',
       addArticle: 'New article',
+      titleRequired: 'A title is required in both languages',
       editPage: 'Edit page',
       editArticle: 'Edit article',
       search: 'Search by title or slug',
@@ -1029,6 +1030,9 @@ export const en: Messages = {
         'We received your message. A counsellor will contact you within one working day.',
       doneBooking:
         'Your consultation is booked for {{when}}. We emailed you the details and a calendar file.',
+      signedIn:
+        'You are signed in as {{name}}. Book from your portal so the meeting is linked to your account and applications.',
+      signedInAction: 'Book from my portal',
       another: 'Send another request',
       homeCta: 'Book a free consultation',
       trap: 'Leave this field empty',
