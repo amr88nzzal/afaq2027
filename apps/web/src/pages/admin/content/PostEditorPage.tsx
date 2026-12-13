@@ -110,7 +110,6 @@ const BodyEditor = ({
           maxLength={POST_LIMITS.body}
           value={value}
           onChange={(e) => onChange(e.currentTarget.value)}
-          styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
         />
       ) : (
         <Paper withBorder p="md" mih={200}>
