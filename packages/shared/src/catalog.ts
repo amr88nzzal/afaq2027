@@ -97,6 +97,8 @@ const universityFields = z.object({
   descriptionAr: optText(5000),
   descriptionEn: optText(5000),
   worldRanking: z.number().int().min(1).max(5000).nullish(),
+  /** الشعار من مكتبة الوسائط */
+  logoMediaId: z.string().uuid().nullish(),
   isPublished: z.boolean(),
   isFeatured: z.boolean(),
 });
@@ -208,6 +210,7 @@ export type UniversityRow = {
   descriptionAr: string | null;
   descriptionEn: string | null;
   worldRanking: number | null;
+  logoMediaId: string | null;
   isPublished: boolean;
   isFeatured: boolean;
   programCount: number;

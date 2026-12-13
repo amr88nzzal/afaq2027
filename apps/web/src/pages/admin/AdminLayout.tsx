@@ -3,7 +3,12 @@ import {
   IconBuildingBank,
   IconCalendarEvent,
   IconMessageQuestion,
+  IconFile,
   IconFileDescription,
+  IconLayoutList,
+  IconNews,
+  IconPhoto,
+  IconSettings,
   IconSchool,
   IconListDetails,
   IconLock,
@@ -15,9 +20,21 @@ import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { Permission } from '@afaq/shared';
 import { RequireAuth } from '../../auth/RequireAuth';
-import { can, useAuth } from '../../auth/store';
+import { canAny, useAuth } from '../../auth/store';
 
-const ITEMS: { to: string; label: string; permission: Permission; icon: typeof IconUsers }[] = [
+/** الصلاحيات التي تفتح مكتبة الوسائط (المحتوى، شعارات الجامعات، صورة المشاركة) */
+export const MEDIA_PERMISSIONS: Permission[] = [
+  'content.manage',
+  'universities.manage',
+  'settings.manage',
+];
+
+const ITEMS: {
+  to: string;
+  label: string;
+  permission: Permission | Permission[];
+  icon: typeof IconUsers;
+}[] = [
   {
     to: '/admin/inquiries',
     label: 'admin.nav.inquiries',
@@ -56,6 +73,26 @@ const ITEMS: { to: string; label: string; permission: Permission; icon: typeof I
     permission: 'universities.read',
     icon: IconWorld,
   },
+  { to: '/admin/pages', label: 'admin.nav.pages', permission: 'content.manage', icon: IconFile },
+  {
+    to: '/admin/articles',
+    label: 'admin.nav.articles',
+    permission: 'content.manage',
+    icon: IconNews,
+  },
+  {
+    to: '/admin/blocks',
+    label: 'admin.nav.blocks',
+    permission: 'content.manage',
+    icon: IconLayoutList,
+  },
+  { to: '/admin/media', label: 'admin.nav.media', permission: MEDIA_PERMISSIONS, icon: IconPhoto },
+  {
+    to: '/admin/settings',
+    label: 'admin.nav.settings',
+    permission: 'settings.manage',
+    icon: IconSettings,
+  },
   { to: '/admin/audit', label: 'admin.nav.audit', permission: 'audit.read', icon: IconListDetails },
 ];
 
@@ -66,7 +103,7 @@ const AdminNav = () => {
   return (
     <nav aria-label={t('admin.title')}>
       <Stack gap={4}>
-        {ITEMS.filter((i) => can(user, i.permission)).map((item) => (
+        {ITEMS.filter((i) => canAny(user, i.permission)).map((item) => (
           <NavLink
             key={item.to}
             component={Link}

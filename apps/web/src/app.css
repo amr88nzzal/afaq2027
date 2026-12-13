@@ -11,3 +11,48 @@
 .skip-link:focus {
   inset-block-start: 0.5rem;
 }
+
+/*
+ * تباين النص الخافت (من HRMS): الافتراضي (gray-6 على الأبيض) 3.3:1 أقل من حد WCAG AA البالغ 4.5:1.
+ * Dimmed text contrast (from HRMS): Mantine's default is 3.3:1 on white, below WCAG AA 4.5:1.
+ */
+:root:root[data-mantine-color-scheme='light'] {
+  --mantine-color-dimmed: #5c636b; /* 6.0:1 على الأبيض */
+}
+:root:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-dimmed: #a6a6a6; /* 6.4:1 على خلفية الداكن */
+}
+
+/*
+ * نصوص الحالات (شارات/أزرار فاتحة/مخطّطة/نص ملوّن) في الوضع الفاتح بتباين ≥ 4.5:1 (WCAG AA)؛ الافتراضي 2–3.7:1.
+ * Status text colors in light mode reach ≥ 4.5:1; Mantine defaults are 2–3.7:1. Fills are unchanged.
+ */
+:root:root[data-mantine-color-scheme='light'] {
+  --mantine-color-red-light-color: #c92a2a;
+  --mantine-color-red-text: #c92a2a;
+  --mantine-color-red-outline: #c92a2a;
+  --mantine-color-orange-light-color: #bf400c;
+  --mantine-color-orange-text: #bf400c;
+  --mantine-color-orange-outline: #bf400c;
+  --mantine-color-yellow-light-color: #8a5a00;
+  --mantine-color-yellow-text: #8a5a00;
+  --mantine-color-yellow-outline: #8a5a00;
+  --mantine-color-green-light-color: #237a35;
+  --mantine-color-green-text: #237a35;
+  --mantine-color-green-outline: #237a35;
+  --mantine-color-blue-light-color: #1864ab;
+  --mantine-color-blue-text: #1864ab;
+  --mantine-color-blue-outline: #1864ab;
+  --mantine-color-gray-light-color: #495057;
+  --mantine-color-gray-text: #495057;
+  --mantine-color-gray-outline: #495057;
+  --mantine-color-cyan-light-color: #0b7285;
+  --mantine-color-cyan-text: #0b7285;
+  --mantine-color-cyan-outline: #0b7285;
+}
+
+/* أرقام بـ dir="ltr" داخل جدول عربي: محاذاة مع اتجاه الجدول (من HRMS) */
+table:dir(rtl)
+  :is(td, th)[dir='ltr']:is([style*='text-align: start'], :not([style*='text-align'])) {
+  text-align: right !important;
+}

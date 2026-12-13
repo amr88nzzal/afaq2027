@@ -33,26 +33,29 @@ const pgCode = (err: unknown): string | undefined => (err as { code?: string } |
 const mapPgError = (err: unknown, onUnique: () => AppError): never => {
   const code = pgCode(err);
   if (code === '23505') throw onUnique();
+  if (code === '23503' && (err as { constraint?: string }).constraint?.includes('logo')) {
+    throw new AppError('UNKNOWN_MEDIA', 400, 'الصورة غير موجودة في مكتبة الوسائط');
+  }
   if (code === '23503') throw new AppError('UNKNOWN_COUNTRY', 400, 'الدولة غير موجودة');
   if (code === '23514') throw new AppError('VALIDATION_ERROR', 400, 'بيانات غير صالحة');
   throw err;
 };
-const slugTaken = () => new AppError('SLUG_TAKEN', 409, 'معرّف الرابط مستخدم');
+export const slugTaken = () => new AppError('SLUG_TAKEN', 409, 'معرّف الرابط مستخدم');
 
 /** الفارغ يُخزَّن null */
-const blank = <T>(v: T | '' | undefined): T | null | undefined => (v === '' ? null : v);
+export const blank = <T>(v: T | '' | undefined): T | null | undefined => (v === '' ? null : v);
 
-const escapeLike = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+export const escapeLike = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /** معرّف رابط تلقائي؛ الاسم غير اللاتيني يأخذ لاحقة عشوائية */
-const baseSlug = (nameEn: string, prefix: string) =>
+export const baseSlug = (nameEn: string, prefix: string) =>
   slugify(nameEn) || `${prefix}-${randomBytes(3).toString('hex')}`;
 
 /**
  * يجرّب الإدراج بمعرّف رابط فريد: المعرّف الصريح يتعارض = 409،
  * والتلقائي يأخذ -2، -3... حتى يجد مكاناً.
  */
-const insertWithSlug = async <T>(
+export const insertWithSlug = async <T>(
   explicit: string | undefined,
   auto: string,
   insert: (slug: string) => Promise<T | undefined>,
@@ -138,6 +141,7 @@ const UNI_COLUMNS = [
   'universities.descriptionAr',
   'universities.descriptionEn',
   'universities.worldRanking',
+  'universities.logoMediaId',
   'universities.isPublished',
   'universities.isFeatured',
   'universities.updatedAt',
@@ -165,6 +169,7 @@ const toUniversityRow = (u: UniDb): UniversityRow => ({
   descriptionAr: u.descriptionAr,
   descriptionEn: u.descriptionEn,
   worldRanking: u.worldRanking,
+  logoMediaId: u.logoMediaId,
   isPublished: u.isPublished,
   isFeatured: u.isFeatured,
   programCount: Number(u.programCount),
@@ -237,7 +242,7 @@ const uniValues = (input: UniversityUpdate) => ({
   descriptionEn: blank(input.descriptionEn),
 });
 /** يحذف المفاتيح undefined كي لا يلمس التعديل ما لم يُرسل */
-const defined = <T extends object>(o: T): Partial<T> =>
+export const defined = <T extends object>(o: T): Partial<T> =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 
 export const createUniversity = async (

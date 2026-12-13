@@ -3,6 +3,7 @@ import {
   AppShell,
   Button,
   Group,
+  Image,
   Menu,
   Title,
   useMantineColorScheme,
@@ -33,10 +34,27 @@ export const AppLayout = () => {
         {t('nav.skip')}
       </a>
       <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
-          <Title order={1} size="h3" c="var(--mantine-color-teal-text)" lineClamp={1}>
-            {t('app.name')}
-          </Title>
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+          <Group gap="xs" wrap="nowrap" miw={0}>
+            {/* الشعار نقطي ذهبي على أسود: يُعرض داخل إطار دائري حتى تصل نسخة SVG شفافة */}
+            <Image
+              src="/brand/logo-96.webp"
+              alt=""
+              w={36}
+              h={36}
+              miw={36}
+              radius="50%"
+              aria-hidden
+            />
+            <Title
+              order={1}
+              fz={{ base: 17, sm: 22 }}
+              c="var(--mantine-color-teal-text)"
+              lineClamp={1}
+            >
+              {t('app.name')}
+            </Title>
+          </Group>
           <Group gap="xs" wrap="nowrap">
             {/* روابط الحساب: أزرار على الشاشات الواسعة وقائمة على الجوال كي لا يتداخل الرأس */}
             <Group gap="xs" wrap="nowrap" visibleFrom="sm">

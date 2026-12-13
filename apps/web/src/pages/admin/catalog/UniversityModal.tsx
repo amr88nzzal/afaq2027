@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CountryRow, UniversityRow } from '@afaq/shared';
+import { MediaField } from '../../../features/content/MediaPicker';
 import { loc } from './format';
 
 export type UniversityForm = {
@@ -26,6 +27,7 @@ export type UniversityForm = {
   descriptionAr: string;
   descriptionEn: string;
   worldRanking: number | null;
+  logoMediaId: string | null;
   isPublished: boolean;
   isFeatured: boolean;
 };
@@ -62,6 +64,7 @@ export const UniversityModal = ({
     descriptionAr: existing?.descriptionAr ?? '',
     descriptionEn: existing?.descriptionEn ?? '',
     worldRanking: existing?.worldRanking ?? null,
+    logoMediaId: existing?.logoMediaId ?? null,
     isPublished: existing?.isPublished ?? false,
     isFeatured: existing?.isFeatured ?? false,
   });
@@ -161,6 +164,11 @@ export const UniversityModal = ({
             maxRows={8}
             maxLength={5000}
             {...text('descriptionEn')}
+          />
+          <MediaField
+            label={t('admin.catalog.logo')}
+            value={form.logoMediaId}
+            onChange={(v) => set('logoMediaId', v)}
           />
           <Group>
             <Switch

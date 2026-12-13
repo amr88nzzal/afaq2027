@@ -14,6 +14,12 @@ import { CountriesPage } from './pages/admin/catalog/CountriesPage';
 import { UniversitiesPage } from './pages/admin/catalog/UniversitiesPage';
 import { UniversityDetailPage } from './pages/admin/catalog/UniversityDetailPage';
 import { RolesPage } from './pages/admin/RolesPage';
+import { MEDIA_PERMISSIONS } from './pages/admin/AdminLayout';
+import { BlocksPage } from './pages/admin/content/BlocksPage';
+import { MediaPage } from './pages/admin/content/MediaPage';
+import { PostEditorPage } from './pages/admin/content/PostEditorPage';
+import { PostsPage } from './pages/admin/content/PostsPage';
+import { SettingsPage } from './pages/admin/content/SettingsPage';
 import { UsersPage } from './pages/admin/UsersPage';
 import { ChangePasswordPage } from './pages/auth/ChangePasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -316,6 +322,77 @@ const adminAvailabilityRoute = createRoute({
   ),
 });
 
+// المحتوى والوسائط والإعدادات (المرحلة 6)
+const adminPagesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/pages',
+  component: () => (
+    <RequireAuth kind="staff" permission="content.manage">
+      <PostsPage key="page" kind="page" />
+    </RequireAuth>
+  ),
+});
+const adminPageRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/pages/$id',
+  component: function AdminPage() {
+    const { id } = adminPageRoute.useParams();
+    return (
+      <RequireAuth kind="staff" permission="content.manage">
+        <PostEditorPage key={id} kind="page" id={id} />
+      </RequireAuth>
+    );
+  },
+});
+const adminArticlesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/articles',
+  component: () => (
+    <RequireAuth kind="staff" permission="content.manage">
+      <PostsPage key="article" kind="article" />
+    </RequireAuth>
+  ),
+});
+const adminArticleRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/articles/$id',
+  component: function AdminArticle() {
+    const { id } = adminArticleRoute.useParams();
+    return (
+      <RequireAuth kind="staff" permission="content.manage">
+        <PostEditorPage key={id} kind="article" id={id} />
+      </RequireAuth>
+    );
+  },
+});
+const adminBlocksRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/blocks',
+  component: () => (
+    <RequireAuth kind="staff" permission="content.manage">
+      <BlocksPage />
+    </RequireAuth>
+  ),
+});
+const adminMediaRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/media',
+  component: () => (
+    <RequireAuth kind="staff" permission={MEDIA_PERMISSIONS}>
+      <MediaPage />
+    </RequireAuth>
+  ),
+});
+const adminSettingsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/settings',
+  component: () => (
+    <RequireAuth kind="staff" permission="settings.manage">
+      <SettingsPage />
+    </RequireAuth>
+  ),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   studentLoginRoute,
@@ -355,6 +432,13 @@ const routeTree = rootRoute.addChildren([
     adminInquiryRoute,
     adminMeetingsRoute,
     adminAvailabilityRoute,
+    adminPagesRoute,
+    adminPageRoute,
+    adminArticlesRoute,
+    adminArticleRoute,
+    adminBlocksRoute,
+    adminMediaRoute,
+    adminSettingsRoute,
   ]),
 ]);
 

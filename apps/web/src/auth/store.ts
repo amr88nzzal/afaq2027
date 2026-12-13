@@ -113,3 +113,7 @@ export const useAuth = (): AuthState => useSyncExternalStore(authStore.subscribe
 
 export const can = (user: Me | null, permission: Permission): boolean =>
   !!user && user.kind === 'staff' && user.permissions.includes(permission);
+
+/** يكفي أن يملك الموظف إحدى الصلاحيات */
+export const canAny = (user: Me | null, permissions: Permission | Permission[]): boolean =>
+  (Array.isArray(permissions) ? permissions : [permissions]).some((p) => can(user, p));
