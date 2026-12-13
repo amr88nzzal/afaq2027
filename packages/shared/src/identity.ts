@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   'inquiries.read',
   'inquiries.manage',
   'meetings.manage',
+  'settings.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

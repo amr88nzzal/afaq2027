@@ -3,12 +3,13 @@ import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Permission, UserKind } from '@afaq/shared';
-import { authStore, can, useAuth } from './store';
+import { authStore, canAny, useAuth } from './store';
 
 /** مدير النظام بلا تحقق ثنائي يُوجَّه إلى إعداده (والخادم يرفض غيره) */
 export const MFA_SETUP_PATH = '/admin/security';
 
-type Props = { kind: UserKind; permission?: Permission; children: ReactNode };
+/** permission: صلاحية واحدة أو قائمة يكفي إحداها */
+type Props = { kind: UserKind; permission?: Permission | Permission[]; children: ReactNode };
 
 /**
  * حارس الواجهة: يوجّه لصفحة الدخول المناسبة أو لتغيير كلمة المرور المؤقتة.
@@ -66,7 +67,7 @@ export const RequireAuth = ({ kind, permission, children }: Props) => {
       </Center>
     );
   }
-  if (auth.user.kind !== kind || (permission && !can(auth.user, permission))) {
+  if (auth.user.kind !== kind || (permission && !canAny(auth.user, permission))) {
     return (
       <Container size="sm" py="xl">
         <Alert color="red" role="alert">

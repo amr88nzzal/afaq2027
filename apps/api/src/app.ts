@@ -16,6 +16,11 @@ import {
   createPortalMeetingsRouter,
   createPublicConsultationsRouter,
 } from './modules/consultations/index.js';
+import {
+  createContentAdminRouter,
+  createContentPublicRouter,
+  createMediaPublicRouter,
+} from './modules/content/index.js';
 import type { FileStore } from './shared/files.js';
 import { createErrorHandler, notFoundHandler } from './shared/errors.js';
 import { requestIdMiddleware } from './shared/logging.js';
@@ -67,6 +72,9 @@ export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Expres
     api.use('/admin', createAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/admin', createCatalogAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/catalog', createCatalogPublicRouter(identity.db));
+    api.use('/admin', createContentAdminRouter(identity.db, identity.settings.jwtSecret));
+    api.use('/content', createContentPublicRouter(identity.db));
+    api.use('/media', createMediaPublicRouter(identity.db));
     api.use(
       '/admin',
       createApplicationsAdminRouter(identity.db, identity.settings.jwtSecret, files),

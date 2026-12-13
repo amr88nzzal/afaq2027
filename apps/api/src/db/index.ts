@@ -107,6 +107,7 @@ export interface UniversitiesTable {
   descriptionAr: string | null;
   descriptionEn: string | null;
   worldRanking: number | null;
+  logoMediaId: string | null;
   isPublished: Generated<boolean>;
   isFeatured: Generated<boolean>;
   createdAt: Timestamp;
@@ -361,6 +362,68 @@ export interface MeetingsTable {
   updatedAt: Timestamp;
 }
 
+export interface MediaTable {
+  id: Generated<string>;
+  fileName: string;
+  mimeType: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  sha256: string;
+  altAr: string | null;
+  altEn: string | null;
+  uploadedBy: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface MediaBlobsTable {
+  mediaId: string;
+  data: Buffer;
+}
+
+export interface PostsTable {
+  id: Generated<string>;
+  kind: 'page' | 'article';
+  slug: string;
+  titleAr: string;
+  titleEn: string;
+  summaryAr: string | null;
+  summaryEn: string | null;
+  bodyAr: string | null;
+  bodyEn: string | null;
+  coverMediaId: string | null;
+  isPublished: Generated<boolean>;
+  publishedAt: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  updatedBy: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface ContentBlocksTable {
+  id: Generated<string>;
+  key: string;
+  titleAr: string | null;
+  titleEn: string | null;
+  bodyAr: string | null;
+  bodyEn: string | null;
+  mediaId: string | null;
+  linkUrl: string | null;
+  linkLabelAr: string | null;
+  linkLabelEn: string | null;
+  isActive: Generated<boolean>;
+  sortOrder: Generated<number>;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface SiteSettingsTable {
+  key: string;
+  value: ColumnType<unknown, string, string>;
+  updatedBy: string | null;
+  updatedAt: Timestamp;
+}
+
 /** أنواع الجداول؛ تُضاف مع كل مرحلة */
 export interface Database {
   users: UsersTable;
@@ -388,6 +451,11 @@ export interface Database {
   counselorAvailability: CounselorAvailabilityTable;
   counselorTimeOff: CounselorTimeOffTable;
   meetings: MeetingsTable;
+  media: MediaTable;
+  mediaBlobs: MediaBlobsTable;
+  posts: PostsTable;
+  contentBlocks: ContentBlocksTable;
+  siteSettings: SiteSettingsTable;
 }
 
 export type Db = Kysely<Database>;

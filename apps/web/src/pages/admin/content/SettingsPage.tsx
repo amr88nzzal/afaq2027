@@ -1,0 +1,223 @@
+import {
+  Button,
+  Group,
+  SimpleGrid,
+  Stack,
+  Tabs,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { SettingsKey, SiteSettings } from '@afaq/shared';
+import { api } from '../../../api/client';
+import { errorText } from '../../../auth/errors';
+import { MediaField } from '../../../features/content/MediaPicker';
+import { notify } from '../../../ui/notify';
+
+type Values = Record<string, string | null>;
+
+/** نموذج مجموعة واحدة: يحفظ المجموعة كاملة (PUT) */
+const Section = <K extends SettingsKey>({
+  group,
+  initial,
+  children,
+}: {
+  group: K;
+  initial: SiteSettings[K];
+  children: (
+    field: (k: string) => {
+      value: string;
+      onChange: (e: { currentTarget: { value: string } }) => void;
+    },
+    values: Values,
+    set: (k: string, v: string | null) => void,
+  ) => ReactNode;
+}) => {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [values, setValues] = useState<Values>(() => ({ ...(initial as Values) }));
+  const set = (k: string, v: string | null) => setValues((s) => ({ ...s, [k]: v }));
+  const field = (k: string) => ({
+    value: values[k] ?? '',
+    onChange: (e: { currentTarget: { value: string } }) => set(k, e.currentTarget.value),
+  });
+  const save = useMutation({
+    mutationFn: () => api.put(`/api/v1/admin/settings/${group}`, values),
+    onSuccess: () => {
+      notify({ color: 'teal', message: t('admin.content.saved') });
+      void qc.invalidateQueries({ queryKey: ['admin', 'settings'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'media'] });
+    },
+    onError: (err) => notify({ color: 'red', message: errorText(t, err, 'admin.content.errors') }),
+  });
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <Stack pt="md">
+        {children(field, values, set)}
+        <Group justify="flex-end">
+          <Button type="submit" loading={save.isPending}>
+            {t('admin.content.save')}
+          </Button>
+        </Group>
+      </Stack>
+    </form>
+  );
+};
+
+const SOCIAL = ['facebook', 'instagram', 'x', 'linkedin', 'youtube', 'tiktok', 'telegram'] as const;
+
+export const SettingsPage = () => {
+  const { t } = useTranslation();
+  const settings = useQuery({
+    queryKey: ['admin', 'settings'],
+    queryFn: () => api.get<SiteSettings>('/api/v1/admin/settings'),
+  });
+  const data = settings.data;
+
+  return (
+    <Stack>
+      <Title order={2}>{t('admin.content.settings')}</Title>
+      {data && (
+        <Tabs defaultValue="contact">
+          <Tabs.List>
+            <Tabs.Tab value="contact">{t('admin.content.contact')}</Tabs.Tab>
+            <Tabs.Tab value="social">{t('admin.content.social')}</Tabs.Tab>
+            <Tabs.Tab value="seo">{t('admin.content.seo')}</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="contact">
+            <Section group="contact" initial={data.contact}>
+              {(field) => (
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <TextInput
+                    label={t('admin.content.email')}
+                    type="email"
+                    dir="ltr"
+                    maxLength={254}
+                    {...field('email')}
+                  />
+                  <TextInput
+                    label={t('admin.content.phone')}
+                    description={t('admin.content.phoneHint')}
+                    type="tel"
+                    dir="ltr"
+                    maxLength={30}
+                    {...field('phone')}
+                  />
+                  <TextInput
+                    label={t('admin.content.whatsapp')}
+                    description={t('admin.content.phoneHint')}
+                    type="tel"
+                    dir="ltr"
+                    maxLength={30}
+                    {...field('whatsapp')}
+                  />
+                  <div />
+                  <Textarea
+                    label={t('admin.content.addressAr')}
+                    autosize
+                    maxLength={300}
+                    {...field('addressAr')}
+                  />
+                  <Textarea
+                    label={t('admin.content.addressEn')}
+                    dir="ltr"
+                    autosize
+                    maxLength={300}
+                    {...field('addressEn')}
+                  />
+                  <TextInput
+                    label={t('admin.content.hoursAr')}
+                    maxLength={200}
+                    {...field('hoursAr')}
+                  />
+                  <TextInput
+                    label={t('admin.content.hoursEn')}
+                    dir="ltr"
+                    maxLength={200}
+                    {...field('hoursEn')}
+                  />
+                </SimpleGrid>
+              )}
+            </Section>
+          </Tabs.Panel>
+          <Tabs.Panel value="social">
+            <Section group="social" initial={data.social}>
+              {(field) => (
+                <>
+                  <Text size="sm" c="dimmed">
+                    {t('admin.content.socialHint')}
+                  </Text>
+                  <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                    {SOCIAL.map((k) => (
+                      <TextInput
+                        key={k}
+                        label={t(`admin.content.${k}`)}
+                        type="url"
+                        dir="ltr"
+                        placeholder="https://"
+                        maxLength={500}
+                        {...field(k)}
+                      />
+                    ))}
+                  </SimpleGrid>
+                </>
+              )}
+            </Section>
+          </Tabs.Panel>
+          <Tabs.Panel value="seo">
+            <Section group="seo" initial={data.seo}>
+              {(field, values, set) => (
+                <>
+                  <Text size="sm" c="dimmed">
+                    {t('admin.content.seoHint')}
+                  </Text>
+                  <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                    <TextInput
+                      label={t('admin.content.seoTitleAr')}
+                      maxLength={70}
+                      {...field('titleAr')}
+                    />
+                    <TextInput
+                      label={t('admin.content.seoTitleEn')}
+                      dir="ltr"
+                      maxLength={70}
+                      {...field('titleEn')}
+                    />
+                    <Textarea
+                      label={t('admin.content.seoDescriptionAr')}
+                      autosize
+                      maxLength={300}
+                      {...field('descriptionAr')}
+                    />
+                    <Textarea
+                      label={t('admin.content.seoDescriptionEn')}
+                      dir="ltr"
+                      autosize
+                      maxLength={300}
+                      {...field('descriptionEn')}
+                    />
+                  </SimpleGrid>
+                  <MediaField
+                    label={t('admin.content.ogImage')}
+                    description={t('admin.content.ogImageHint')}
+                    value={values['ogImageMediaId'] ?? null}
+                    onChange={(v) => set('ogImageMediaId', v)}
+                  />
+                </>
+              )}
+            </Section>
+          </Tabs.Panel>
+        </Tabs>
+      )}
+    </Stack>
+  );
+};
