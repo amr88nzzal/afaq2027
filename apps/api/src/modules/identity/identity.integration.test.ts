@@ -384,6 +384,31 @@ describe('سجل التدقيق', () => {
     expect(JSON.stringify(rows)).not.toMatch(/password_hash|argon2/);
   });
 
+  it('الواجهة ترسل أسماء الأدوار والمستخدمين بدل معرّفاتها', async () => {
+    await createStaffUser('ref-boss@afaq.test', 'admin');
+    const token = await staffLogin('ref-boss@afaq.test');
+    const res = await request(app)
+      .get('/api/v1/admin/audit?entity=user_roles&pageSize=100')
+      .set('authorization', `Bearer ${token}`)
+      .expect(200);
+    const row = res.body.data.find(
+      (r: { action: string; after: { roleId?: string } | null }) =>
+        r.action === 'insert' && r.after?.roleId,
+    );
+    expect(row).toBeTruthy();
+    const roleRef = row.refs[row.after.roleId];
+    expect(roleRef.ar).toBeTruthy();
+    expect(roleRef.en).toBeTruthy();
+    expect(row.refs[row.after.userId].ar).toBeTruthy();
+    // الدخول: معرّف الكيان مستخدم، فيُرسل اسمه
+    const logins = await request(app)
+      .get('/api/v1/admin/audit?entity=users&action=login&pageSize=5')
+      .set('authorization', `Bearer ${token}`)
+      .expect(200);
+    const login = logins.body.data[0];
+    expect(login.refs[login.entityId].ar).toBeTruthy();
+  });
+
   it('واجهة السجل تتطلب audit.read', async () => {
     await createStaffUser('ed@afaq.test', 'editor');
     const token = await staffLogin('ed@afaq.test');
