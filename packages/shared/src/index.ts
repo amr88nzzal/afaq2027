@@ -26,3 +26,4 @@ export type Lang = (typeof LANGS)[number];
 export * from './identity';
 export * from './catalog';
 export * from './applications';
+export * from './accounts';

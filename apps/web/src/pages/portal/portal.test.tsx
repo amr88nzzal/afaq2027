@@ -22,6 +22,10 @@ const student: Me = {
   email: 'sara@afaq.test',
   fullName: 'سارة',
   mustChangePassword: false,
+  locale: 'ar',
+  emailVerified: true,
+  totpEnabled: false,
+  mfaSetupRequired: false,
   permissions: [],
 };
 const APP_ID = '33333333-3333-4333-8333-333333333333';

@@ -1,9 +1,14 @@
 import cookieParser from 'cookie-parser';
 import { Router, type CookieOptions, type Request, type Response } from 'express';
 import {
+  acceptInviteSchema,
   changePasswordSchema,
+  forgotPasswordSchema,
   loginSchema,
+  mfaLoginSchema,
   registerStudentSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
   type ApiEnvelope,
   type Session,
   type UserKind,
@@ -12,6 +17,14 @@ import type { Db } from '../../db/index.js';
 import { AppError } from '../../shared/errors.js';
 import { invalidateAuthCache } from './auth-cache.js';
 import { actorOf, createAuthenticate } from './middleware.js';
+import {
+  acceptInvite,
+  completeMfaLogin,
+  completePasswordReset,
+  requestPasswordReset,
+  resendVerification,
+  verifyEmail,
+} from './accounts.service.js';
 import { createRateLimit } from './rate-limit.js';
 import {
   changePassword,
@@ -51,6 +64,11 @@ export const createAuthRouter = ({
   router.use(cookieParser());
   const authenticate = createAuthenticate(db, settings.jwtSecret);
   const limit = createRateLimit(loginRateLimit);
+  // طلبات البريد أشد: 10 لكل IP كل 15 دقيقة (الافتراضي)، فلا يُستعمل الخادم لإغراق صناديق الآخرين
+  const mailLimit = createRateLimit({
+    windowMs: loginRateLimit.windowMs,
+    max: Math.max(10, Math.floor(loginRateLimit.max / 3)),
+  });
 
   // الكوكي محصور بمسار المصادقة فلا يُرسل مع بقية الطلبات
   const cookieOptions = (): CookieOptions => ({
@@ -75,13 +93,74 @@ export const createAuthRouter = ({
     router.post(`/${kind}/login`, limit, async (req, res, next) => {
       try {
         const input = loginSchema.parse(req.body);
-        sendSession(res, await login(db, settings, kind, input, clientOf(req)));
+        const result = await login(db, settings, kind, input, clientOf(req));
+        if ('mfaRequired' in result) {
+          res.setHeader('Cache-Control', 'no-store');
+          res.json({ data: result });
+        } else sendSession(res, result);
       } catch (err) {
         next(err);
       }
     });
   loginFor('staff');
   loginFor('student');
+
+  // الخطوة الثانية لدخول الموظف (TOTP أو رمز استرداد)
+  router.post('/staff/login/totp', limit, async (req, res, next) => {
+    try {
+      const input = mfaLoginSchema.parse(req.body);
+      sendSession(res, await completeMfaLogin(db, settings, input, clientOf(req)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/password/forgot', mailLimit, async (req, res, next) => {
+    try {
+      await requestPasswordReset(db, forgotPasswordSchema.parse(req.body), clientOf(req));
+      res.status(202).json({ data: { accepted: true } });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/password/reset', limit, async (req, res, next) => {
+    try {
+      await completePasswordReset(db, resetPasswordSchema.parse(req.body), clientOf(req));
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/email/verify', limit, async (req, res, next) => {
+    try {
+      await verifyEmail(db, verifyEmailSchema.parse(req.body).token, clientOf(req));
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/email/resend', mailLimit, authenticate, async (req, res, next) => {
+    try {
+      const actor = actorOf(req);
+      if (actor.kind !== 'student') throw new AppError('FORBIDDEN', 403, 'للطلاب فقط');
+      await resendVerification(db, actor.userId, clientOf(req));
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/invite/accept', limit, async (req, res, next) => {
+    try {
+      const input = acceptInviteSchema.parse(req.body);
+      sendSession(res, await acceptInvite(db, settings, input, clientOf(req)), 201);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   router.post('/student/register', limit, async (req, res, next) => {
     try {

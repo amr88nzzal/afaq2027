@@ -1,8 +1,9 @@
+import { BRAND_NAME } from '@afaq/shared';
 import type { Messages } from './ar';
 
 export const en: Messages = {
   app: {
-    name: 'Afaq Global',
+    name: BRAND_NAME.en,
     tagline: 'Your way to universities in the UK, Australia and New Zealand',
   },
   nav: {
@@ -12,6 +13,7 @@ export const en: Messages = {
     portal: 'My portal',
     admin: 'Admin',
     password: 'Password',
+    account: 'My account',
     menu: 'Menu',
   },
   actions: {
@@ -59,13 +61,163 @@ export const en: Messages = {
       EMAIL_TAKEN: 'This email is already registered',
       WEAK_PASSWORD:
         'Weak password: at least 10 characters, not common, and not containing your email',
+      INVALID_TOKEN: 'This link is invalid or expired. Ask for a new one.',
+      INVALID_CODE: 'The code is incorrect',
+      MFA_EXPIRED: 'Verification timed out. Sign in again.',
+      MFA_SETUP_REQUIRED: 'Turn on two-step verification first',
+      EMAIL_NOT_VERIFIED: 'Confirm your email before submitting',
+      ALREADY_VERIFIED: 'Your email is already confirmed',
+      TOTP_UNAVAILABLE: 'Two-step verification is not set up on the server yet',
+      TOTP_REQUIRED:
+        'Two-step verification is required for administrators and cannot be turned off',
+      TOTP_ALREADY_ENABLED: 'Two-step verification is already on',
+      TOTP_NOT_ENABLED: 'Two-step verification is off',
+      TOTP_NOT_STARTED: 'Start the setup first',
+      TELEGRAM_UNAVAILABLE: 'Telegram notifications are not set up on the server yet',
+      INVITE_NOT_PENDING: 'This student has no pending invitation',
+      VALIDATION_ERROR: 'Check the fields you entered',
       generic: 'Something went wrong, please try again',
+    },
+  },
+  account: {
+    title: 'My account',
+    backToLogin: 'Back to sign in',
+    studentLogin: 'Student sign in',
+    staffLogin: 'Staff sign in',
+    toPortal: 'Go to my portal',
+    forgot: {
+      link: 'Forgot your password?',
+      title: 'Reset your password',
+      body: 'Enter your email and we will send you a link to set a new password. The link works for one hour.',
+      submit: 'Send link',
+      sent: 'If {{email}} is registered with us, an email will arrive in a few minutes. Check your spam folder too.',
+    },
+    reset: {
+      title: 'Set a new password',
+      submit: 'Save password',
+      done: 'Your password is set and your previous sessions were signed out. Sign in now.',
+    },
+    verify: {
+      title: 'Confirm your email',
+      done: 'Your email is confirmed. You can now submit applications.',
+      verified: 'Email confirmed',
+      pending: 'Email not confirmed',
+      banner:
+        'We sent a confirmation link to {{email}}. Confirm your email so you can submit applications.',
+      resend: 'Resend link',
+      resent: 'A new link was sent',
+    },
+    invite: {
+      title: 'Activate your account',
+      body: 'Choose a password for your student portal account.',
+      submit: 'Activate account',
+    },
+    mfa: {
+      prompt: 'Enter the code from your authenticator app, or one of your recovery codes.',
+      code: 'Verification code',
+      codeHint: '6 digits, or a recovery code like xxxxx-xxxxx',
+      verify: 'Verify',
+    },
+    totp: {
+      title: 'Two-step verification',
+      on: 'On',
+      off: 'Off',
+      body: 'Asks for a code from an authenticator app (Google Authenticator, Microsoft Authenticator or similar) after your password.',
+      required:
+        'Two-step verification is required for administrators. Turn it on to continue to the rest of the dashboard.',
+      start: 'Start setup',
+      scan: 'Scan the code with your authenticator app, then enter the 6-digit code.',
+      qrAlt: 'QR code to add the account to an authenticator app',
+      manual: 'Or enter the key manually:',
+      code: 'Code from the app',
+      confirm: 'Confirm and turn on',
+      enabled: 'Two-step verification is on',
+      disabled: 'Two-step verification is off',
+      recoveryTitle: 'Recovery codes',
+      recoveryBody:
+        'Keep these codes somewhere safe. Each one works once if you lose your phone, and they will not be shown again.',
+      saved: 'I saved them',
+      codesLeft: 'Recovery codes left: {{count}}',
+      regenerate: 'Create new recovery codes',
+      disable: 'Turn off two-step verification',
+      confirmDisable: 'Only your password will be needed to sign in. Continue?',
+    },
+    telegram: {
+      title: 'Telegram notifications',
+      body: 'Get application and message notifications on Telegram as well as by email.',
+      linked: 'Linked',
+      notLinked: 'Not linked',
+      link: 'Link Telegram',
+      steps: 'Open the bot and press "Start". The link works for 15 minutes.',
+      open: 'Open the bot',
+      check: 'Check link',
+      manual: 'Or send the bot:',
+      unlink: 'Unlink',
+    },
+    privacy: {
+      title: 'Privacy policy',
+      link: 'privacy policy',
+      consentPrefix: 'I have read and agree to the',
+      required: 'You need to agree to the privacy policy',
+      version: 'Version {{version}}',
+      intro: 'This page explains how {{brand}} handles your personal data in the student portal.',
+      sections: {
+        data: {
+          title: 'What we collect',
+          items: [
+            'Account details: name, email and phone number.',
+            'Academic profile: qualification, grades and English test results.',
+            'Documents you upload, such as your passport and certificates.',
+            'Your applications and the messages between you and the admissions team.',
+          ],
+        },
+        use: {
+          title: 'Why we use it',
+          items: [
+            'To review your applications and submit them to the universities you choose.',
+            'To contact you about your applications by email, and on Telegram if you link it.',
+            'To protect your account and record important actions for security.',
+          ],
+        },
+        sharing: {
+          title: 'Who we share it with',
+          items: [
+            'The universities you apply to, only as much as the application needs.',
+            'We do not sell your data or share it for marketing.',
+          ],
+        },
+        storage: {
+          title: 'How we keep it',
+          items: [
+            'Documents are encrypted on our servers, and only authorised admissions staff can open them.',
+            'Passwords are stored with strong hashing and nobody can read them.',
+          ],
+        },
+        rights: {
+          title: 'Your rights',
+          items: [
+            'See and correct your data from your profile.',
+            'Ask for a copy of your data or for your account to be deleted by contacting us.',
+          ],
+        },
+        contact: {
+          title: 'Contact',
+          items: [
+            'For any privacy question, write to the {{brand}} team through your application messages or the site email.',
+          ],
+        },
+      },
     },
   },
   portal: {
     title: 'Student portal',
     welcome: 'Welcome {{name}}',
-    nav: { home: 'My applications', profile: 'My profile', documents: 'My documents' },
+    nav: {
+      home: 'My applications',
+      profile: 'My profile',
+      documents: 'My documents',
+      account: 'My account',
+    },
     profileIncomplete:
       'Complete your profile (phone, date of birth, nationality and qualification) before applying.',
     completeProfile: 'Complete profile',
@@ -113,6 +265,7 @@ export const en: Messages = {
       countries: 'Countries',
       applications: 'Applications',
       students: 'Students',
+      security: 'Account and security',
     },
     users: {
       title: 'Users',
@@ -185,6 +338,19 @@ export const en: Messages = {
         refresh_reuse: 'Session reuse (suspicious)',
         password_changed: 'Password changed',
         password_reset: 'Temporary password',
+        password_reset_requested: 'Password reset requested',
+        password_reset_completed: 'Password reset',
+        email_verified: 'Email confirmed',
+        invite_sent: 'Student invited',
+        invite_resent: 'Invitation resent',
+        invite_accepted: 'Invitation accepted',
+        mfa_challenge: 'Two-step code requested',
+        mfa_failed: 'Wrong verification code',
+        totp_enabled: 'Two-step verification on',
+        totp_disabled: 'Two-step verification off',
+        recovery_codes_regenerated: 'New recovery codes',
+        telegram_linked: 'Telegram linked',
+        telegram_unlinked: 'Telegram unlinked',
       },
       entities: {
         auth: 'Authentication',
@@ -328,6 +494,15 @@ export const en: Messages = {
       applications: 'Applications',
       editProfile: 'Edit profile',
       disabled: 'Disabled',
+      invite: 'Invite student',
+      inviteHint:
+        'The student account is created and an email asks the student to choose a password. The invitation works for 7 days.',
+      emailLanguage: 'Email language',
+      sendInvite: 'Send invitation',
+      invited: 'Invitation sent to {{email}}',
+      invitePending: 'The student has not accepted the invitation yet.',
+      resendInvite: 'Resend invitation',
+      inviteResent: 'Invitation sent again',
     },
   },
   // صلاحيات الكتالوج (المفتاح module.action يطابق المسار المتداخل)

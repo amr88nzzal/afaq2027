@@ -25,6 +25,29 @@ const envSchema = z.object({
   UPLOAD_DIR: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   /** مفاتيح تشفير المستندات "k1:BASE64" (32 بايت، الأول هو الحالي). مطلوب مع UPLOAD_DIR */
   FILES_ENCRYPTION_KEYS: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  /** SMTP للبريد، مثل smtps://no-reply%40amrodev.com:APP_PASSWORD@smtp.gmail.com:465 */
+  SMTP_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
+  /** المرسل، مثل "Afaq Global <no-reply@amrodev.com>" */
+  MAIL_FROM: z.preprocess((v) => (v === '' ? undefined : v), z.string().max(200).optional()),
+  /** بوت إشعارات تيليجرام (من BotFather)؛ غيابهما = تيليجرام معطّل */
+  TELEGRAM_BOT_TOKEN: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .regex(/^\d+:[A-Za-z0-9_-]{30,}$/)
+      .optional(),
+  ),
+  TELEGRAM_BOT_USERNAME: z.preprocess(
+    (v) => (v === '' ? undefined : typeof v === 'string' ? v.replace(/^@/, '') : v),
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_]{5,32}$/)
+      .optional(),
+  ),
+  /** التحقق الثنائي إلزامي لمدير النظام */
+  REQUIRE_ADMIN_TOTP: bool.default(true),
+  /** عامل طابور الإشعارات داخل عملية الـ API (مثيل واحد) */
+  WORKER_ENABLED: bool.default(true),
 });
 
 export type Config = z.infer<typeof envSchema>;
@@ -38,5 +61,14 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
     throw new Error('FILES_ENCRYPTION_KEYS is required when UPLOAD_DIR is set');
   }
   if (config.FILES_ENCRYPTION_KEYS) parseFileKeys(config.FILES_ENCRYPTION_KEYS);
+  if (!!config.TELEGRAM_BOT_TOKEN !== !!config.TELEGRAM_BOT_USERNAME) {
+    throw new Error('TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME go together');
+  }
+  // روابط البريد تحتاج العنوان العام، والإرسال يحتاج SMTP
+  if (config.NODE_ENV === 'production' && config.DATABASE_URL) {
+    if (!config.PUBLIC_URL) throw new Error('PUBLIC_URL is required in production');
+    if (config.SMTP_URL && !config.MAIL_FROM)
+      throw new Error('MAIL_FROM is required with SMTP_URL');
+  }
   return config;
 };

@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import type { Permission, UserKind } from '@afaq/shared';
 import { authStore, can, useAuth } from './store';
 
+/** مدير النظام بلا تحقق ثنائي يُوجَّه إلى إعداده (والخادم يرفض غيره) */
+export const MFA_SETUP_PATH = '/admin/security';
+
 type Props = { kind: UserKind; permission?: Permission; children: ReactNode };
 
 /**
@@ -28,18 +31,30 @@ export const RequireAuth = ({ kind, permission, children }: Props) => {
         : '/login'
       : auth.status === 'authenticated' && auth.user.mustChangePassword
         ? '/account/password'
-        : null;
+        : auth.status === 'authenticated' &&
+            auth.user.mfaSetupRequired &&
+            location.pathname !== MFA_SETUP_PATH
+          ? MFA_SETUP_PATH
+          : null;
 
   useEffect(() => {
     if (auth.status === 'loading') void authStore.restore();
   }, [auth.status]);
 
   useEffect(() => {
-    if (!target || redirected.current) return;
+    // وصلنا للوجهة: يُسمح بتوجيه جديد لاحقاً (مثل التنقل بعيداً عن إعداد التحقق الثنائي)
+    if (!target) {
+      redirected.current = false;
+      return;
+    }
+    if (redirected.current) return;
     redirected.current = true;
     void navigate({
       to: target,
-      search: target === '/account/password' ? undefined : { redirect: from.current },
+      search:
+        target === '/account/password' || target === MFA_SETUP_PATH
+          ? undefined
+          : { redirect: from.current },
       replace: true,
     });
   }, [target, navigate]);

@@ -16,6 +16,10 @@ const me = (permissions: Permission[]): Me => ({
   email: 'counselor@afaq.test',
   fullName: 'المستشار',
   mustChangePassword: false,
+  locale: 'ar',
+  emailVerified: true,
+  totpEnabled: false,
+  mfaSetupRequired: false,
   permissions,
 });
 const detail: ApplicationDetail = {

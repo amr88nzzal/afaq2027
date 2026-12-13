@@ -4,7 +4,7 @@ import type { Db } from '../../db/index.js';
 import { withActor, type Actor } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
 import { cache, CACHE_MS, type Snapshot } from './auth-cache.js';
-import { loadPermissions } from './service.js';
+import { isAdminUser, loadPermissions, mfaSetupRequiredFor } from './service.js';
 
 export { invalidateAuthCache } from './auth-cache.js';
 import { verifyAccessToken } from './tokens.js';
@@ -27,6 +27,13 @@ declare global {
 
 /** المسارات المسموحة قبل تغيير كلمة المرور المؤقتة */
 const PASSWORD_CHANGE_ALLOWED = new Set(['/auth/me', '/auth/change-password', '/auth/logout']);
+/** المسارات المسموحة لمدير النظام قبل إعداد التحقق الثنائي */
+const MFA_SETUP_ALLOWED = new Set([
+  ...PASSWORD_CHANGE_ALLOWED,
+  '/account/totp',
+  '/account/totp/setup',
+  '/account/totp/enable',
+]);
 const pathOf = (url: string): string =>
   (url.split('?')[0] ?? '').replace(/^\/api\/v1/, '').replace(/\/+$/, '');
 
@@ -63,12 +70,22 @@ export const createAuthenticate =
           async (ctx): Promise<Snapshot> => {
             const user = await ctx.trx
               .selectFrom('users')
-              .select(['kind', 'status', 'mustChangePassword', 'permissionsVersion'])
+              .select([
+                'kind',
+                'status',
+                'mustChangePassword',
+                'permissionsVersion',
+                'totpEnabledAt',
+              ])
               .where('id', '=', claims.userId)
               .executeTakeFirst();
             return {
               active: !!user && user.status === 'active' && user.kind === claims.kind,
               mustChangePassword: user?.mustChangePassword ?? false,
+              mfaSetupRequired:
+                !!user &&
+                user.kind === 'staff' &&
+                mfaSetupRequiredFor(!!user.totpEnabledAt, await isAdminUser(ctx, claims.userId)),
               permissionsVersion: user?.permissionsVersion ?? 0,
               permissions: user?.kind === 'staff' ? await loadPermissions(ctx, claims.userId) : [],
               at: Date.now(),
@@ -80,6 +97,9 @@ export const createAuthenticate =
       if (!snap.active) throw unauthorized();
       if (snap.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.has(pathOf(req.originalUrl))) {
         throw new AppError('PASSWORD_CHANGE_REQUIRED', 403, 'يجب تغيير كلمة المرور المؤقتة أولاً');
+      }
+      if (snap.mfaSetupRequired && !MFA_SETUP_ALLOWED.has(pathOf(req.originalUrl))) {
+        throw new AppError('MFA_SETUP_REQUIRED', 403, 'يجب تفعيل التحقق الثنائي أولاً');
       }
       req.auth = {
         userId: claims.userId,

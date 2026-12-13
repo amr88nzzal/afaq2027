@@ -62,11 +62,17 @@ const login = async (email: string, kind: 'staff' | 'student' = 'staff') => {
 const registerStudent = async (key: string, fullName: string) => {
   const res = await request(app)
     .post('/api/v1/auth/student/register')
-    .send({ fullName, email: `${key}@afaq.test`, password: PASSWORD });
+    .send({ fullName, email: `${key}@afaq.test`, password: PASSWORD, acceptPrivacy: true });
   expect(res.status).toBe(201);
   tokens[key] = await login(`${key}@afaq.test`, 'student');
   const me = await request(app).get('/api/v1/auth/me').set(as(key));
   ids[key] = me.body.data.id;
+  // التقديم يشترط بريداً مؤكَّداً (يُختبر في accounts.integration.test)
+  await owner
+    .updateTable('users')
+    .set({ emailVerifiedAt: new Date() })
+    .where('id', '=', ids[key]!)
+    .execute();
 };
 
 const as = (who: string) => ({ authorization: `Bearer ${tokens[who]}` });

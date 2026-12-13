@@ -1,14 +1,16 @@
 import { Container, Group, NavLink, Stack, Text, Title } from '@mantine/core';
-import { IconFileText, IconId, IconListDetails } from '@tabler/icons-react';
+import { IconFileText, IconId, IconListDetails, IconUserCircle } from '@tabler/icons-react';
 import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RequireAuth } from '../../auth/RequireAuth';
 import { useAuth } from '../../auth/store';
+import { VerifyEmailBanner } from '../../features/applications/VerifyEmailBanner';
 
 const ITEMS = [
   { to: '/portal', label: 'portal.nav.home', icon: IconListDetails, exact: true },
   { to: '/portal/profile', label: 'portal.nav.profile', icon: IconId },
   { to: '/portal/documents', label: 'portal.nav.documents', icon: IconFileText },
+  { to: '/portal/account', label: 'portal.nav.account', icon: IconUserCircle },
 ] as const;
 
 const PortalNav = () => {
@@ -28,6 +30,8 @@ const PortalNav = () => {
               key={item.to}
               component={Link}
               to={item.to}
+              // رابط «طلباتي» (/portal) لا يُعلَّم نشطاً في بقية صفحات البوابة
+              activeOptions={{ exact: 'exact' in item }}
               label={t(item.label)}
               leftSection={<item.icon size={18} aria-hidden />}
               active={active}
@@ -53,6 +57,7 @@ export const PortalLayout = () => {
             <Text c="dimmed">{t('portal.welcome', { name: auth.user?.fullName ?? '' })}</Text>
           </div>
           <PortalNav />
+          <VerifyEmailBanner />
           <Outlet />
         </Stack>
       </Container>

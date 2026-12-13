@@ -18,6 +18,12 @@ import { UsersPage } from './pages/admin/UsersPage';
 import { ChangePasswordPage } from './pages/auth/ChangePasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
+import { AccountPage } from './pages/account/AccountPage';
+import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApplicationDetailPage } from './pages/admin/applications/ApplicationDetailPage';
@@ -50,6 +56,37 @@ const registerRoute = createRoute({
   path: '/register',
   component: RegisterPage,
 });
+// صفحات الروابط البريدية: التوكن في الجزء # (انظر auth/hashToken.ts)
+const forgotRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/forgot-password',
+  component: () => <ForgotPasswordPage kind="student" />,
+});
+const staffForgotRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin/forgot-password',
+  component: () => <ForgotPasswordPage kind="staff" />,
+});
+const resetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-password',
+  component: ResetPasswordPage,
+});
+const verifyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verify-email',
+  component: VerifyEmailPage,
+});
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invite',
+  component: AcceptInvitePage,
+});
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: PrivacyPage,
+});
 const passwordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/account/password',
@@ -75,6 +112,11 @@ const portalDocumentsRoute = createRoute({
   getParentRoute: () => portalRoute,
   path: '/documents',
   component: PortalDocumentsPage,
+});
+const portalAccountRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/account',
+  component: AccountPage,
 });
 const portalNewApplicationRoute = createRoute({
   getParentRoute: () => portalRoute,
@@ -108,6 +150,12 @@ const adminIndexRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/',
   component: AdminHomePage,
+});
+// متاحة لكل موظف (ولمدير النظام قبل تفعيل التحقق الثنائي)
+const adminSecurityRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/security',
+  component: AccountPage,
 });
 const adminUsersRoute = createRoute({
   getParentRoute: () => adminRoute,
@@ -215,17 +263,25 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   studentLoginRoute,
   registerRoute,
+  forgotRoute,
+  staffForgotRoute,
+  resetRoute,
+  verifyRoute,
+  inviteRoute,
+  privacyRoute,
   passwordRoute,
   portalRoute.addChildren([
     portalIndexRoute,
     portalProfileRoute,
     portalDocumentsRoute,
+    portalAccountRoute,
     portalNewApplicationRoute,
     portalApplicationRoute,
   ]),
   staffLoginRoute,
   adminRoute.addChildren([
     adminIndexRoute,
+    adminSecurityRoute,
     adminUsersRoute,
     adminRolesRoute,
     adminAuditRoute,

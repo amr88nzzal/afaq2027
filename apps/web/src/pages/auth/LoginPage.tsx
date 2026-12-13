@@ -5,13 +5,15 @@ import {
   Container,
   PasswordInput,
   Stack,
+  Text,
   TextInput,
   Title,
 } from '@mantine/core';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { UserKind } from '@afaq/shared';
+import type { Me, UserKind } from '@afaq/shared';
+import { ApiError } from '../../api/client';
 import { errorText } from '../../auth/errors';
 import { authStore } from '../../auth/store';
 
@@ -28,18 +30,37 @@ export const LoginPage = ({ kind, redirect }: Props) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // الخطوة الثانية للموظف حين يكون التحقق الثنائي مفعّلاً
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+
+  const goHome = async (user: Me) => {
+    const home = kind === 'staff' ? '/admin' : '/portal';
+    await navigate({
+      to: user.mustChangePassword ? '/account/password' : safeRedirect(redirect, home),
+    });
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const user = await authStore.login(kind, email, password);
-      const home = kind === 'staff' ? '/admin' : '/portal';
-      await navigate({
-        to: user.mustChangePassword ? '/account/password' : safeRedirect(redirect, home),
-      });
+      if (mfaToken) {
+        await goHome(await authStore.loginMfa(mfaToken, code));
+        return;
+      }
+      const result = await authStore.login(kind, email, password);
+      if ('mfaToken' in result) {
+        setMfaToken(result.mfaToken);
+        setPassword('');
+      } else await goHome(result.user);
     } catch (err) {
+      // انتهت مهلة الخطوة الثانية: نعود لكلمة المرور
+      if (err instanceof ApiError && err.code === 'MFA_EXPIRED') {
+        setMfaToken(null);
+        setCode('');
+      }
       setError(errorText(t, err));
     } finally {
       setBusy(false);
@@ -56,25 +77,65 @@ export const LoginPage = ({ kind, redirect }: Props) => {
               {error}
             </Alert>
           )}
-          <TextInput
-            label={t('auth.email')}
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.currentTarget.value)}
-          />
-          <PasswordInput
-            label={t('auth.password')}
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.currentTarget.value)}
-          />
-          <Button type="submit" loading={busy}>
-            {t('auth.login')}
-          </Button>
-          {kind === 'student' && (
+          {mfaToken ? (
+            <>
+              <Text size="sm">{t('account.mfa.prompt')}</Text>
+              <TextInput
+                label={t('account.mfa.code')}
+                description={t('account.mfa.codeHint')}
+                autoComplete="one-time-code"
+                inputMode="text"
+                dir="ltr"
+                required
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.currentTarget.value)}
+              />
+              <Button type="submit" loading={busy}>
+                {t('account.mfa.verify')}
+              </Button>
+              <Button
+                variant="subtle"
+                onClick={() => {
+                  setMfaToken(null);
+                  setCode('');
+                  setError(null);
+                }}
+              >
+                {t('account.backToLogin')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <TextInput
+                label={t('auth.email')}
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.currentTarget.value)}
+              />
+              <PasswordInput
+                label={t('auth.password')}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.currentTarget.value)}
+              />
+              <Button type="submit" loading={busy}>
+                {t('auth.login')}
+              </Button>
+              <Anchor
+                component={Link}
+                to={kind === 'staff' ? '/admin/forgot-password' : '/forgot-password'}
+                ta="center"
+                size="sm"
+              >
+                {t('account.forgot.link')}
+              </Anchor>
+            </>
+          )}
+          {kind === 'student' && !mfaToken && (
             <Anchor component={Link} to="/register" ta="center">
               {t('auth.noAccount')}
             </Anchor>
