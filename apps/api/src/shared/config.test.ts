@@ -25,3 +25,12 @@ describe('loadConfig: المصادقة', () => {
     expect(loadConfig({ COOKIE_SECURE: 'false' }).COOKIE_SECURE).toBe(false);
   });
 });
+
+describe('loadConfig: المستندات', () => {
+  it('يشترط مفتاح التشفير مع مجلد الرفع ويتحقق من طوله', () => {
+    expect(() => loadConfig({ UPLOAD_DIR: '/data/uploads' })).toThrow(/FILES_ENCRYPTION_KEYS/);
+    expect(() => loadConfig({ UPLOAD_DIR: '/x', FILES_ENCRYPTION_KEYS: 'k1:abc' })).toThrow(/32/);
+    const key = `k1:${Buffer.alloc(32, 1).toString('base64')}`;
+    expect(loadConfig({ UPLOAD_DIR: '/x', FILES_ENCRYPTION_KEYS: key }).UPLOAD_DIR).toBe('/x');
+  });
+});

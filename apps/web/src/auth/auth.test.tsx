@@ -47,6 +47,10 @@ beforeEach(async () => {
       if (url.startsWith('/api/v1/admin/users'))
         return Response.json({ data: [], meta: { total: 0 } });
       if (url.startsWith('/api/v1/admin/roles')) return Response.json({ data: [] });
+      if (url.startsWith('/api/v1/portal/applications')) return Response.json({ data: [] });
+      if (url.startsWith('/api/v1/portal/profile')) {
+        return Response.json({ data: { userId: 'u2', email: 's@x.com', fullName: 'سارة' } });
+      }
       return Response.json({ data: { status: 'ok', checks: { db: 'up' } } });
     }),
   );

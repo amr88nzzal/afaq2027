@@ -81,33 +81,74 @@ export const refreshSession = (): Promise<Session | null> => {
  * طلب مصادَق: يرسل توكن الوصول، وعند 401 يجدد مرة واحدة ثم يعيد المحاولة.
  * يعيد الغلاف كاملاً { data, meta }.
  */
-export const apiRequest = async <T, M = Record<string, unknown>>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+/** إرسال مصادَق خام: عند 401 يجدد الجلسة مرة واحدة ثم يعيد المحاولة */
+const authedFetch = async (
   path: string,
-  body?: unknown,
-): Promise<{ data: T; meta?: M }> => {
+  init: { method: string; headers?: Record<string, string>; body?: BodyInit },
+): Promise<Response> => {
   const send = () =>
     fetch(path, {
-      method,
+      method: init.method,
       credentials: 'same-origin',
       headers: {
         accept: 'application/json',
-        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...init.headers,
         ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: init.body,
     });
   let res = await send();
   if (res.status === 401 && !NO_RETRY.test(path)) {
     if (await refreshSession()) res = await send();
   }
+  return res;
+};
+
+export const apiRequest = async <T, M = Record<string, unknown>>(
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<{ data: T; meta?: M }> => {
+  const res = await authedFetch(path, {
+    method,
+    headers: body !== undefined ? { 'content-type': 'application/json' } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
   return (await parse<{ data: T; meta?: M }>(res)) ?? { data: undefined as T };
+};
+
+/** رفع ملف خام؛ الاسم يُرسل مرمَّزاً في X-File-Name والنوع يحدده الخادم من البايتات */
+export const uploadFile = async <T>(path: string, file: File): Promise<T> => {
+  const res = await authedFetch(path, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/octet-stream',
+      'x-file-name': encodeURIComponent(file.name),
+    },
+    body: file,
+  });
+  return (await parse<{ data: T }>(res)).data;
+};
+
+/** تنزيل ملف مصادَق (الرابط العادي لا يحمل ترويسة Authorization) */
+export const downloadFile = async (path: string, name: string): Promise<void> => {
+  const res = await authedFetch(path, { method: 'GET' });
+  if (!res.ok) await parse(res);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
 export const api = {
   get: async <T>(path: string) => (await apiRequest<T>('GET', path)).data,
   post: async <T>(path: string, body?: unknown) => (await apiRequest<T>('POST', path, body)).data,
   patch: async <T>(path: string, body?: unknown) => (await apiRequest<T>('PATCH', path, body)).data,
+  put: async <T>(path: string, body?: unknown) => (await apiRequest<T>('PUT', path, body)).data,
   delete: async (path: string) => {
     await apiRequest<void>('DELETE', path);
   },

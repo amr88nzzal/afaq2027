@@ -126,6 +126,87 @@ export interface ProgramsTable {
   updatedAt: Timestamp;
 }
 
+export interface StudentProfilesTable {
+  userId: string;
+  // date يعود نصاً (انظر ضبط المحلّل أدناه)
+  dateOfBirth: string | null;
+  gender: string | null;
+  nationality: string | null;
+  residenceCountry: string | null;
+  city: string | null;
+  educationLevel: string | null;
+  institution: string | null;
+  gpa: string | null;
+  graduationYear: number | null;
+  englishTest: string | null;
+  englishScore: ColumnType<string | null, number | null, number | null>;
+  preferredLevel: string | null;
+  about: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface ApplicationsTable {
+  id: Generated<string>;
+  reference: Generated<string>;
+  studentId: string;
+  programId: string | null;
+  programNameAr: string;
+  programNameEn: string;
+  programLevel: string;
+  universityNameAr: string;
+  universityNameEn: string;
+  countryCode: string;
+  intakeYear: number;
+  intakeMonth: number;
+  statement: string | null;
+  status: Generated<string>;
+  counselorId: string | null;
+  submittedAt: Date | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface ApplicationEventsTable {
+  id: Generated<string>;
+  applicationId: string;
+  actorId: string | null;
+  actorKind: string;
+  actorName: string;
+  fromStatus: string | null;
+  toStatus: string;
+  note: string | null;
+  createdAt: Timestamp;
+}
+
+export interface ApplicationMessagesTable {
+  id: Generated<string>;
+  applicationId: string;
+  authorId: string | null;
+  authorKind: 'staff' | 'student';
+  authorName: string;
+  body: string;
+  isInternal: Generated<boolean>;
+  createdAt: Timestamp;
+}
+
+export interface DocumentsTable {
+  id: Generated<string>;
+  studentId: string;
+  applicationId: string | null;
+  category: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  storageKey: string;
+  keyId: string;
+  uploadedBy: string | null;
+  uploadedByKind: 'staff' | 'student';
+  uploadedByName: string;
+  createdAt: Timestamp;
+}
+
 /** أنواع الجداول؛ تُضاف مع كل مرحلة */
 export interface Database {
   users: UsersTable;
@@ -137,11 +218,19 @@ export interface Database {
   countries: CountriesTable;
   universities: UniversitiesTable;
   programs: ProgramsTable;
+  studentProfiles: StudentProfilesTable;
+  applications: ApplicationsTable;
+  applicationEvents: ApplicationEventsTable;
+  applicationMessages: ApplicationMessagesTable;
+  documents: DocumentsTable;
 }
 
 export type Db = Kysely<Database>;
 
-// bigint (معرّف سجل التدقيق) يعود نصاً، وهذا يكفي للعرض
+// bigint (معرّف سجل التدقيق) يعود نصاً، وهذا يكفي للعرض.
+// date (1082) يعود نصاً YYYY-MM-DD بدل Date كي لا تزيحه المنطقة الزمنية
+pg.types.setTypeParser(1082, (v: string) => v);
+
 export const createDb = (connectionString: string, max = 10): Db =>
   new Kysely<Database>({
     dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max }) }),

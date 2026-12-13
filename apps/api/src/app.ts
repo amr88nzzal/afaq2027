@@ -8,6 +8,8 @@ import {
   type AuthSettings,
 } from './modules/identity/index.js';
 import { createCatalogAdminRouter, createCatalogPublicRouter } from './modules/catalog/index.js';
+import { createApplicationsAdminRouter, createPortalRouter } from './modules/applications/index.js';
+import type { FileStore } from './shared/files.js';
 import { createErrorHandler, notFoundHandler } from './shared/errors.js';
 import { requestIdMiddleware } from './shared/logging.js';
 
@@ -22,9 +24,11 @@ export type AppDeps = {
     cookieSecure: boolean;
     loginRateLimit?: { windowMs: number; max: number };
   };
+  /** تخزين المستندات المشفّر؛ غيابه = الرفع والتنزيل يردّان 503 */
+  files?: FileStore;
 };
 
-export const createApp = ({ logger, checkDb, identity }: AppDeps): Express => {
+export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Express => {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback, linklocal, uniquelocal');
@@ -50,6 +54,11 @@ export const createApp = ({ logger, checkDb, identity }: AppDeps): Express => {
     api.use('/admin', createAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/admin', createCatalogAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/catalog', createCatalogPublicRouter(identity.db));
+    api.use(
+      '/admin',
+      createApplicationsAdminRouter(identity.db, identity.settings.jwtSecret, files),
+    );
+    api.use('/portal', createPortalRouter(identity.db, identity.settings.jwtSecret, files));
   }
 
   app.use(notFoundHandler);

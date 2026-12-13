@@ -1,6 +1,8 @@
 import { Grid, NavLink, Stack } from '@mantine/core';
 import {
   IconBuildingBank,
+  IconFileDescription,
+  IconSchool,
   IconListDetails,
   IconShieldLock,
   IconUsers,
@@ -13,6 +15,18 @@ import { RequireAuth } from '../../auth/RequireAuth';
 import { can, useAuth } from '../../auth/store';
 
 const ITEMS: { to: string; label: string; permission: Permission; icon: typeof IconUsers }[] = [
+  {
+    to: '/admin/applications',
+    label: 'admin.nav.applications',
+    permission: 'applications.read',
+    icon: IconFileDescription,
+  },
+  {
+    to: '/admin/students',
+    label: 'admin.nav.students',
+    permission: 'students.read',
+    icon: IconSchool,
+  },
   { to: '/admin/users', label: 'admin.nav.users', permission: 'users.read', icon: IconUsers },
   { to: '/admin/roles', label: 'admin.nav.roles', permission: 'users.read', icon: IconShieldLock },
   {

@@ -369,6 +369,20 @@ export const updateProgram = async (ctx: Ctx, id: string, input: ProgramUpdate) 
 };
 
 export const deleteProgram = async (ctx: Ctx, id: string) => {
+  // تخصص عليه طلبات لا يُحذف (يُلغى نشره بدلاً من ذلك)
+  const used = await ctx.trx
+    .selectFrom('applications')
+    .select('id')
+    .where('programId', '=', id)
+    .limit(1)
+    .executeTakeFirst();
+  if (used) {
+    throw new AppError(
+      'HAS_APPLICATIONS',
+      409,
+      'لا يمكن حذف تخصص عليه طلبات؛ ألغِ نشره بدلاً من ذلك',
+    );
+  }
   const res = await ctx.trx.deleteFrom('programs').where('id', '=', id).executeTakeFirst();
   if (Number(res.numDeletedRows) === 0) throw notFound();
 };

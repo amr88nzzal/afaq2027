@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseFileKeys } from './files.js';
 
 const optionalUrl = z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional());
 const bool = z.preprocess(
@@ -20,6 +21,10 @@ const envSchema = z.object({
   REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   /** كوكي التحديث بـ Secure؛ يُعطَّل فقط للتطوير المحلي عبر http */
   COOKIE_SECURE: bool.default(true),
+  /** مجلد المستندات المرفوعة (وحدة تخزين Docker) */
+  UPLOAD_DIR: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  /** مفاتيح تشفير المستندات "k1:BASE64" (32 بايت، الأول هو الحالي). مطلوب مع UPLOAD_DIR */
+  FILES_ENCRYPTION_KEYS: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
 });
 
 export type Config = z.infer<typeof envSchema>;
@@ -29,5 +34,9 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
   if (config.DATABASE_URL && !config.JWT_SECRET) {
     throw new Error('JWT_SECRET is required when DATABASE_URL is set');
   }
+  if (config.UPLOAD_DIR && !config.FILES_ENCRYPTION_KEYS) {
+    throw new Error('FILES_ENCRYPTION_KEYS is required when UPLOAD_DIR is set');
+  }
+  if (config.FILES_ENCRYPTION_KEYS) parseFileKeys(config.FILES_ENCRYPTION_KEYS);
   return config;
 };
