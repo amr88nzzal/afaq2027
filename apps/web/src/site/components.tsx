@@ -28,8 +28,11 @@ export const PageHeader = ({
   title,
   description,
   crumbs = [],
+  cover,
   children,
 }: {
+  /** صورة حقيقية خلف العنوان (غلاف الجامعة) بطبقة داكنة تحفظ التباين */
+  cover?: string | null;
   title: string;
   description?: string | null;
   crumbs?: { label: string; link: ReactNode }[];
@@ -38,7 +41,20 @@ export const PageHeader = ({
   const { t } = useTranslation();
   const lp = useLangParam();
   return (
-    <Box component="header" className="site-band" py={{ base: 'lg', sm: 'xl' }}>
+    <Box
+      component="header"
+      className="site-band"
+      py={{ base: 32, sm: cover ? 96 : 56 }}
+      style={
+        cover
+          ? {
+              backgroundImage: `linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.35)), url(${cover})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : undefined
+      }
+    >
       <Container size="lg">
         <Stack gap="xs">
           <Breadcrumbs component="nav" aria-label={t('site.breadcrumbs')} separator="›" fz="sm">
@@ -49,11 +65,11 @@ export const PageHeader = ({
               <Box key={c.label}>{c.link}</Box>
             ))}
           </Breadcrumbs>
-          <Title order={1} fz={{ base: 26, sm: 34 }}>
+          <Title order={1} fz={{ base: 28, sm: 40 }}>
             {title}
           </Title>
           {description && (
-            <Text c="dimmed" maw={720}>
+            <Text className="site-lead" maw={720} fz="lg">
               {description}
             </Text>
           )}
@@ -112,6 +128,7 @@ export const UniversityLogo = ({ id, size = 56 }: { id: string | null; size?: nu
     </ThemeIcon>
   );
 
+/** بطاقة الجامعة: صورة الحرم الحقيقية إن رُفعت، وإلا خلفية teal والشعار فوقها */
 export const UniversityCard = ({ uni }: { uni: PublicUniversity }) => {
   const { t } = useTranslation();
   const lang = useLang();
@@ -119,36 +136,50 @@ export const UniversityCard = ({ uni }: { uni: PublicUniversity }) => {
   const city = loc(lang, uni.cityAr, uni.cityEn);
   return (
     <Card withBorder radius="md" padding="lg" className="site-card">
-      <Group wrap="nowrap" align="flex-start">
-        <UniversityLogo id={uni.logoMediaId} />
-        <Stack gap={4} miw={0}>
-          <Anchor
-            renderRoot={(p) => (
-              <Link {...p} to="/{-$lang}/universities/$slug" params={{ ...lp, slug: uni.slug }} />
-            )}
-            fw={700}
-            className="site-card-link"
-          >
-            {loc(lang, uni.nameAr, uni.nameEn)}
-          </Anchor>
-          <Group gap={4} c="dimmed" fz="sm" wrap="nowrap">
-            <IconMapPin size={14} aria-hidden />
-            <Text size="sm" c="dimmed" lineClamp={1}>
-              {[city, countryName(lang, uni.countryCode)].filter(Boolean).join('، ')}
-            </Text>
-          </Group>
-        </Stack>
-      </Group>
+      <Card.Section className="site-cover" data-empty={uni.coverMediaId ? undefined : true}>
+        {uni.coverMediaId ? (
+          <img src={mediaUrl(uni.coverMediaId)} alt="" loading="lazy" />
+        ) : (
+          !uni.logoMediaId && (
+            <IconBuildingCommunity
+              size={48}
+              color="var(--mantine-color-teal-light-color)"
+              aria-hidden
+            />
+          )
+        )}
+        {uni.logoMediaId && (
+          <Box className={uni.coverMediaId ? 'site-cover-logo' : undefined}>
+            <UniversityLogo id={uni.logoMediaId} size={uni.coverMediaId ? 48 : 72} />
+          </Box>
+        )}
+      </Card.Section>
+      <Stack gap={4} mt={uni.coverMediaId && uni.logoMediaId ? 'xl' : 'md'} miw={0}>
+        <Anchor
+          renderRoot={(p) => (
+            <Link {...p} to="/{-$lang}/universities/$slug" params={{ ...lp, slug: uni.slug }} />
+          )}
+          fw={700}
+          fz="lg"
+          className="site-card-link site-display"
+        >
+          {loc(lang, uni.nameAr, uni.nameEn)}
+        </Anchor>
+        <Group gap={4} wrap="nowrap">
+          <IconMapPin size={14} aria-hidden />
+          <Text size="sm" c="dimmed" lineClamp={1}>
+            {[city, countryName(lang, uni.countryCode)].filter(Boolean).join('، ')}
+          </Text>
+        </Group>
+      </Stack>
       <Group gap="xs" mt="md">
         {uni.isFeatured && (
-          <Badge variant="light" leftSection={<IconTrophy size={12} aria-hidden />}>
+          <Badge color="yellow" variant="filled" leftSection={<IconTrophy size={12} aria-hidden />}>
             {t('site.directory.featured')}
           </Badge>
         )}
         {uni.worldRanking && (
-          <Badge variant="outline" color="gray">
-            {t('site.directory.ranking', { rank: uni.worldRanking })}
-          </Badge>
+          <Badge variant="light">{t('site.directory.ranking', { rank: uni.worldRanking })}</Badge>
         )}
         <Badge variant="outline" color="gray">
           {t('site.directory.programs', { count: uni.programCount })}
@@ -179,7 +210,8 @@ export const ArticleCard = ({ post }: { post: PublicPostSummary }) => {
             <Link {...p} to="/{-$lang}/articles/$slug" params={{ ...lp, slug: post.slug }} />
           )}
           fw={700}
-          className="site-card-link"
+          fz="lg"
+          className="site-card-link site-display"
         >
           {loc(lang, post.titleAr, post.titleEn)}
         </Anchor>

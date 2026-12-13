@@ -36,6 +36,8 @@ export const AppLayout = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isPublic = parsePublicPath(pathname) !== null;
+  // الرأس الأخضر الداكن في الموقع العام: أزرار بيضاء
+  const onDark = isPublic ? 'white' : undefined;
   // في الصفحات العامة اللغة جزء من الرابط: التبديل ينتقل إلى الصفحة نفسها باللغة الأخرى
   const switchLang = async () => {
     const alt = alternatePath(pathname, next);
@@ -56,7 +58,7 @@ export const AppLayout = () => {
       <a href="#main" className="skip-link">
         {t('nav.skip')}
       </a>
-      <AppShell.Header>
+      <AppShell.Header className={isPublic ? 'site-header' : undefined}>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <UnstyledButton
             renderRoot={(p) => <Link {...p} to="/{-$lang}" params={lp} />}
@@ -78,7 +80,8 @@ export const AppLayout = () => {
               <Text
                 fw={700}
                 fz={{ base: 17, sm: 22 }}
-                c="var(--mantine-color-teal-text)"
+                c={isPublic ? undefined : 'var(--mantine-color-teal-text)'}
+                className={isPublic ? 'site-brand site-display' : undefined}
                 lineClamp={1}
               >
                 {t('app.name')}
@@ -99,12 +102,16 @@ export const AppLayout = () => {
                   <Button
                     key={n.to}
                     variant="subtle"
+                    color={onDark}
                     renderRoot={(p) => <Link {...p} to={n.to} params={lp} />}
                   >
                     {t(n.label)}
                   </Button>
                 ))}
-                <Button renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}>
+                <Button
+                  color="yellow"
+                  renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
+                >
                   {t('site.nav.consultation')}
                 </Button>
               </Group>
@@ -112,25 +119,35 @@ export const AppLayout = () => {
             <Group gap="xs" wrap="nowrap" visibleFrom="sm">
               {auth.status === 'authenticated' ? (
                 <>
-                  <Button component={Link} to={home} variant="subtle">
+                  <Button component={Link} to={home} variant="subtle" color={onDark}>
                     {t(homeLabel)}
                   </Button>
-                  <Button component={Link} to={account} variant="subtle">
+                  <Button component={Link} to={account} variant="subtle" color={onDark}>
                     {t('nav.account')}
                   </Button>
-                  <Button variant="default" onClick={() => void authStore.logout()}>
+                  <Button
+                    variant={isPublic ? 'outline' : 'default'}
+                    color={onDark}
+                    onClick={() => void authStore.logout()}
+                  >
                     {t('auth.logout')}
                   </Button>
                 </>
               ) : (
-                <Button component={Link} to="/login" variant="subtle">
+                <Button component={Link} to="/login" variant="subtle" color={onDark}>
                   {t('nav.studentLogin')}
                 </Button>
               )}
             </Group>
             <Menu position="bottom-end" withinPortal>
               <Menu.Target>
-                <ActionIcon variant="default" size="lg" hiddenFrom="md" aria-label={t('nav.menu')}>
+                <ActionIcon
+                  variant={isPublic ? 'outline' : 'default'}
+                  color={onDark}
+                  size="lg"
+                  hiddenFrom="md"
+                  aria-label={t('nav.menu')}
+                >
                   <IconMenu2 size={18} aria-hidden />
                 </ActionIcon>
               </Menu.Target>
@@ -170,6 +187,7 @@ export const AppLayout = () => {
             </Menu>
             <Button
               variant="subtle"
+              color={onDark}
               aria-label={t('actions.switchLangLabel')}
               lang={next}
               onClick={() => void switchLang()}
@@ -177,7 +195,8 @@ export const AppLayout = () => {
               {t('actions.switchLang')}
             </Button>
             <ActionIcon
-              variant="default"
+              variant={isPublic ? 'outline' : 'default'}
+              color={onDark}
               size="lg"
               aria-label={t('actions.toggleScheme')}
               onClick={toggleColorScheme}

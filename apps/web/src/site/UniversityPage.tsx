@@ -16,7 +16,13 @@ import { IconExternalLink, IconMapPin } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { clipText, PROGRAM_LEVELS, type ProgramLevel, type ProgramRow } from '@afaq/shared';
+import {
+  clipText,
+  mediaUrl,
+  PROGRAM_LEVELS,
+  type ProgramLevel,
+  type ProgramRow,
+} from '@afaq/shared';
 import { ApiError } from '../api/client';
 import { countryName } from '../features/applications/format';
 import { loc, monthName, money } from '../pages/admin/catalog/format';
@@ -138,6 +144,7 @@ export const UniversityPage = ({ slug }: { slug: string }) => {
     <>
       <PageHeader
         title={name!}
+        cover={u.coverMediaId ? mediaUrl(u.coverMediaId) : null}
         crumbs={[
           {
             label: t('site.nav.universities'),
@@ -155,9 +162,9 @@ export const UniversityPage = ({ slug }: { slug: string }) => {
         <Group gap="md" mt="xs">
           <UniversityLogo id={u.logoMediaId} size={64} />
           <Stack gap={4}>
-            <Group gap={4} c="dimmed" wrap="nowrap">
+            <Group gap={4} wrap="nowrap">
               <IconMapPin size={16} aria-hidden />
-              <Text size="sm" c="dimmed">
+              <Text size="sm" className="site-lead">
                 {[city, countryName(lang, u.countryCode)].filter(Boolean).join('، ')}
               </Text>
             </Group>

@@ -40,6 +40,7 @@ export const UNIVERSITY = {
   descriptionEn: 'A research university in the north of England.',
   worldRanking: 82,
   logoMediaId: null,
+  coverMediaId: null,
   isFeatured: true,
   programCount: 2,
 };

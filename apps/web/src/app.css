@@ -57,20 +57,90 @@ table:dir(rtl)
   text-align: right !important;
 }
 
-/* ───────── الموقع العام (المرحلة 7): ألوان الثيم فقط ───────── */
+/* ───────── الموقع العام (المرحلة 7): بأسلوب صفحة HRMS، ألوان الثيم فقط ───────── */
 
-/* شريط رأس الصفحة والبطل بخلفية teal فاتحة تتبع الوضع الفاتح/الداكن */
-.site-band,
-.site-hero {
-  background: var(--mantine-color-teal-light);
-  border-block-end: 1px solid var(--mantine-color-default-border);
+.site {
+  --site-hero: var(--mantine-color-teal-9);
+  --site-hero-text: var(--mantine-color-white);
+  --site-hero-muted: var(--mantine-color-teal-1);
+  --site-gold: var(--mantine-color-yellow-5);
+  --site-display: 'El Messiri', 'Noto Sans Arabic Variable', system-ui, sans-serif;
 }
-.site-hero {
-  background: linear-gradient(
-    to bottom,
-    var(--mantine-color-teal-light),
-    var(--mantine-color-body)
-  );
+:root[data-mantine-color-scheme='light'] .site {
+  --site-alt: var(--mantine-color-gray-0);
+  --site-rule: var(--mantine-color-gray-3);
+}
+:root[data-mantine-color-scheme='dark'] .site {
+  --site-alt: var(--mantine-color-dark-6);
+  --site-rule: var(--mantine-color-dark-4);
+}
+
+/* خط العناوين المميز (El Messiri) كما في HRMS */
+.site :is(h1, h2, h3),
+.site-display {
+  font-family: var(--site-display);
+}
+
+/* رأس الموقع العام أخضر داكن متصل بالبطل */
+.site-header {
+  background: var(--site-hero, var(--mantine-color-teal-9));
+  border-block-end-color: transparent;
+  color: var(--mantine-color-white);
+}
+.site-header .site-brand {
+  color: var(--mantine-color-white);
+}
+/* البطل وشريط رأس الصفحات */
+.site-hero,
+.site-band {
+  background: var(--site-hero);
+  color: var(--site-hero-text);
+}
+.site-hero :is(a:not(.mantine-Button-root), .mantine-Breadcrumbs-separator),
+.site-band :is(a:not(.mantine-Button-root), .mantine-Breadcrumbs-separator) {
+  color: var(--site-hero-muted);
+}
+.site-lead {
+  color: var(--site-hero-muted);
+}
+.site-hero h1 {
+  text-wrap: balance;
+}
+
+/* صورة البطل الحقيقية بإطار وظل كما في قسيمة HRMS */
+.site-photo {
+  border-radius: var(--mantine-radius-md);
+  box-shadow: 0 18px 0 -10px rgb(0 0 0 / 0.25);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  inline-size: 100%;
+}
+
+/* شريط الثقة تحت البطل */
+.site-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-facts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--site-hero-muted);
+}
+.site-facts strong {
+  font-family: var(--site-display);
+  font-size: 1.5rem;
+  color: var(--site-gold);
+}
+
+/* الأقسام المتناوبة بخلفية ورقية */
+.site-alt {
+  background: var(--site-alt);
 }
 
 /* البطاقة كلها قابلة للنقر عبر رابط عنوانها (رابط واحد لكل بطاقة لقارئ الشاشة) */
@@ -78,12 +148,14 @@ table:dir(rtl)
   position: relative;
   transition:
     border-color 150ms ease,
-    box-shadow 150ms ease;
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .site-card:hover,
 .site-card:focus-within {
   border-color: var(--mantine-color-teal-outline);
-  box-shadow: var(--mantine-shadow-sm);
+  box-shadow: var(--mantine-shadow-md);
+  transform: translateY(-2px);
 }
 .site-card-link::after {
   content: '';
@@ -99,28 +171,256 @@ table:dir(rtl)
   border-radius: var(--mantine-radius-md);
 }
 
-/* دعوة الحجز: تعبئة teal والنص بتباين تلقائي */
-.site-cta {
-  background: var(--mantine-primary-color-filled);
-  color: var(--mantine-primary-color-contrast);
+/* غلاف البطاقة: صورة حقيقية أو خلفية teal بالشعار */
+.site-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, var(--mantine-color-teal-8), var(--mantine-color-teal-9));
+  display: grid;
+  place-items: center;
 }
-.site-cta :is(p, h2, li, a:not(.mantine-Button-root)) {
-  color: inherit;
+.site-cover[data-empty] {
+  aspect-ratio: 3 / 1;
+  background: var(--mantine-color-teal-light);
+}
+.site-cover img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.site-cover-logo {
+  position: absolute;
+  inset-block-end: -24px;
+  inset-inline-start: 16px;
+  background: var(--mantine-color-body);
+  border-radius: var(--mantine-radius-md);
+  padding: 4px;
+  box-shadow: var(--mantine-shadow-sm);
 }
 
+/* بطاقة الوجهة: صورة بخلفية داكنة والنص فوقها */
+.site-dest {
+  position: relative;
+  min-block-size: 190px;
+  overflow: hidden;
+  color: var(--mantine-color-white);
+  background: linear-gradient(135deg, var(--mantine-color-teal-7), var(--mantine-color-teal-9));
+}
+.site-dest img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.site-dest::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.1));
+}
+.site-dest > .site-dest-body {
+  position: relative;
+  z-index: 2;
+}
+.site-dest a {
+  color: var(--mantine-color-white);
+}
+.site-dest-code {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 16px;
+  z-index: 1;
+  font-family: var(--site-display);
+  font-size: 4rem;
+  line-height: 1;
+  color: rgb(255 255 255 / 0.12);
+}
+
+/* رحلة الطالب: خطوات مرقمة بدوائر ذهبية */
 .site-steps {
   list-style: none;
   padding: 0;
   margin: 0;
+  counter-reset: step;
+}
+.site-step {
+  border-block-start: 2px solid var(--site-rule);
+  padding-block-start: var(--mantine-spacing-md);
+}
+.site-step-num {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--site-gold);
+  color: var(--mantine-color-dark-9);
+  font-family: var(--site-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+/* صور الفريق الحقيقية */
+.site-person img {
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 4px solid var(--site-gold);
+}
+
+/* دعوة الحجز: شريط أخضر داكن بزر ذهبي */
+.site-cta {
+  background: var(--site-hero);
+  color: var(--site-hero-text);
+  border-radius: var(--mantine-radius-lg);
+  overflow: hidden;
+}
+.site-cta :is(p, li, a:not(.mantine-Button-root)) {
+  color: var(--site-hero-muted);
 }
 
 .site-footer {
-  background: var(--mantine-color-default-hover);
-  border-block-start: 1px solid var(--mantine-color-default-border);
+  background: var(--site-alt, var(--mantine-color-default-hover));
+  border-block-start: 4px solid var(--site-gold, var(--mantine-color-yellow-5));
 }
 
 @media (prefers-reduced-motion: reduce) {
   .site-card {
     transition: none;
   }
+  .site-card:hover {
+    transform: none;
+  }
+}
+
+/* ───────── رسوم الموقع العام (Scenes.tsx): لوحة teal/yellow من الثيم كما في HRMS ───────── */
+.scene {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.scene-wall {
+  fill: var(--mantine-color-teal-8);
+}
+.scene-win {
+  fill: var(--mantine-color-teal-7);
+}
+.scene-sky1 {
+  fill: var(--mantine-color-teal-6);
+}
+.scene-sky2 {
+  fill: var(--mantine-color-teal-9);
+}
+.scene-floor {
+  fill: var(--mantine-color-teal-9);
+}
+.scene-route {
+  fill: none;
+  stroke: var(--mantine-color-yellow-4);
+  stroke-width: 3;
+  stroke-dasharray: 8 8;
+}
+.scene-plane {
+  fill: var(--mantine-color-white);
+}
+.scene-globe {
+  fill: var(--mantine-color-teal-3);
+}
+.scene-land {
+  fill: var(--mantine-color-teal-6);
+}
+.scene-arc {
+  fill: none;
+  stroke: var(--mantine-color-yellow-5);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.scene-stand {
+  fill: var(--mantine-color-gray-3);
+}
+.scene-book1 {
+  fill: var(--mantine-color-yellow-5);
+}
+.scene-book2 {
+  fill: var(--mantine-color-teal-2);
+}
+.scene-book3 {
+  fill: var(--mantine-color-gray-0);
+}
+.scene-leafA {
+  fill: var(--mantine-color-teal-3);
+}
+.scene-leafB {
+  fill: var(--mantine-color-teal-5);
+}
+.scene-pot {
+  fill: var(--mantine-color-yellow-5);
+}
+.scene-pants {
+  fill: var(--mantine-color-gray-0);
+}
+.scene-pants2 {
+  fill: var(--mantine-color-dark-8);
+}
+.scene-shoe {
+  fill: var(--mantine-color-yellow-5);
+}
+.scene-gown {
+  fill: var(--mantine-color-dark-7);
+}
+.scene-collar {
+  fill: var(--mantine-color-gray-0);
+}
+.scene-cap {
+  fill: var(--mantine-color-dark-8);
+}
+.scene-tassel {
+  stroke: var(--mantine-color-yellow-5);
+  stroke-width: 3;
+}
+.scene-gold {
+  fill: var(--mantine-color-yellow-5);
+}
+.scene-diploma {
+  fill: var(--mantine-color-gray-0);
+}
+.scene-paper {
+  fill: var(--mantine-color-gray-0);
+}
+.scene-tick {
+  fill: none;
+  stroke: var(--mantine-color-dark-8);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scene-top2 {
+  fill: var(--mantine-color-teal-2);
+}
+.scene-sleeve {
+  fill: none;
+  stroke: var(--mantine-color-dark-7);
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.scene-sleeve2 {
+  fill: none;
+  stroke: var(--mantine-color-teal-2);
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+/* ألوان البشرة والشعر لا مقابل لها في الثيم */
+.scene-skin {
+  fill: #c98f64;
+}
+.scene-skin2 {
+  fill: #f0c6a3;
+}
+.scene-hair {
+  fill: #1e1a18;
+}
+.scene-hair2 {
+  fill: #6b3f2a;
 }

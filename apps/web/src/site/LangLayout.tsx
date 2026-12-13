@@ -15,9 +15,9 @@ export const LangLayout = ({ lang }: { lang: 'en' | undefined }) => {
     if (i18n.language !== want) void setLang(want);
   }, [want, i18n.language]);
   return (
-    <>
+    <div className="site">
       <Outlet />
       <SiteFooter />
-    </>
+    </div>
   );
 };

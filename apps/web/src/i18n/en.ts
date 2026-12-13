@@ -466,6 +466,9 @@ export const en: Messages = {
       isActive: 'Active on the site',
       sortOrder: 'Display order',
       logo: 'Logo',
+      cover: 'Campus photo',
+      coverHint:
+        'A real photo shown on the university card and page. Use the university official media or photos you have the right to publish.',
       countryHint:
         'An inactive country is hidden from the public site with its universities, and is never deleted.',
     },
@@ -1040,6 +1043,13 @@ export const en: Messages = {
       heroBody:
         'We help you choose the right university and course in the UK, Australia and New Zealand, and follow your application through to your offer and visa.',
       browse: 'Browse universities',
+      heroCta: 'Book a free consultation',
+      factsLabel: 'Figures from our directory',
+      factDestinations: 'study destinations',
+      factUniversities: 'universities in our directory',
+      factFollowUp: 'counselor with you until the visa',
+      teamTitle: 'Our counselors',
+      teamBody: 'A real team you talk to directly, from the first consultation until you arrive.',
       destinations: 'Study destinations',
       stepsTitle: 'How we work with you',
       steps: {

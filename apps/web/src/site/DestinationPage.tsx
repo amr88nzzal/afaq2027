@@ -1,7 +1,7 @@
 import { Anchor, Button, Container, Group, SimpleGrid, Skeleton, Text } from '@mantine/core';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { destinationBlockKey, PAGE_META } from '@afaq/shared';
+import { destinationBlockKey, mediaUrl, PAGE_META } from '@afaq/shared';
 import { loc } from '../pages/admin/catalog/format';
 import { useBlock, useCountries, useUniversities } from './api';
 import { BlockText, PageHeader, Section, UniversityCard } from './components';
@@ -37,6 +37,7 @@ export const DestinationPage = ({ code }: { code: string }) => {
   return (
     <>
       <PageHeader
+        cover={block?.mediaId ? mediaUrl(block.mediaId) : null}
         title={
           loc(lang, block?.titleAr ?? null, block?.titleEn ?? null) ||
           meta.title.replace('{country}', name)
@@ -44,7 +45,10 @@ export const DestinationPage = ({ code }: { code: string }) => {
         description={meta.description.replace('{country}', name)}
       >
         <Group mt="sm">
-          <Button renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}>
+          <Button
+            color="yellow"
+            renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
+          >
             {t('site.nav.consultation')}
           </Button>
         </Group>

@@ -104,6 +104,7 @@ export const cleanMediaName = (raw: string | undefined): string => {
 /** عدد مواضع استعمال الصورة (شعار جامعة، غلاف محتوى، فقرة، صورة المشاركة الافتراضية) */
 const usageSql = sql<string>`(
   (select count(*) from universities u where u.logo_media_id = media.id)
+  + (select count(*) from universities u where u.cover_media_id = media.id)
   + (select count(*) from posts p where p.cover_media_id = media.id)
   + (select count(*) from content_blocks b where b.media_id = media.id)
   + (select count(*) from site_settings s

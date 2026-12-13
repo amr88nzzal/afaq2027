@@ -201,6 +201,31 @@ describe('مكتبة الوسائط', () => {
     expect((await request(app).get('/api/v1/media/not-a-uuid')).status).toBe(404);
   });
 
+  it('صورة غلاف الجامعة تُربط وتظهر للعامة وتُحسب في الاستعمال', async () => {
+    const cover = (await upload('editor', await png(64, 36), 'campus.png')).body.data;
+    const uni = await request(app)
+      .post('/api/v1/admin/universities')
+      .set(as('editor'))
+      .send({
+        countryCode: 'GB',
+        nameAr: 'غلاسكو',
+        nameEn: 'Glasgow',
+        coverMediaId: cover.id,
+        isPublished: true,
+      })
+      .expect(201);
+    const pub = await request(app).get('/api/v1/catalog/universities/glasgow').expect(200);
+    expect(pub.body.data.coverMediaId).toBe(cover.id);
+    const list = await request(app).get('/api/v1/admin/media?search=campus').set(as('editor'));
+    expect(list.body.data.find((m: { id: string }) => m.id === cover.id).usageCount).toBe(1);
+    await request(app).delete(`/api/v1/admin/media/${cover.id}`).set(as('editor')).expect(409);
+    const bad = await request(app)
+      .patch(`/api/v1/admin/universities/${uni.body.data.id}`)
+      .set(as('editor'))
+      .send({ coverMediaId: '00000000-0000-4000-8000-000000000000' });
+    expect(bad.body.error.code).toBe('UNKNOWN_MEDIA');
+  });
+
   it('النص البديل يُعدَّل، والتدقيق يسجّل الرفع بلا بايتات', async () => {
     const m = (await upload('editor', await png(20, 20))).body.data;
     await request(app)

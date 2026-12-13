@@ -33,7 +33,7 @@ const pgCode = (err: unknown): string | undefined => (err as { code?: string } |
 const mapPgError = (err: unknown, onUnique: () => AppError): never => {
   const code = pgCode(err);
   if (code === '23505') throw onUnique();
-  if (code === '23503' && (err as { constraint?: string }).constraint?.includes('logo')) {
+  if (code === '23503' && (err as { constraint?: string }).constraint?.includes('media')) {
     throw new AppError('UNKNOWN_MEDIA', 400, 'الصورة غير موجودة في مكتبة الوسائط');
   }
   if (code === '23503') throw new AppError('UNKNOWN_COUNTRY', 400, 'الدولة غير موجودة');
@@ -142,6 +142,7 @@ const UNI_COLUMNS = [
   'universities.descriptionEn',
   'universities.worldRanking',
   'universities.logoMediaId',
+  'universities.coverMediaId',
   'universities.isPublished',
   'universities.isFeatured',
   'universities.updatedAt',
@@ -170,6 +171,7 @@ const toUniversityRow = (u: UniDb): UniversityRow => ({
   descriptionEn: u.descriptionEn,
   worldRanking: u.worldRanking,
   logoMediaId: u.logoMediaId,
+  coverMediaId: u.coverMediaId,
   isPublished: u.isPublished,
   isFeatured: u.isFeatured,
   programCount: Number(u.programCount),

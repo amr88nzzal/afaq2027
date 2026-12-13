@@ -108,6 +108,7 @@ export interface UniversitiesTable {
   descriptionEn: string | null;
   worldRanking: number | null;
   logoMediaId: string | null;
+  coverMediaId: string | null;
   isPublished: Generated<boolean>;
   isFeatured: Generated<boolean>;
   createdAt: Timestamp;
