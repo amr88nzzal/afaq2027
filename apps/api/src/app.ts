@@ -22,6 +22,7 @@ import {
   createMediaPublicRouter,
 } from './modules/content/index.js';
 import { createSeoApiRouter, createSeoRootRouter } from './modules/seo/index.js';
+import { createReportsAdminRouter } from './modules/reports/index.js';
 import type { FileStore } from './shared/files.js';
 import { createErrorHandler, notFoundHandler } from './shared/errors.js';
 import { requestIdMiddleware } from './shared/logging.js';
@@ -90,6 +91,7 @@ export const createApp = ({ logger, checkDb, identity, files }: AppDeps): Expres
     api.use('/portal', createPortalMeetingsRouter(identity.db, identity.settings.jwtSecret));
     api.use('/portal', createPortalRouter(identity.db, identity.settings.jwtSecret, files));
     api.use('/admin', createConsultationsAdminRouter(identity.db, identity.settings.jwtSecret));
+    api.use('/admin', createReportsAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use(
       '/public',
       createPublicConsultationsRouter(identity.db, identity.settings.jwtSecret, {

@@ -2,6 +2,7 @@ import { Grid, NavLink, Stack } from '@mantine/core';
 import {
   IconBuildingBank,
   IconCalendarEvent,
+  IconChartBar,
   IconMessageQuestion,
   IconFile,
   IconFileDescription,
@@ -32,6 +33,12 @@ const ITEMS: {
   permission: Permission | Permission[];
   icon: typeof IconUsers;
 }[] = [
+  {
+    to: '/admin/reports',
+    label: 'admin.nav.reports',
+    permission: 'reports.read',
+    icon: IconChartBar,
+  },
   {
     to: '/admin/inquiries',
     label: 'admin.nav.inquiries',

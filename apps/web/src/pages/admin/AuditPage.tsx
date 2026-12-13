@@ -15,6 +15,7 @@ const ENTITIES = [
   'countries',
   'universities',
   'programs',
+  'reports',
 ];
 
 /** ملخص قصير للتغيير: الحقول التي اختلفت بين قبل وبعد */

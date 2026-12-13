@@ -30,3 +30,4 @@ export * from './accounts';
 export * from './consultations';
 export * from './content';
 export * from './site';
+export * from './reports';

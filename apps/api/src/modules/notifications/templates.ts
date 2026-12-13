@@ -34,7 +34,7 @@ export type RenderInput = {
   publicUrl: string;
 };
 
-const STATUS_LABELS: Record<Lang, Record<ApplicationStatus, string>> = {
+export const STATUS_LABELS: Record<Lang, Record<ApplicationStatus, string>> = {
   ar: {
     draft: 'مسودة',
     submitted: 'مقدَّم',

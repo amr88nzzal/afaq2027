@@ -14,7 +14,12 @@ export default defineConfig({
               test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
               priority: 30,
             },
-            { name: 'vendor-mantine', test: /node_modules[\\/]@mantine[\\/]/, priority: 20 },
+            // ‏@mantine/charts خارج الحزمة: يبقى مع صفحة المؤشرات الكسولة فلا يحمّله الموقع العام
+            {
+              name: 'vendor-mantine',
+              test: /node_modules[\\/]@mantine[\\/](?!charts[\\/])/,
+              priority: 20,
+            },
             { name: 'vendor-tanstack', test: /node_modules[\\/]@tanstack[\\/]/, priority: 20 },
             { name: 'vendor-icons', test: /node_modules[\\/]@tabler[\\/]/, priority: 20 },
             {
