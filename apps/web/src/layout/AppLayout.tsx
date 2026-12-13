@@ -76,6 +76,10 @@ export const AppLayout = () => {
   const compact = useMediaQuery(sideNav ? '(max-width: 47.99em)' : '(max-width: 61.99em)', false, {
     getInitialValueInEffect: false,
   });
+  // الشعار نقطي ذهبي على أسود: يُعرض داخل إطار دائري حتى تصل نسخة SVG شفافة
+  const logo = (
+    <Image src="/brand/logo-96.webp" alt="" w={36} h={36} miw={36} radius="50%" aria-hidden />
+  );
   const brand = (
     <UnstyledButton
       renderRoot={(p) => <Link {...p} to="/{-$lang}" params={lp} />}
@@ -83,8 +87,8 @@ export const AppLayout = () => {
       miw={0}
     >
       <Group gap="xs" wrap="nowrap" miw={0}>
-        {/* الشعار نقطي ذهبي على أسود: يُعرض داخل إطار دائري حتى تصل نسخة SVG شفافة */}
-        <Image src="/brand/logo-96.webp" alt="" w={36} h={36} miw={36} radius="50%" aria-hidden />
+        {/* على الجوال الشعار في طرف الشاشة والاسم إلى الداخل؛ على الشاشة الواسعة الشعار في البداية */}
+        {!compact && logo}
         {/* ليس عنواناً: كل صفحة لها h1 خاص بها */}
         <Text
           fw={700}
@@ -95,6 +99,7 @@ export const AppLayout = () => {
         >
           {t('app.name')}
         </Text>
+        {compact && logo}
       </Group>
     </UnstyledButton>
   );
