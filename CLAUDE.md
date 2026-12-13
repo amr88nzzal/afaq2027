@@ -15,7 +15,7 @@
 apps/web        واجهة React (الموقع العام + لوحة الإدارة + بوابة الطلاب)
 apps/api        Express 5 + Kysely + PostgreSQL (RLS)
 packages/shared مخططات Zod والأنواع المشتركة
-infra/          docker-compose + nginx + cloudflared
+infra/          docker-compose + nginx (نفق cloudflared على المضيف، والبوابة على 127.0.0.1 فقط)
 docs/           PLAN.md + guide/articles + security
 ```
 
@@ -39,3 +39,7 @@ Vitest + Testing Library للواجهة، واختبارات تكامل للخا
 ## النشر
 
 `docker compose -f infra/docker-compose.yml --env-file .env up -d --build` والترحيلات تعمل تلقائياً. الـ CI يدوي.
+
+- الخادم: Oracle Ubuntu (نفسه خادم HR) خلف نفق Cloudflare. التجريبي `afaq2027.amrodev.com`، والنهائي `afaq.amrodev.com` أو نطاق خاص.
+- البريد: SMTP عبر Google Workspace على نطاق `amrodev.com`.
+- لا تُنشر البوابة علناً: الخادم يثق بترويسة `CF-Connecting-IP`.
