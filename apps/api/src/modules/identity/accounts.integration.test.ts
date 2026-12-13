@@ -514,7 +514,7 @@ describe('فصل الموظفين عن الطلاب', () => {
       .send({ email: 'layla@afaq.test', password: PASSWORD });
     expect(login.status).toBe(200);
     const studentToken = login.body.data.accessToken as string;
-    const cookie = login.headers['set-cookie'];
+    const cookie = (login.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
 
     // المشاهد لا يملك students.manage
     await request(app)
