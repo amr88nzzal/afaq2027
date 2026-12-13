@@ -402,3 +402,38 @@ const idOf = async (email: string): Promise<string> =>
       .where('email', '=', email)
       .executeTakeFirstOrThrow()
   ).id;
+
+describe('حدّ المعدّل', () => {
+  it('التجديد في دلو مستقل: فتح صفحات كثيرة لا يمنع الدخول ولا يُخرج المستخدم', async () => {
+    const strict = createApp({
+      logger: pino({ level: 'silent' }),
+      identity: {
+        db: appDb,
+        cookieSecure: false,
+        settings: { jwtSecret: 'x'.repeat(40), accessTtlSeconds: 300, refreshTtlDays: 7 },
+        loginRateLimit: { windowMs: 60_000, max: 3 },
+      },
+    });
+    // كل فتح للتطبيق يجدّد الجلسة: أكثر من حدّ الدخول بكثير
+    for (let i = 0; i < 10; i++) {
+      expect((await request(strict).post('/api/v1/auth/refresh')).status).toBe(401);
+    }
+    const login = await request(strict)
+      .post('/api/v1/auth/student/login')
+      .send({ email: 'nobody@afaq.test', password: 'wrong-password-1' });
+    expect(login.status).toBe(401);
+    // حدّ الدخول نفسه ما زال يعمل
+    for (let i = 0; i < 3; i++) {
+      await request(strict)
+        .post('/api/v1/auth/student/login')
+        .send({ email: 'nobody@afaq.test', password: 'wrong-password-1' });
+    }
+    expect(
+      (
+        await request(strict)
+          .post('/api/v1/auth/student/login')
+          .send({ email: 'nobody@afaq.test', password: 'wrong-password-1' })
+      ).status,
+    ).toBe(429);
+  });
+});

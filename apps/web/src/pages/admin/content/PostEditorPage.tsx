@@ -146,6 +146,13 @@ const Editor = ({ kind, post }: { kind: PostKind; post: PostDetail | null }) => 
     onChange: (e: { currentTarget: { value: string } }) => set(k, e.currentTarget.value as never),
   });
   const list = kind === 'page' ? '/admin/pages' : '/admin/articles';
+  // العنوان مطلوب باللغتين، والإنجليزي في تبويب مخفي: يُفتح تبويب الحقل الناقص ويُعلَّم بدل رسالة عامة
+  const [tab, setTab] = useState<string | null>('ar');
+  const [checked, setChecked] = useState(false);
+  const missingAr = !form.titleAr.trim();
+  const missingEn = !form.titleEn.trim();
+  const requiredError = (missing: boolean) =>
+    checked && missing ? t('admin.content.titleRequired') : undefined;
   const onError = (err: unknown) =>
     notify({ color: 'red', message: errorText(t, err, 'admin.content.errors') });
 
@@ -187,8 +194,15 @@ const Editor = ({ kind, post }: { kind: PostKind; post: PostDetail | null }) => 
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        setChecked(true);
+        if (missingAr || missingEn) {
+          setTab(missingAr ? 'ar' : 'en');
+          notify({ color: 'red', message: t('admin.content.titleRequired') });
+          return;
+        }
         save.mutate();
       }}
+      noValidate
     >
       <Stack>
         <Anchor renderRoot={(props) => <Link {...props} to={list} />} size="sm">
@@ -230,16 +244,21 @@ const Editor = ({ kind, post }: { kind: PostKind; post: PostDetail | null }) => 
         )}
         <Grid gap="lg">
           <Grid.Col span={{ base: 12, md: 8 }}>
-            <Tabs defaultValue="ar" keepMounted={false}>
+            <Tabs value={tab} onChange={setTab} keepMounted={false}>
               <Tabs.List>
-                <Tabs.Tab value="ar">{t('admin.content.arabic')}</Tabs.Tab>
-                <Tabs.Tab value="en">{t('admin.content.english')}</Tabs.Tab>
+                <Tabs.Tab value="ar" color={checked && missingAr ? 'red' : undefined}>
+                  {t('admin.content.arabic')}
+                </Tabs.Tab>
+                <Tabs.Tab value="en" color={checked && missingEn ? 'red' : undefined}>
+                  {t('admin.content.english')}
+                </Tabs.Tab>
               </Tabs.List>
               <Tabs.Panel value="ar" pt="md">
                 <Stack>
                   <TextInput
                     label={t('admin.content.titleAr')}
                     required
+                    error={requiredError(missingAr)}
                     maxLength={POST_LIMITS.title}
                     {...text('titleAr')}
                   />
@@ -264,6 +283,7 @@ const Editor = ({ kind, post }: { kind: PostKind; post: PostDetail | null }) => 
                   <TextInput
                     label={t('admin.content.titleEn')}
                     required
+                    error={requiredError(missingEn)}
                     dir="ltr"
                     maxLength={POST_LIMITS.title}
                     {...text('titleEn')}

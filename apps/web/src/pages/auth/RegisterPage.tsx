@@ -15,8 +15,10 @@ import { MIN_PASSWORD_LENGTH } from '@afaq/shared';
 import { errorText } from '../../auth/errors';
 import { authStore } from '../../auth/store';
 import { PrivacyConsent } from './AcceptInvitePage';
+import { safeRedirect } from './LoginPage';
 
-export const RegisterPage = () => {
+/** redirect: الصفحة التي طلبها الزائر قبل التسجيل (مثل «قدّم الآن» على تخصص) فيعود إليها بعده */
+export const RegisterPage = ({ redirect }: { redirect?: string }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
@@ -46,7 +48,7 @@ export const RegisterPage = () => {
         acceptPrivacy: true,
         locale: i18n.language === 'en' ? 'en' : 'ar',
       });
-      await navigate({ to: '/portal' });
+      await navigate({ to: safeRedirect(redirect, '/portal') });
     } catch (err) {
       setError(errorText(t, err));
     } finally {
@@ -90,7 +92,7 @@ export const RegisterPage = () => {
           <Button type="submit" loading={busy}>
             {t('auth.register')}
           </Button>
-          <Anchor component={Link} to="/login" ta="center">
+          <Anchor renderRoot={(p) => <Link {...p} to="/login" search={{ redirect }} />} ta="center">
             {t('auth.haveAccount')}
           </Anchor>
         </Stack>

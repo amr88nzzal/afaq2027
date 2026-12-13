@@ -38,7 +38,10 @@ export const ApplicationForm = ({
   const [picked, setPicked] = useState<PublicProgramRow | null>(initialProgram ?? null);
   const thisYear = new Date().getUTCFullYear();
   const [year, setYear] = useState<string | null>(String(thisYear + 1));
-  const [month, setMonth] = useState<string | null>(null);
+  // تخصص بموعد بدء واحد: يُختار شهره تلقائياً
+  const onlyIntake = (p: PublicProgramRow | null | undefined) =>
+    p?.intakes.length === 1 ? String(p.intakes[0]) : null;
+  const [month, setMonth] = useState<string | null>(onlyIntake(initialProgram));
   const [statement, setStatement] = useState('');
 
   const programs = useQuery({
@@ -81,7 +84,9 @@ export const ApplicationForm = ({
             setProgramId(v);
             const p = programs.data?.data.find((x) => x.id === v) ?? null;
             setPicked(p);
-            if (p?.intakes.length && month && !p.intakes.includes(Number(month))) setMonth(null);
+            if (onlyIntake(p)) setMonth(onlyIntake(p));
+            else if (p?.intakes.length && month && !p.intakes.includes(Number(month)))
+              setMonth(null);
           }}
           searchable
           searchValue={search}

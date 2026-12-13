@@ -10,7 +10,7 @@ import {
   UnstyledButton,
   useMantineColorScheme,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import {
   IconLanguage,
   IconLock,
@@ -72,6 +72,184 @@ export const AppLayout = () => {
   useEffect(() => {
     void authStore.restore();
   }, []);
+  // عرض الجوال: دون sm في لوحة الإدارة (حيث يظهر زر الدرج)، ودون md في غيرها (حيث تظهر قائمة الروابط)
+  const compact = useMediaQuery(sideNav ? '(max-width: 47.99em)' : '(max-width: 61.99em)', false, {
+    getInitialValueInEffect: false,
+  });
+  const brand = (
+    <UnstyledButton
+      renderRoot={(p) => <Link {...p} to="/{-$lang}" params={lp} />}
+      aria-label={t('nav.homeLink', { brand: t('app.name') })}
+      miw={0}
+    >
+      <Group gap="xs" wrap="nowrap" miw={0}>
+        {/* الشعار نقطي ذهبي على أسود: يُعرض داخل إطار دائري حتى تصل نسخة SVG شفافة */}
+        <Image src="/brand/logo-96.webp" alt="" w={36} h={36} miw={36} radius="50%" aria-hidden />
+        {/* ليس عنواناً: كل صفحة لها h1 خاص بها */}
+        <Text
+          fw={700}
+          fz={{ base: 17, sm: 22 }}
+          c={isPublic ? undefined : 'var(--mantine-color-teal-text)'}
+          className={isPublic ? 'site-brand site-display' : undefined}
+          lineClamp={1}
+        >
+          {t('app.name')}
+        </Text>
+      </Group>
+    </UnstyledButton>
+  );
+  const langButton = (
+    <Button
+      variant="subtle"
+      color={onDark}
+      px={compact ? 'xs' : undefined}
+      aria-label={t('actions.switchLangLabel')}
+      lang={next}
+      onClick={() => void switchLang()}
+    >
+      {t('actions.switchLang')}
+    </Button>
+  );
+  const schemeButton = (
+    <ActionIcon
+      variant={isPublic ? 'outline' : 'default'}
+      color={onDark}
+      size="lg"
+      aria-label={t('actions.toggleScheme')}
+      onClick={toggleColorScheme}
+    >
+      {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
+    </ActionIcon>
+  );
+  const accountButtons = (
+    <Group gap="xs" wrap="nowrap" visibleFrom="sm">
+      {auth.status === 'authenticated' ? (
+        <>
+          <Button component={Link} to={home} variant="subtle" color={onDark}>
+            {t(homeLabel)}
+          </Button>
+          <Button component={Link} to={account} variant="subtle" color={onDark}>
+            {t('nav.account')}
+          </Button>
+          <Button
+            variant={isPublic ? 'outline' : 'default'}
+            color={onDark}
+            onClick={() => void authStore.logout()}
+          >
+            {t('auth.logout')}
+          </Button>
+        </>
+      ) : (
+        <Button component={Link} to="/login" variant="subtle" color={onDark}>
+          {t('nav.studentLogin')}
+        </Button>
+      )}
+    </Group>
+  );
+  const menu = (
+    <Menu position={compact ? 'bottom-start' : 'bottom-end'} withinPortal>
+      <Menu.Target>
+        <ActionIcon
+          variant={isPublic ? 'outline' : 'default'}
+          color={onDark}
+          size="lg"
+          hiddenFrom="md"
+          aria-label={t('nav.menu')}
+        >
+          <IconMenu2 size={18} aria-hidden />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {isPublic &&
+          NAV.map((n) => (
+            <Menu.Item key={n.to} renderRoot={(p) => <Link {...p} to={n.to} params={lp} />}>
+              {t(n.label)}
+            </Menu.Item>
+          ))}
+        {isPublic && (
+          <Menu.Item renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}>
+            {t('site.nav.consultation')}
+          </Menu.Item>
+        )}
+        {isPublic && <Menu.Divider hiddenFrom="sm" />}
+        {auth.status === 'authenticated' ? (
+          <>
+            <Menu.Item hiddenFrom="sm" component={Link} to={home}>
+              {t(homeLabel)}
+            </Menu.Item>
+            <Menu.Item hiddenFrom="sm" component={Link} to={account}>
+              {t('nav.account')}
+            </Menu.Item>
+            <Menu.Item hiddenFrom="sm" onClick={() => void authStore.logout()}>
+              {t('auth.logout')}
+            </Menu.Item>
+          </>
+        ) : (
+          <Menu.Item hiddenFrom="sm" component={Link} to="/login">
+            {t('nav.studentLogin')}
+          </Menu.Item>
+        )}
+      </Menu.Dropdown>
+    </Menu>
+  );
+  const burger = sideNav ? (
+    <Burger
+      opened={navOpened}
+      onClick={nav.toggle}
+      hiddenFrom="sm"
+      size="sm"
+      aria-label={t(navOpened ? 'nav.closeMenu' : 'nav.openMenu')}
+      aria-expanded={navOpened}
+      aria-controls="admin-sidenav"
+    />
+  ) : null;
+  const staffActions = (
+    <StaffHeaderActions
+      name={auth.status === 'authenticated' ? auth.user.fullName : ''}
+      onSwitchLang={() => void switchLang()}
+      menuPosition={compact ? 'bottom-start' : 'bottom-end'}
+    />
+  );
+  const actions = sideNav ? (
+    <Group gap="xs" wrap="nowrap">
+      {burger}
+      {staffActions}
+    </Group>
+  ) : compact ? (
+    <Group gap={6} wrap="nowrap">
+      {menu}
+      {langButton}
+      {schemeButton}
+      {accountButtons}
+    </Group>
+  ) : (
+    <Group gap="xs" wrap="nowrap">
+      {/* روابط الحساب: أزرار على الشاشات الواسعة وقائمة على الجوال كي لا يتداخل الرأس */}
+      {isPublic && (
+        <Group gap="xs" wrap="nowrap" component="nav" aria-label={t('site.nav.label')}>
+          {NAV.map((n) => (
+            <Button
+              key={n.to}
+              variant="subtle"
+              color={onDark}
+              renderRoot={(p) => <Link {...p} to={n.to} params={lp} />}
+            >
+              {t(n.label)}
+            </Button>
+          ))}
+          <Button
+            color="yellow"
+            renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
+          >
+            {t('site.nav.consultation')}
+          </Button>
+        </Group>
+      )}
+      {accountButtons}
+      {langButton}
+      {schemeButton}
+    </Group>
+  );
   return (
     <SideNavContext.Provider value={{ opened: navOpened, close: nav.close }}>
       <AppShell
@@ -85,173 +263,19 @@ export const AppLayout = () => {
           {t('nav.skip')}
         </a>
         <AppShell.Header className={isPublic ? 'site-header' : undefined}>
+          {/* على الجوال: زر القائمة في الزاوية (يمين العربية ويسار الإنجليزية) والشعار في الجهة المقابلة.
+              الترتيب في DOM يتبع الترتيب المرئي فيبقى تسلسل التنقل بلوحة المفاتيح منطقياً */}
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-            <Group gap="xs" wrap="nowrap" miw={0}>
-              {sideNav && (
-                <Burger
-                  opened={navOpened}
-                  onClick={nav.toggle}
-                  hiddenFrom="sm"
-                  size="sm"
-                  aria-label={t(navOpened ? 'nav.closeMenu' : 'nav.openMenu')}
-                  aria-expanded={navOpened}
-                  aria-controls="admin-sidenav"
-                />
-              )}
-              <UnstyledButton
-                renderRoot={(p) => <Link {...p} to="/{-$lang}" params={lp} />}
-                aria-label={t('nav.homeLink', { brand: t('app.name') })}
-                miw={0}
-              >
-                <Group gap="xs" wrap="nowrap" miw={0}>
-                  {/* الشعار نقطي ذهبي على أسود: يُعرض داخل إطار دائري حتى تصل نسخة SVG شفافة */}
-                  <Image
-                    src="/brand/logo-96.webp"
-                    alt=""
-                    w={36}
-                    h={36}
-                    miw={36}
-                    radius="50%"
-                    aria-hidden
-                  />
-                  {/* ليس عنواناً: كل صفحة لها h1 خاص بها */}
-                  <Text
-                    fw={700}
-                    fz={{ base: 17, sm: 22 }}
-                    c={isPublic ? undefined : 'var(--mantine-color-teal-text)'}
-                    className={isPublic ? 'site-brand site-display' : undefined}
-                    lineClamp={1}
-                  >
-                    {t('app.name')}
-                  </Text>
-                </Group>
-              </UnstyledButton>
-            </Group>
-            {sideNav ? (
-              <StaffHeaderActions
-                name={auth.status === 'authenticated' ? auth.user.fullName : ''}
-                onSwitchLang={() => void switchLang()}
-              />
+            {compact ? (
+              <>
+                {actions}
+                {brand}
+              </>
             ) : (
-              <Group gap="xs" wrap="nowrap">
-                {/* روابط الحساب: أزرار على الشاشات الواسعة وقائمة على الجوال كي لا يتداخل الرأس */}
-                {isPublic && (
-                  <Group
-                    gap="xs"
-                    wrap="nowrap"
-                    visibleFrom="md"
-                    component="nav"
-                    aria-label={t('site.nav.label')}
-                  >
-                    {NAV.map((n) => (
-                      <Button
-                        key={n.to}
-                        variant="subtle"
-                        color={onDark}
-                        renderRoot={(p) => <Link {...p} to={n.to} params={lp} />}
-                      >
-                        {t(n.label)}
-                      </Button>
-                    ))}
-                    <Button
-                      color="yellow"
-                      renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
-                    >
-                      {t('site.nav.consultation')}
-                    </Button>
-                  </Group>
-                )}
-                <Group gap="xs" wrap="nowrap" visibleFrom="sm">
-                  {auth.status === 'authenticated' ? (
-                    <>
-                      <Button component={Link} to={home} variant="subtle" color={onDark}>
-                        {t(homeLabel)}
-                      </Button>
-                      <Button component={Link} to={account} variant="subtle" color={onDark}>
-                        {t('nav.account')}
-                      </Button>
-                      <Button
-                        variant={isPublic ? 'outline' : 'default'}
-                        color={onDark}
-                        onClick={() => void authStore.logout()}
-                      >
-                        {t('auth.logout')}
-                      </Button>
-                    </>
-                  ) : (
-                    <Button component={Link} to="/login" variant="subtle" color={onDark}>
-                      {t('nav.studentLogin')}
-                    </Button>
-                  )}
-                </Group>
-                <Menu position="bottom-end" withinPortal>
-                  <Menu.Target>
-                    <ActionIcon
-                      variant={isPublic ? 'outline' : 'default'}
-                      color={onDark}
-                      size="lg"
-                      hiddenFrom="md"
-                      aria-label={t('nav.menu')}
-                    >
-                      <IconMenu2 size={18} aria-hidden />
-                    </ActionIcon>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    {isPublic &&
-                      NAV.map((n) => (
-                        <Menu.Item
-                          key={n.to}
-                          renderRoot={(p) => <Link {...p} to={n.to} params={lp} />}
-                        >
-                          {t(n.label)}
-                        </Menu.Item>
-                      ))}
-                    {isPublic && (
-                      <Menu.Item
-                        renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
-                      >
-                        {t('site.nav.consultation')}
-                      </Menu.Item>
-                    )}
-                    {isPublic && <Menu.Divider hiddenFrom="sm" />}
-                    {auth.status === 'authenticated' ? (
-                      <>
-                        <Menu.Item hiddenFrom="sm" component={Link} to={home}>
-                          {t(homeLabel)}
-                        </Menu.Item>
-                        <Menu.Item hiddenFrom="sm" component={Link} to={account}>
-                          {t('nav.account')}
-                        </Menu.Item>
-                        <Menu.Item hiddenFrom="sm" onClick={() => void authStore.logout()}>
-                          {t('auth.logout')}
-                        </Menu.Item>
-                      </>
-                    ) : (
-                      <Menu.Item hiddenFrom="sm" component={Link} to="/login">
-                        {t('nav.studentLogin')}
-                      </Menu.Item>
-                    )}
-                  </Menu.Dropdown>
-                </Menu>
-                <Button
-                  variant="subtle"
-                  color={onDark}
-                  aria-label={t('actions.switchLangLabel')}
-                  lang={next}
-                  onClick={() => void switchLang()}
-                >
-                  {t('actions.switchLang')}
-                </Button>
-                <ActionIcon
-                  variant={isPublic ? 'outline' : 'default'}
-                  color={onDark}
-                  size="lg"
-                  aria-label={t('actions.toggleScheme')}
-                  onClick={toggleColorScheme}
-                >
-                  {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
-                </ActionIcon>
-              </Group>
+              <>
+                {brand}
+                {actions}
+              </>
             )}
           </Group>
         </AppShell.Header>
@@ -264,7 +288,15 @@ export const AppLayout = () => {
 };
 
 /** أيقونات رأس لوحة الإدارة (كما في HRMS): اللغة والوضع وقائمة الحساب، تبقى ظاهرة على الجوال */
-const StaffHeaderActions = ({ name, onSwitchLang }: { name: string; onSwitchLang: () => void }) => {
+const StaffHeaderActions = ({
+  name,
+  onSwitchLang,
+  menuPosition,
+}: {
+  name: string;
+  onSwitchLang: () => void;
+  menuPosition: 'bottom-start' | 'bottom-end';
+}) => {
   const { t } = useTranslation();
   const { toggleColorScheme, colorScheme } = useMantineColorScheme();
   return (
@@ -291,7 +323,7 @@ const StaffHeaderActions = ({ name, onSwitchLang }: { name: string; onSwitchLang
           <IconMoon size={20} aria-hidden />
         )}
       </ActionIcon>
-      <Menu position="bottom-end" withinPortal>
+      <Menu position={menuPosition} withinPortal>
         <Menu.Target>
           <ActionIcon variant="subtle" size="lg" aria-label={t('nav.accountMenu', { name })}>
             <IconUserCircle size={22} aria-hidden />
