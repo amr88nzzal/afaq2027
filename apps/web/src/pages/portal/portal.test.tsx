@@ -89,6 +89,7 @@ const program: PublicProgramRow = {
   tuitionFee: null,
   currency: null,
   ieltsOverall: null,
+  minGradePercent: null,
   descriptionAr: null,
   descriptionEn: null,
   updatedAt: '2026-12-12T00:00:00Z',

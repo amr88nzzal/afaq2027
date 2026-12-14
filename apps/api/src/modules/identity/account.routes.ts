@@ -1,9 +1,15 @@
 import { Router, type Request, type RequestHandler } from 'express';
-import { preferencesSchema, totpCodeSchema, totpDisableSchema } from '@afaq/shared';
+import {
+  followUpPrefSchema,
+  preferencesSchema,
+  totpCodeSchema,
+  totpDisableSchema,
+} from '@afaq/shared';
 import type { Db } from '../../db/index.js';
 import { withActor, type Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
 import { createLinkCode, telegramStatus, unlinkTelegram } from '../notifications/telegram.js';
+import { followUpsEnabledFor, setFollowUpsEnabled } from '../conversion/followups.js';
 import {
   disableTotp,
   enableTotp,
@@ -55,6 +61,22 @@ export const createAccountRouter = ({
     '/preferences',
     handle(async (ctx, req, userId) => {
       await updatePreferences(ctx, userId, preferencesSchema.parse(req.body));
+      return null;
+    }, 204),
+  );
+
+  // تذكيرات المتابعة (للطالب): تشغيل أو إيقاف
+  const studentOnly = requireKind('student');
+  router.get(
+    '/follow-ups',
+    studentOnly,
+    handle(async (ctx, _req, userId) => ({ enabled: await followUpsEnabledFor(ctx, userId) })),
+  );
+  router.put(
+    '/follow-ups',
+    studentOnly,
+    handle(async (ctx, req, userId) => {
+      await setFollowUpsEnabled(ctx, userId, followUpPrefSchema.parse(req.body).enabled);
       return null;
     }, 204),
   );

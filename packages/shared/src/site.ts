@@ -13,6 +13,8 @@ export type PublicRoute =
   | { name: 'programs' }
   | { name: 'program'; university: string; slug: string }
   | { name: 'shortlist' }
+  | { name: 'match' }
+  | { name: 'costs' }
   | { name: 'destination'; code: string }
   | { name: 'articles' }
   | { name: 'article'; slug: string }
@@ -27,6 +29,8 @@ const STATIC: Record<string, PublicRouteName> = {
   universities: 'universities',
   programs: 'programs',
   shortlist: 'shortlist',
+  match: 'match',
+  costs: 'costs',
   articles: 'articles',
   consultation: 'consultation',
   privacy: 'privacy',
@@ -153,6 +157,30 @@ export const PAGE_META: Record<
         'Compare your saved courses side by side: fees, duration, IELTS and start dates.',
     },
   },
+  match: {
+    ar: {
+      title: 'اقترح لي تخصصاً',
+      description:
+        'أدخل معدلك ودرجة IELTS وميزانيتك، واعرف في دقيقة التخصصات المناسبة لك في بريطانيا وأستراليا ونيوزيلندا.',
+    },
+    en: {
+      title: 'Course matcher',
+      description:
+        'Enter your grades, IELTS score and budget to see, in a minute, the courses that fit you in the UK, Australia and New Zealand.',
+    },
+  },
+  costs: {
+    ar: {
+      title: 'حاسبة تكاليف الدراسة والمعيشة',
+      description:
+        'احسب الرسوم ومصاريف المعيشة ورسوم التأشيرة والمبلغ المطلوب إثباته للدراسة في بريطانيا وأستراليا ونيوزيلندا، بأرقام رسمية مؤرخة.',
+    },
+    en: {
+      title: 'Study and living cost calculator',
+      description:
+        'Estimate tuition, living costs, visa fees and the funds you must show to study in the UK, Australia and New Zealand, using dated official figures.',
+    },
+  },
   destination: {
     ar: {
       title: 'الدراسة في {country}',
@@ -261,3 +289,9 @@ export type ProgramSearch = z.infer<typeof programSearchSchema>;
 export const shortlistSearchSchema = z.object({
   ids: z.string().max(400).optional().catch(undefined),
 });
+
+/** الحاسبة من صفحة تخصص: ?program=<id> تملأ الرسوم والمدة والدولة */
+export const costsSearchSchema = z.object({
+  program: z.string().uuid().optional().catch(undefined),
+});
+export type CostsSearch = z.infer<typeof costsSearchSchema>;

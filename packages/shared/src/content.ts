@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { conversionSettingsSchema } from './conversion';
 import { SLUG_RE } from './catalog';
 
 // ───────────── الصفحات والمقالات ─────────────
@@ -270,6 +271,8 @@ export const SETTINGS_SCHEMAS = {
     /** معرّف الموقع من لوحة Umami (Settings ← Websites) */
     umamiWebsiteId: z.string().trim().toLowerCase().uuid().or(z.literal('')).nullish(),
   }),
+  /** أدوات التحويل: مفتاح المتابعة التلقائية وأسعار الصرف التقريبية لاقتراح التخصصات */
+  conversion: conversionSettingsSchema,
 } as const;
 export type SettingsKey = keyof typeof SETTINGS_SCHEMAS;
 export const SETTINGS_KEYS = Object.keys(SETTINGS_SCHEMAS) as SettingsKey[];

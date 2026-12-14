@@ -35,6 +35,7 @@ export interface UsersTable {
   erasureRequestedAt: Date | null;
   // يُضبط بالدالة erase_student فقط
   erasedAt: ColumnType<Date | null, never, never>;
+  followUpsOptOutAt: Date | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -133,6 +134,7 @@ export interface ProgramsTable {
   currency: string | null;
   // numeric يعود نصاً من pg
   ieltsOverall: ColumnType<string | null, number | null, number | null>;
+  minGradePercent: number | null;
   descriptionAr: string | null;
   descriptionEn: string | null;
   isPublished: Generated<boolean>;
@@ -428,6 +430,15 @@ export interface SiteSettingsTable {
   updatedAt: Timestamp;
 }
 
+export interface FollowUpsTable {
+  id: Generated<string>;
+  userId: string;
+  kind: 'no_application' | 'draft_application';
+  refId: string | null;
+  step: number;
+  sentAt: Timestamp;
+}
+
 /** أنواع الجداول؛ تُضاف مع كل مرحلة */
 export interface Database {
   users: UsersTable;
@@ -460,6 +471,7 @@ export interface Database {
   posts: PostsTable;
   contentBlocks: ContentBlocksTable;
   siteSettings: SiteSettingsTable;
+  followUps: FollowUpsTable;
 }
 
 export type Db = Kysely<Database>;

@@ -1,4 +1,5 @@
 import {
+  Anchor,
   Badge,
   Box,
   Button,
@@ -274,6 +275,15 @@ export const ProgramsPage = ({ search }: { search: ProgramSearch }) => {
                   </Button>
                 )}
               </Group>
+              <Text size="sm">
+                {t('site.programs.unsure')}{' '}
+                <Anchor
+                  underline="always"
+                  renderRoot={(props) => <Link {...props} to="/{-$lang}/match" params={lp} />}
+                >
+                  {t('site.tools.matchTitle')}
+                </Anchor>
+              </Text>
               <Group justify="space-between" gap="xs">
                 <Text size="sm" c="dimmed" aria-live="polite">
                   {programs.isSuccess && t('site.programs.results', { count: total })}

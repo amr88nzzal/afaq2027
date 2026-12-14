@@ -10,6 +10,7 @@ import {
   type AuthSettings,
 } from './modules/identity/index.js';
 import { createCatalogAdminRouter, createCatalogPublicRouter } from './modules/catalog/index.js';
+import { createFollowUpsPublicRouter } from './modules/conversion/index.js';
 import { createApplicationsAdminRouter, createPortalRouter } from './modules/applications/index.js';
 import {
   createConsultationsAdminRouter,
@@ -96,6 +97,12 @@ export const createApp = ({
     api.use('/admin', createAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/admin', createCatalogAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/catalog', createCatalogPublicRouter(identity.db));
+    // إيقاف رسائل المتابعة من رابط البريد (بلا دخول)
+    api.use(
+      '/follow-ups',
+      express.urlencoded({ extended: false, limit: '2kb' }),
+      createFollowUpsPublicRouter(identity.db, identity.settings.jwtSecret),
+    );
     api.use('/admin', createContentAdminRouter(identity.db, identity.settings.jwtSecret));
     api.use('/content', createContentPublicRouter(identity.db));
     api.use('/media', createMediaPublicRouter(identity.db));

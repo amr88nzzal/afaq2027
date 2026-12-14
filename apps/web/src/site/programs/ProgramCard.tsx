@@ -11,6 +11,7 @@ import {
 } from '@mantine/core';
 import { IconBookmark, IconBookmarkFilled, IconMapPin } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SHORTLIST_MAX, type PublicProgramRow } from '@afaq/shared';
 import { track } from '../../analytics';
@@ -95,9 +96,12 @@ export const SaveButton = ({ id, name }: { id: string; name: string }) => {
 export const ProgramCard = ({
   p,
   headingLevel = 2,
+  extra,
 }: {
   p: PublicProgramRow;
   headingLevel?: 2 | 3;
+  /** محتوى إضافي أسفل البطاقة (أسباب الملاءمة في «اقترح لي تخصصاً») */
+  extra?: ReactNode;
 }) => {
   const { t } = useTranslation();
   const lang = useLang();
@@ -161,6 +165,7 @@ export const ProgramCard = ({
             ))}
           </SimpleGrid>
         )}
+        {extra}
       </Stack>
     </Card>
   );

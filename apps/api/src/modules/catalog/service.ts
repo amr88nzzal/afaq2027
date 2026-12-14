@@ -1,8 +1,16 @@
 import { randomBytes } from 'node:crypto';
 import { sql, type Selectable, type SelectQueryBuilder } from 'kysely';
 import {
+  compareMatches,
+  conversionSettingsSchema,
+  effectiveFx,
+  MATCH_LIMIT,
   PROGRAM_LEVELS,
+  scoreProgram,
   slugify,
+  type MatchInput,
+  type MatchResponse,
+  type MatchResult,
   type AdminUniversitiesQuery,
   type CountryInput,
   type CountryRow,
@@ -323,6 +331,7 @@ const toProgramRow = (p: ProgramDb): ProgramRow => ({
   tuitionFee: p.tuitionFee,
   currency: (p.currency?.trim() ?? null) as Currency | null,
   ieltsOverall: p.ieltsOverall === null ? null : Number(p.ieltsOverall),
+  minGradePercent: p.minGradePercent ?? null,
   descriptionAr: p.descriptionAr,
   descriptionEn: p.descriptionEn,
   isPublished: p.isPublished,
@@ -544,5 +553,42 @@ export const getPublicProgram = async (
     ...program,
     university: { ...program.university, coverMediaId: row.uCoverMediaId },
     related: related.map(toPublicProgram),
+  };
+};
+
+/** أقصى عدد للتخصصات المرشحة قبل التقييم (الكتالوج صغير؛ الحد حماية فقط) */
+const MATCH_CANDIDATES = 2000;
+
+/**
+ * اقتراح التخصصات: المرحلة والمجال والدولة فلاتر في الاستعلام، ثم يقيّم كل تخصص بالمعدل وIELTS
+ * والميزانية (scoreProgram المشتركة) ويُرجع الأفضل. لا يُخزَّن شيء مما أدخله الزائر.
+ */
+export const matchPrograms = async (ctx: Ctx, input: MatchInput): Promise<MatchResponse> => {
+  let base = publicProgramsBase(ctx).where('programs.level', '=', input.level);
+  if (input.fields.length) base = base.where('programs.field', 'in', input.fields);
+  if (input.countries.length) base = base.where('u.countryCode', 'in', input.countries);
+  const rows = await base
+    .selectAll('programs')
+    .select(PUBLIC_UNI_COLUMNS)
+    .orderBy('programs.id')
+    .limit(MATCH_CANDIDATES)
+    .execute();
+  const settings = await ctx.trx
+    .selectFrom('siteSettings')
+    .select('value')
+    .where('key', '=', 'conversion')
+    .executeTakeFirst();
+  const parsed = conversionSettingsSchema.safeParse(settings?.value ?? {});
+  const fx = effectiveFx(parsed.success ? parsed.data : null);
+  const scored: MatchResult[] = [];
+  for (const r of rows) {
+    const p = toPublicProgram(r);
+    const match = scoreProgram(p, input, fx.perUsd);
+    if (match) scored.push({ ...p, match });
+  }
+  scored.sort((a, b) => compareMatches(a.match, b.match) || a.nameEn.localeCompare(b.nameEn, 'en'));
+  return {
+    data: scored.slice(0, MATCH_LIMIT),
+    meta: { considered: rows.length, fxDate: fx.date },
   };
 };

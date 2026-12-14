@@ -38,6 +38,7 @@ export type ProgramForm = {
   tuitionFee: number | null;
   currency: Currency | null;
   ieltsOverall: number | null;
+  minGradePercent: number | null;
   descriptionAr: string;
   descriptionEn: string;
   isPublished: boolean;
@@ -75,6 +76,7 @@ export const ProgramModal = ({
     tuitionFee: existing?.tuitionFee ?? null,
     currency: existing ? existing.currency : defaultCurrency,
     ieltsOverall: existing?.ieltsOverall ?? null,
+    minGradePercent: existing?.minGradePercent ?? null,
     descriptionAr: existing?.descriptionAr ?? '',
     descriptionEn: existing?.descriptionEn ?? '',
     isPublished: existing?.isPublished ?? false,
@@ -165,6 +167,16 @@ export const ProgramModal = ({
               decimalScale={1}
               value={form.ieltsOverall ?? ''}
               onChange={(v) => set('ieltsOverall', num(v))}
+            />
+            <NumberInput
+              label={t('admin.catalog.minGrade')}
+              description={t('admin.catalog.minGradeHint')}
+              min={40}
+              max={100}
+              allowDecimal={false}
+              suffix="%"
+              value={form.minGradePercent ?? ''}
+              onChange={(v) => set('minGradePercent', num(v))}
             />
             <NumberInput
               label={t('admin.catalog.tuition')}

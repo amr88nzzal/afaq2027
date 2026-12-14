@@ -13,6 +13,7 @@ import {
   PasswordInput,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -248,6 +249,45 @@ const TotpSection = () => {
             </Stack>
           </form>
         )}
+      </Stack>
+    </Card>
+  );
+};
+
+/** تذكيرات المتابعة (للطالب): بريد وتيليجرام حين يبدأ ولا يكمل */
+const FollowUpsSection = () => {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const key = ['account', 'follow-ups'];
+  const pref = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<{ enabled: boolean }>('/api/v1/account/follow-ups'),
+  });
+  const save = useMutation({
+    mutationFn: (enabled: boolean) => api.put('/api/v1/account/follow-ups', { enabled }),
+    onSuccess: (_d, enabled) => {
+      qc.setQueryData(key, { enabled });
+      notify({
+        color: 'teal',
+        message: t(enabled ? 'account.followUps.on' : 'account.followUps.off'),
+      });
+    },
+    onError: fail(t),
+  });
+  if (pref.isError) return null;
+  return (
+    <Card withBorder>
+      <Stack gap="xs">
+        <Title order={3} size="h4">
+          {t('account.followUps.title')}
+        </Title>
+        <Switch
+          label={t('account.followUps.label')}
+          description={t('account.followUps.body')}
+          checked={pref.data?.enabled ?? true}
+          disabled={!pref.data || save.isPending}
+          onChange={(e) => save.mutate(e.currentTarget.checked)}
+        />
       </Stack>
     </Card>
   );
@@ -494,6 +534,7 @@ export const AccountPage = () => {
       {user.kind === 'staff' && <TotpSection />}
       {/* قبل إعداد التحقق الثنائي لا يُسمح إلا به */}
       {!user.mfaSetupRequired && <TelegramSection />}
+      {user.kind === 'student' && <FollowUpsSection />}
       {user.kind === 'student' && <PrivacySection />}
     </Stack>
   );

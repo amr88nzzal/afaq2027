@@ -16,6 +16,8 @@ export type ConversionEvent =
   | 'program_search'
   | 'shortlist_add'
   | 'compare_view'
+  | 'match_submit'
+  | 'cost_calculate'
   | 'apply_click'
   | 'consultation_click'
   | 'whatsapp_click'

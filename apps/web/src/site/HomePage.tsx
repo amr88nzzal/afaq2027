@@ -10,9 +10,10 @@ import {
   Skeleton,
   Stack,
   Text,
+  ThemeIcon,
   Title,
 } from '@mantine/core';
-import { IconArrowLeft, IconArrowRight } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconCalculator, IconSparkles } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -393,6 +394,45 @@ const Cta = () => {
   );
 };
 
+/** أداتا القرار: اقتراح التخصصات وحاسبة التكاليف */
+const Tools = () => {
+  const { t } = useTranslation();
+  const lp = useLangParam();
+  const tools = [
+    { key: 'match', to: '/{-$lang}/match', Icon: IconSparkles },
+    { key: 'costs', to: '/{-$lang}/costs', Icon: IconCalculator },
+  ] as const;
+  return (
+    <Section title={t('site.tools.title')} id="tools">
+      <SimpleGrid cols={{ base: 1, sm: 2 }}>
+        {tools.map(({ key, to, Icon }) => (
+          <Card key={key} withBorder radius="md" padding="lg" className="site-card">
+            <Group gap="md" wrap="nowrap" align="flex-start">
+              <ThemeIcon size={48} radius="md" variant="light" aria-hidden>
+                <Icon size={26} />
+              </ThemeIcon>
+              <Stack gap={4}>
+                <Title order={3} fz="lg">
+                  <Anchor
+                    renderRoot={(p) => <Link {...p} to={to} params={lp} />}
+                    className="site-card-link site-display"
+                    fw={700}
+                  >
+                    {t(`site.tools.${key}Title`)}
+                  </Anchor>
+                </Title>
+                <Text size="sm" c="dimmed">
+                  {t(`site.tools.${key}Body`)}
+                </Text>
+              </Stack>
+            </Group>
+          </Card>
+        ))}
+      </SimpleGrid>
+    </Section>
+  );
+};
+
 /** الصفحة الرئيسية بأسلوب HRMS: بطل أخضر داكن، وجهات، رحلة، فريق، جامعات، مقالات، دعوة */
 export const HomePage = () => {
   const { t } = useTranslation();
@@ -407,6 +447,7 @@ export const HomePage = () => {
       <Hero />
       <Band>
         <Destinations />
+        <Tools />
       </Band>
       <Band alt>
         <Steps />

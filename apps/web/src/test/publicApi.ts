@@ -7,6 +7,7 @@ export const SITE: PublicSite = {
     social: { instagram: 'https://instagram.com/afaq' },
     seo: {},
     analytics: {},
+    conversion: {},
   },
   blocks: [],
 };
@@ -60,6 +61,7 @@ export const PROGRAMS = [
     tuitionFee: 31000,
     currency: 'GBP',
     ieltsOverall: 6.5,
+    minGradePercent: null,
     descriptionAr: null,
     descriptionEn: null,
     updatedAt: '2026-12-01T00:00:00Z',
@@ -78,6 +80,7 @@ export const PROGRAMS = [
     tuitionFee: null,
     currency: null,
     ieltsOverall: null,
+    minGradePercent: null,
     descriptionAr: null,
     descriptionEn: null,
     updatedAt: '2026-12-01T00:00:00Z',
