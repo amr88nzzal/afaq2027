@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from './config.js';
 
 describe('loadConfig', () => {
@@ -83,6 +83,10 @@ describe('loadConfig: Umami', () => {
     expect(loadConfig({ UMAMI_API_KEY: 'umami_abcDEF123456' }).UMAMI_API_KEY).toBe(
       'umami_abcDEF123456',
     );
-    expect(() => loadConfig({ UMAMI_API_KEY: 'admin:password' })).toThrow();
+    // قيمة خاطئة لا تُسقط الخادم: تُهمل ويُعطَّل قسم الزيارات
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(loadConfig({ UMAMI_API_KEY: 'admin:password' }).UMAMI_API_KEY).toBeUndefined();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

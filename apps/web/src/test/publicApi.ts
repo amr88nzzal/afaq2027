@@ -98,6 +98,13 @@ export const ARTICLE: PublicPostSummary = {
   updatedAt: '2026-12-01T10:00:00Z',
 };
 
+export const ARTICLE_2: PublicPostSummary = {
+  ...ARTICLE,
+  slug: 'uk-student-visa-guide',
+  titleAr: 'تأشيرة الطالب البريطانية',
+  titleEn: 'UK Student visa',
+};
+
 /** يرد على طلبات الموقع العام، أو undefined لغيرها */
 export const publicResponse = (url: string): Response | undefined => {
   if (url === '/api/v1/content/site') return Response.json({ data: SITE });
@@ -120,6 +127,10 @@ export const publicResponse = (url: string): Response | undefined => {
   }
   if (url.startsWith('/api/v1/content/posts/')) {
     return Response.json({ error: { code: 'NOT_FOUND', status: 404 } }, { status: 404 });
+  }
+  // «مقالات أخرى» أسفل المقال تطلب أحدث 4
+  if (url.startsWith('/api/v1/content/posts?kind=article') && url.endsWith('pageSize=4')) {
+    return Response.json({ data: [ARTICLE, ARTICLE_2], meta: { total: 2, page: 1, pageSize: 4 } });
   }
   if (url.startsWith('/api/v1/content/posts?kind=article')) {
     return Response.json({ data: [ARTICLE], meta: { total: 1, page: 1, pageSize: 12 } });

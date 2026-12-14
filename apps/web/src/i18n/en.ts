@@ -1708,6 +1708,11 @@ export const en: Messages = {
       empty: 'No articles published yet.',
       readMore: 'Read more',
       published: 'Published on',
+      related: 'More articles you may like',
+      nextTitle: 'Your next step',
+      nextBody:
+        'Search the available courses by country and budget, or let one of our counselors suggest the best fit for your profile, free of charge.',
+      browsePrograms: 'Find your course',
     },
     pagination: {
       page: 'Page {{page}}',

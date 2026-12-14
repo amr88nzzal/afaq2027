@@ -91,7 +91,7 @@ ALERT_EMAIL=you@amrodev.com          # يحتاج SMTP_URL
 1. **Cloudflare:** في Zero Trust ← Tunnels ← النفق الحالي ← Public Hostname، أضف المضيف الجديد إلى الخدمة نفسها `http://localhost:8080`. لنطاق خاص: أضفه إلى Cloudflare أولاً وغيّر خوادم الأسماء عند المسجّل.
 2. **`.env`:** `PUBLIC_URL=https://afaq.amrodev.com` ثم `$dc up -d api` (روابط البريد وsitemap والوسوم تُبنى منه).
 3. **تحويل القديم:** في Cloudflare ← Rules ← Redirect Rules: من `afaq2027.amrodev.com/*` إلى `https://afaq.amrodev.com/${1}` بـ 301، واحذف المضيف القديم من النفق بعد أسبوع.
-4. **الفهرسة:** لوحة الإدارة ← الإعدادات ← SEO ← «السماح بالفهرسة» عند الإطلاق، ثم أضف الموقع إلى Google Search Console وأرسل `/sitemap.xml`.
+4. **الفهرسة:** لوحة الإدارة ← الإعدادات ← SEO ← «السماح بالفهرسة» عند الإطلاق، ثم أضف الموقع إلى Google Search Console وأرسل `/sitemap.xml`. القائمة الكاملة (Rich Results وBing والمتابعة) في [seo/content-plan.md](seo/content-plan.md) القسم 5.
 5. **تحقق:** `curl -fsS https://afaq.amrodev.com/health/ready`، دخول موظف وطالب، بريد استعادة كلمة المرور يحمل الرابط الجديد.
 
 الجلسات مرتبطة بالمضيف: سيسجّل الجميع الدخول مرة واحدة بعد النقل. روابط البريد القديمة (دعوات، تأكيد) تعمل عبر التحويل.

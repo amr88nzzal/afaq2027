@@ -147,6 +147,23 @@ describe('الموقع العام', () => {
     await noAxeViolations();
   });
 
+  it('خاتمة المقال: دعوة ذهبية واحدة للاستشارة، ورابط للتخصصات، ومقالات أخرى بلا الحالي', async () => {
+    renderAt('/en/articles/study-in-uk');
+    const next = await screen.findByRole('complementary', { name: 'Your next step' });
+    expect(within(next).getByRole('link', { name: 'Find your course' })).toHaveAttribute(
+      'href',
+      '/en/programs',
+    );
+    expect(within(next).getByRole('link', { name: 'Book a free consultation' })).toHaveAttribute(
+      'href',
+      '/en/consultation',
+    );
+    const related = await screen.findByRole('region', { name: 'More articles you may like' });
+    await within(related).findByText('UK Student visa');
+    expect(within(related).queryByText('Studying in the UK')).not.toBeInTheDocument();
+    await noAxeViolations();
+  });
+
   it('زر «قدّم الآن» يفتح نموذج الطلب والتخصص مختار مسبقاً', async () => {
     user = {
       id: 's1',

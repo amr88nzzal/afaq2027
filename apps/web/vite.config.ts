@@ -1,8 +1,31 @@
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
+/**
+ * يحمّل خطّي العربية (النص والعناوين) مبكراً مع الصفحة بدل انتظار CSS: تبديل خط العنوان بعد
+ * الرسم كان يعيد لفّ عنوان البطل ويزيح ما تحته (CLS في Core Web Vitals). العربية فقط لأنها
+ * اللغة الافتراضية؛ الأسماء مجزّأة (hash) فتُقرأ من الحزمة وقت البناء.
+ */
+const PRELOAD_FONTS = [
+  /el-messiri-arabic-700-normal-.+\.woff2$/,
+  /noto-sans-arabic-arabic-wght-normal-.+\.woff2$/,
+];
+const preloadFonts = (): Plugin => ({
+  name: 'afaq-preload-fonts',
+  apply: 'build',
+  transformIndexHtml: (_html, ctx) =>
+    Object.keys(ctx.bundle ?? {})
+      .filter((f) => PRELOAD_FONTS.some((re) => re.test(f)))
+      .map((f) => ({
+        tag: 'link',
+        attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: '' },
+        injectTo: 'head',
+      })),
+});
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), preloadFonts()],
   build: {
     rolldownOptions: {
       output: {

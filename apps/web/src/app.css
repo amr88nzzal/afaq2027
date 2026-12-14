@@ -576,6 +576,11 @@ p a[data-inherit='true'],
 .site-frame-body {
   flex: 1;
 }
+/* محتوى الصفحة العامة يملأ الشاشة على الأقل: التذييل يبقى تحت الطيّة أثناء التحميل ولا يقفز
+   حين يصل النص (CLS). التذييل على الجوال أطول من الشاشة فلا يكفي min-height على الإطار. */
+.site-page {
+  min-block-size: calc(100dvh - 60px);
+}
 
 /* عنصر «النص الإرشادي» في خانة التاريخ والوقت (ليس ::placeholder): تباين كافٍ في الوضع الداكن */
 :root[data-mantine-color-scheme='dark'] .mantine-InputPlaceholder-placeholder {

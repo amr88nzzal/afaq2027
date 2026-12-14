@@ -7,6 +7,7 @@
  * - نيوزيلندا: 25 ساعة أسبوعياً منذ 3 نوفمبر 2025، وتأشيرة عمل بعد التخرج حتى 3 سنوات.
  * النصوص Markdown (يعرضها الموقع بأمان بلا HTML). home.steps لا يُزرع: تصميم الخطوات الأربع أوضح.
  */
+import { SEO_ARTICLES } from './articles.js';
 
 export type BlockSeed = {
   key: string;
@@ -260,7 +261,7 @@ export const SITE_SETTINGS = {
   },
 } as const;
 
-export const SITE_POSTS: PostSeed[] = [
+const BASE_POSTS: PostSeed[] = [
   {
     kind: 'page',
     slug: 'about',
@@ -568,3 +569,6 @@ Every profile is different, and our counselors compare the options against your 
 *Figures are estimates and change; the university and government websites are the final reference.*`,
   },
 ];
+
+/** الصفحات والمقالان الأولان ثم دفعة مقالات النمو (articles.ts) */
+export const SITE_POSTS: PostSeed[] = [...BASE_POSTS, ...SEO_ARTICLES];
