@@ -52,16 +52,16 @@
 
 :root[data-theme='dark'] {
   --afaq-primary: var(--afaq-green-8);
-  --afaq-body: #242424;
-  --afaq-text: #c9c9c9;
-  --afaq-dimmed: #a6a6a6;
-  --afaq-paper: #2e2e2e;
+  --afaq-body: #10201a;
+  --afaq-text: #d4dcd8;
+  --afaq-dimmed: #a3b1aa;
+  --afaq-paper: #16251f;
   --afaq-link: var(--afaq-green-4);
 }
 
 /* ───── مكوّنات جاهزة ───── */
 
-/* البطل: طبقات الأخضر (توهّج أفتح في الأعلى) + نقش ذهبي خافت */
+/* البطل: طبقات الأخضر (توهّج أفتح في الأعلى) + نقش «شبكة الأفق» الذهبي الخافت */
 .afaq-hero {
   position: relative;
   isolation: isolate;
@@ -81,9 +81,18 @@
   z-index: -1;
   pointer-events: none;
   background-color: var(--afaq-accent);
-  opacity: 0.14;
-  -webkit-mask: url('pattern.svg') repeat 0 0 / 96px 96px;
-  mask: url('pattern.svg') repeat 0 0 / 96px 96px;
+  opacity: 0.12;
+  -webkit-mask: url('pattern.svg') repeat 0 0 / 64px 64px;
+  mask: url('pattern.svg') repeat 0 0 / 64px 64px;
+}
+.afaq-hero::after {
+  /* تلاشي النقش نحو الأسفل: يبقى النص مقروءاً */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 30%, var(--afaq-hero-deep) 100%);
 }
 .afaq-hero h1,
 .afaq-hero h2 {

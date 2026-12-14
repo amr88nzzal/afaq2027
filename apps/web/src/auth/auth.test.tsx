@@ -86,6 +86,19 @@ describe('المصادقة في الواجهة', () => {
     });
   });
 
+  it('فتح /admin قبل الدخول ثم الدخول يعود إلى اللوحة (لا يبقى في صفحة الدخول)', async () => {
+    handler = (url) =>
+      url === '/api/v1/auth/staff/login' ? Response.json({ data: session(staff) }) : undefined;
+    const history = renderAt('/admin');
+    await waitFor(() => expect(history.location.pathname).toBe('/admin/login'));
+    expect(history.location.search).toContain('redirect');
+    await userEvent.type(await screen.findByLabelText(/البريد الإلكتروني/), 'boss@afaq.test');
+    await userEvent.type(screen.getByLabelText(/كلمة المرور/), 'Strong-Pass-2027!');
+    await userEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
+    expect(await screen.findByText('مرحباً عمرو، اختر قسماً من القائمة.')).toBeInTheDocument();
+    expect(history.location.pathname).toBe('/admin');
+  });
+
   it('خطأ الدخول يظهر مترجماً', async () => {
     handler = (url) =>
       url === '/api/v1/auth/student/login'
