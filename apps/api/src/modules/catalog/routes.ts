@@ -4,6 +4,7 @@ import {
   adminUniversitiesQuerySchema,
   countryInputSchema,
   countryUpdateSchema,
+  programIdsQuerySchema,
   programInputSchema,
   programUpdateSchema,
   publicProgramsQuerySchema,
@@ -21,8 +22,10 @@ import {
   createUniversity,
   deleteProgram,
   deleteUniversity,
+  getPublicProgram,
   getUniversity,
   listCountries,
+  programsByIds,
   listUniversities,
   searchPrograms,
   updateCountry,
@@ -205,11 +208,24 @@ export const createCatalogPublicRouter = (db: Db): Router => {
     }),
   );
   router.get(
+    '/universities/:slug/programs/:program',
+    handle(async (ctx, req) => {
+      const { slug } = slugParam.parse(req.params);
+      const { slug: program } = slugParam.parse({ slug: req.params['program'] });
+      return { data: await getPublicProgram(ctx, slug, program) };
+    }),
+  );
+  router.get(
     '/programs',
     handle(async (ctx, req) => {
+      // القائمة المختصرة: ?ids=a,b (بلا ترقيم ولا فلاتر)
+      if (req.query['ids'] !== undefined) {
+        const { ids } = programIdsQuerySchema.parse(req.query);
+        return { data: await programsByIds(ctx, ids) };
+      }
       const q = publicProgramsQuerySchema.parse(req.query);
       const { rows, total } = await searchPrograms(ctx, q);
-      return { data: rows.map(publicProgram), meta: { total, page: q.page, pageSize: q.pageSize } };
+      return { data: rows, meta: { total, page: q.page, pageSize: q.pageSize } };
     }),
   );
 

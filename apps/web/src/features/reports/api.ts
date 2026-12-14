@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { isValidTimeZone, shiftDays, type ReportDashboard, type ReportExport } from '@afaq/shared';
+import {
+  isValidTimeZone,
+  shiftDays,
+  type ReportDashboard,
+  type ReportExport,
+  type VisitsReport,
+} from '@afaq/shared';
 import { api, downloadFile } from '../../api/client';
 
 /** منطقة المتصفح الزمنية (تُرسل للخادم ليحسب حدود الأيام والأشهر محلياً) */
@@ -44,3 +50,12 @@ export const downloadReport = (report: ReportExport, range: ReportRange, lang: s
 /** أرقام لاتينية في اللغتين (تطابق الجداول والملفات المصدّرة) */
 export const fmt = (v: number | null | undefined): string =>
   v === null || v === undefined ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: 1 });
+
+/** الزيارات من Umami للفترة نفسها (الخادم يسأل Umami بمفتاحه) */
+export const useVisits = (range: ReportRange, enabled = true) =>
+  useQuery({
+    queryKey: ['admin', 'reports', 'visits', range.from, range.to],
+    queryFn: () => api.get<VisitsReport>(`/api/v1/admin/reports/visits?${params(range)}`),
+    enabled: enabled && range.from <= range.to,
+    retry: false,
+  });

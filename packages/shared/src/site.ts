@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SLUG_RE } from './catalog';
+import { PROGRAM_LEVELS, PROGRAM_SORTS, SLUG_RE, STUDY_FIELDS, STUDY_MODES } from './catalog';
 import type { Lang } from './index';
 
 /**
@@ -10,6 +10,9 @@ export type PublicRoute =
   | { name: 'home' }
   | { name: 'universities' }
   | { name: 'university'; slug: string }
+  | { name: 'programs' }
+  | { name: 'program'; university: string; slug: string }
+  | { name: 'shortlist' }
   | { name: 'destination'; code: string }
   | { name: 'articles' }
   | { name: 'article'; slug: string }
@@ -22,6 +25,8 @@ export type PublicRouteName = PublicRoute['name'];
 const STATIC: Record<string, PublicRouteName> = {
   '': 'home',
   universities: 'universities',
+  programs: 'programs',
+  shortlist: 'shortlist',
   articles: 'articles',
   consultation: 'consultation',
   privacy: 'privacy',
@@ -42,6 +47,14 @@ export const parsePublicPath = (pathname: string): { lang: Lang; route: PublicRo
   if (parts.length === 1) {
     const name = STATIC[parts[0]!];
     return name ? { lang, route: { name } as PublicRoute } : null;
+  }
+  // صفحة التخصص: /universities/{الجامعة}/programs/{التخصص}
+  if (parts.length === 4) {
+    const [section, uni, sub, program] = parts as [string, string, string, string];
+    const ok = (v: string) => SLUG_RE.test(v) && v.length <= 120;
+    return section === 'universities' && sub === 'programs' && ok(uni) && ok(program)
+      ? { lang, route: { name: 'program', university: uni, slug: program } }
+      : null;
   }
   if (parts.length !== 2) return null;
   const [section, raw] = parts as [string, string];
@@ -64,6 +77,8 @@ export const publicPath = (route: PublicRoute, lang: Lang): string => {
         return '';
       case 'university':
         return `/universities/${route.slug}`;
+      case 'program':
+        return `/universities/${route.university}/programs/${route.slug}`;
       case 'destination':
         return `/destinations/${route.code.toLowerCase()}`;
       case 'article':
@@ -88,7 +103,7 @@ export const alternatePath = (pathname: string, lang: Lang): string | null => {
  * {brand} و{country} تُستبدلان عند الاستعمال.
  */
 export const PAGE_META: Record<
-  Exclude<PublicRouteName, 'university' | 'article' | 'page'> | 'notFound',
+  Exclude<PublicRouteName, 'university' | 'program' | 'article' | 'page'> | 'notFound',
   Record<Lang, { title: string; description: string }>
 > = {
   home: {
@@ -112,6 +127,30 @@ export const PAGE_META: Record<
       title: 'University directory',
       description:
         'Search the universities we work with, their courses, fees and entry requirements.',
+    },
+  },
+  programs: {
+    ar: {
+      title: 'ابحث عن تخصصك',
+      description:
+        'ابحث في تخصصات جامعات بريطانيا وأستراليا ونيوزيلندا حسب المرحلة والمجال والرسوم وشرط IELTS وموعد البدء.',
+    },
+    en: {
+      title: 'Find your course',
+      description:
+        'Search courses at universities in the UK, Australia and New Zealand by level, subject, fees, IELTS and start date.',
+    },
+  },
+  shortlist: {
+    ar: {
+      title: 'قائمتي ومقارنة التخصصات',
+      description:
+        'قارن التخصصات التي حفظتها جنباً إلى جنب: الرسوم والمدة وشرط IELTS ومواعيد البدء.',
+    },
+    en: {
+      title: 'My shortlist and course comparison',
+      description:
+        'Compare your saved courses side by side: fees, duration, IELTS and start dates.',
     },
   },
   destination: {
@@ -197,3 +236,28 @@ export const directorySearchSchema = z.object({
   page: z.coerce.number().int().min(1).max(500).optional().catch(undefined),
 });
 export type DirectorySearch = z.infer<typeof directorySearchSchema>;
+
+/** معاملات بحث التخصصات في الرابط (تُشارك وتُفهرس صفحة البحث بلا معاملات فقط) */
+export const programSearchSchema = z.object({
+  q: z.string().trim().max(100).optional().catch(undefined),
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional()
+    .catch(undefined),
+  level: z.enum(PROGRAM_LEVELS).optional().catch(undefined),
+  field: z.enum(STUDY_FIELDS).optional().catch(undefined),
+  mode: z.enum(STUDY_MODES).optional().catch(undefined),
+  university: z.string().max(120).regex(SLUG_RE).optional().catch(undefined),
+  intake: z.coerce.number().int().min(1).max(12).optional().catch(undefined),
+  maxFee: z.coerce.number().int().min(0).max(1_000_000).optional().catch(undefined),
+  ielts: z.coerce.number().min(4).max(9).multipleOf(0.5).optional().catch(undefined),
+  sort: z.enum(PROGRAM_SORTS).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).max(500).optional().catch(undefined),
+});
+export type ProgramSearch = z.infer<typeof programSearchSchema>;
+
+/** القائمة المختصرة المشاركة برابط: ?ids=a,b */
+export const shortlistSearchSchema = z.object({
+  ids: z.string().max(400).optional().catch(undefined),
+});

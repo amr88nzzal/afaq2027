@@ -361,6 +361,73 @@ describe('الكتالوج العام وعزل RLS', () => {
     );
   });
 
+  it('فلاتر البحث: موعد البدء والرسوم بعملتها وIELTS والجامعة والنمط والترتيب', async () => {
+    const total = async (qs: string) => {
+      const res = await request(app).get(`/api/v1/catalog/programs?${qs}`);
+      expect(res.status).toBe(200);
+      return res.body.meta.total as number;
+    };
+    expect(await total('intake=9')).toBe(1);
+    expect(await total('intake=3')).toBe(0);
+    expect(await total('maxFee=32000&currency=GBP')).toBe(1);
+    expect(await total('maxFee=31999&currency=GBP')).toBe(0);
+    // الحد بعملة أخرى لا يطابق رسوماً بالجنيه
+    expect(await total('maxFee=99999&currency=AUD')).toBe(0);
+    expect(await total('ielts=6.5')).toBe(1);
+    expect(await total('ielts=6')).toBe(0);
+    expect(await total('university=university-of-leeds&mode=full_time')).toBe(1);
+    expect(await total('mode=online')).toBe(0);
+    expect(await total('sort=fee_desc&search=mba')).toBe(1);
+    // حد الرسوم بلا عملة، وقيم خارج المدى، تُرفض
+    for (const qs of ['maxFee=1000', 'ielts=6.3', 'intake=13', 'sort=random', 'university=BAD!']) {
+      expect((await request(app).get(`/api/v1/catalog/programs?${qs}`)).status).toBe(400);
+    }
+    const first = await request(app).get('/api/v1/catalog/programs');
+    expect(first.body.data[0]).not.toHaveProperty('isPublished');
+    expect(first.body.data[0].university).toHaveProperty('logoMediaId');
+  });
+
+  it('القائمة المختصرة بالمعرّفات تُسقط المسودة وتحفظ الترتيب', async () => {
+    const draft = await owner
+      .selectFrom('programs')
+      .select('id')
+      .where('slug', '=', 'civil-engineering-beng')
+      .executeTakeFirstOrThrow();
+    const res = await request(app).get(`/api/v1/catalog/programs?ids=${draft.id},${mbaId}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((p: { id: string }) => p.id)).toEqual([mbaId]);
+    expect((await request(app).get('/api/v1/catalog/programs?ids=x')).status).toBe(400);
+    const tooMany = Array.from(
+      { length: 7 },
+      (_, i) => `00000000-0000-4000-8000-00000000000${i}`,
+    ).join(',');
+    expect((await request(app).get(`/api/v1/catalog/programs?ids=${tooMany}`)).status).toBe(400);
+  });
+
+  it('صفحة التخصص العامة: المنشور فقط وبجامعته الصحيحة', async () => {
+    const res = await request(app).get(
+      '/api/v1/catalog/universities/university-of-leeds/programs/mba',
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({
+      slug: 'mba',
+      university: { slug: 'university-of-leeds', coverMediaId: null },
+      related: [],
+    });
+    expect(res.body.data).not.toHaveProperty('isPublished');
+    // المسودة غير ظاهرة، والتخصص تحت جامعة أخرى غير موجود
+    expect(
+      (
+        await request(app).get(
+          '/api/v1/catalog/universities/university-of-leeds/programs/civil-engineering-beng',
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (await request(app).get('/api/v1/catalog/universities/other-uni/programs/mba')).status,
+    ).toBe(404);
+  });
+
   it('إلغاء نشر الجامعة يخفي تخصصاتها، وتعطيل الدولة يخفي جامعاتها', async () => {
     await request(app)
       .patch(`/api/v1/admin/universities/${leedsId}`)

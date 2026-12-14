@@ -70,6 +70,9 @@ services:
       # التنبيه التشغيلي للمسؤول (تيليجرام و/أو بريد) عند تعطل القاعدة أو البريد أو النسخ الاحتياطي
       ALERT_TELEGRAM_CHAT_ID: ${ALERT_TELEGRAM_CHAT_ID:-}
       ALERT_EMAIL: ${ALERT_EMAIL:-}
+      # قسم «الزيارات» في التقارير: مفتاح API من Umami (Settings ← API keys)، والاتصال داخلي
+      UMAMI_API_KEY: ${UMAMI_API_KEY:-}
+      UMAMI_API_URL: ${UMAMI_API_URL:-http://umami:3000}
       # حالة النسخ الاحتياطي (تكتبها خدمة backup)؛ غيابها = الفحص skipped
       BACKUP_STATUS_FILE: /backups/status.json
     volumes:
@@ -121,6 +124,48 @@ services:
         condition: service_healthy
     networks: [internal]
 
+  # قياس الزيارات (Umami، بلا كوكيز): يُفعَّل بـ --profile analytics. قاعدته مستقلة عن قاعدة آفاق
+  # (لا تلمس RLS ولا النسخ الاحتياطي)، والتتبع يمر من البوابة على /u/ فلا يحتاج الموقع أصلاً خارجياً.
+  umami-db:
+    profiles: [analytics]
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?set in .env for --profile analytics}
+      POSTGRES_DB: umami
+    volumes:
+      - umamidata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U umami -d umami']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+
+  umami:
+    profiles: [analytics]
+    image: ${UMAMI_IMAGE:-ghcr.io/umami-software/umami:3}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@umami-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:?set in .env for --profile analytics}
+      # عنوان الزائر من البوابة (ترويسة Cloudflare)؛ يُستعمل للدولة ثم لا يُحفظ
+      CLIENT_IP_HEADER: x-real-ip
+      # معرّف الجلسة المجهول يتغير يومياً: لا ربط لزيارات الشخص عبر الأيام
+      SALT_ROTATION: day
+      DISABLE_TELEMETRY: 1
+      DISABLE_UPDATES: 1
+      # لا اتصالات خارجية من Umami (أيقونات المواقع وغيرها)
+      PRIVATE_MODE: 1
+    depends_on:
+      umami-db:
+        condition: service_healthy
+    ports:
+      # اللوحة فقط، على المضيف محلياً بلا نطاق عام: تُفتح بنفق SSH (ssh -L 3001:127.0.0.1:3001)؛ التتبع العام يمر من البوابة
+      - '127.0.0.1:${UMAMI_PORT:-3001}:3000'
+    networks: [internal]
+
   gateway:
     build:
       context: ..
@@ -132,6 +177,7 @@ services:
     networks: [internal]
 
 volumes:
+  umamidata:
   pgdata:
   uploads:
   backups:

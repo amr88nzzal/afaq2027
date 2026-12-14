@@ -9,12 +9,13 @@ import {
   parsePublicPath,
   publicPath,
   type Lang,
+  type ProgramLevel,
   type PublicRoute,
   type SiteSettings,
 } from '@afaq/shared';
 import type { Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
-import { getUniversity, listCountries } from '../catalog/service.js';
+import { getPublicProgram, getUniversity, listCountries } from '../catalog/service.js';
 import { getPost } from '../content/posts.js';
 import { loadSettings } from '../content/site.js';
 import { renderHead, type HeadInput } from './head.js';
@@ -51,6 +52,28 @@ const organizationLd = (settings: SiteSettings, origin: string, lang: Lang) => {
     ...(social.length > 0 && { sameAs: social }),
   };
 };
+
+/** اسم المرحلة في البيانات المنظّمة (مطابق لترجمة الواجهة catalog.levels) */
+const LEVEL_LABEL: Record<ProgramLevel, Record<Lang, string>> = {
+  foundation: { ar: 'سنة تأسيسية', en: 'Foundation' },
+  diploma: { ar: 'دبلوم', en: 'Diploma' },
+  bachelor: { ar: 'بكالوريوس', en: "Bachelor's" },
+  master: { ar: 'ماجستير', en: "Master's" },
+  phd: { ar: 'دكتوراه', en: 'PhD' },
+};
+
+const breadcrumbLd = (origin: string, lang: Lang, items: [string, string][]) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [[BRAND_NAME[lang], publicPath({ name: 'home' }, lang)], ...items].map(
+    ([name, path], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      item: `${origin}${path}`,
+    }),
+  ),
+});
 
 /**
  * يحسب وسوم الصفحة لمسار الطلب: الصفحات العامة بعنوانها ووصفها وروابطها البديلة،
@@ -169,6 +192,76 @@ export const resolveHead = async (
           status: 200,
         };
       }
+      case 'program': {
+        const p = await getPublicProgram(ctx, route.university, route.slug);
+        const name = pick(lang, p.nameAr, p.nameEn);
+        const uniName = pick(lang, p.university.nameAr, p.university.nameEn);
+        const level = LEVEL_LABEL[p.level][lang];
+        const description = pick(lang, p.descriptionAr, p.descriptionEn);
+        const title = lang === 'ar' ? `${name} في ${uniName}` : `${name} at ${uniName}`;
+        const logo = p.university.logoMediaId ? mediaUrl(p.university.logoMediaId) : null;
+        const uniUrl = `${origin}${publicPath({ name: 'university', slug: p.university.slug }, lang)}`;
+        return {
+          html: renderHead({
+            ...base,
+            paths,
+            title: fullTitle(title, brand),
+            description: clipText(description || `${level} · ${title}`),
+            image: logo ?? defaultImage,
+            jsonLd: [
+              {
+                '@context': 'https://schema.org',
+                '@type': 'Course',
+                name,
+                description: clipText(description || `${level} · ${title}`, 500),
+                inLanguage: 'en',
+                educationalLevel: level,
+                url: `${origin}${paths[lang]}`,
+                provider: {
+                  '@type': 'CollegeOrUniversity',
+                  name: uniName,
+                  url: uniUrl,
+                  address: { '@type': 'PostalAddress', addressCountry: p.university.countryCode },
+                },
+                ...(p.tuitionFee != null &&
+                  p.currency && {
+                    offers: {
+                      '@type': 'Offer',
+                      category: 'Paid',
+                      price: p.tuitionFee,
+                      priceCurrency: p.currency,
+                    },
+                  }),
+                hasCourseInstance: {
+                  '@type': 'CourseInstance',
+                  courseMode: p.studyMode === 'online' ? 'Online' : 'Onsite',
+                  ...(p.durationMonths && { courseWorkload: `P${p.durationMonths}M` }),
+                },
+              },
+              breadcrumbLd(origin, lang, [
+                [PAGE_META.programs[lang].title, publicPath({ name: 'programs' }, lang)],
+                [uniName, publicPath({ name: 'university', slug: p.university.slug }, lang)],
+                [name, paths[lang]],
+              ]),
+            ],
+          }),
+          status: 200,
+        };
+      }
+      case 'shortlist': {
+        // قائمة شخصية في متصفح الزائر: لا تُفهرس أبداً
+        const metaText = PAGE_META.shortlist[lang];
+        return {
+          html: renderHead({
+            ...base,
+            paths,
+            index: false,
+            title: fullTitle(metaText.title, brand),
+            description: metaText.description,
+          }),
+          status: 200,
+        };
+      }
       case 'article':
       case 'page': {
         const post = await getPost(ctx, { kind: route.name, slug: route.slug });
@@ -245,6 +338,7 @@ export const buildSitemap = async (ctx: Ctx, origin: string): Promise<string> =>
   const entries: Entry[] = [
     { route: { name: 'home' } },
     { route: { name: 'universities' } },
+    { route: { name: 'programs' } },
     { route: { name: 'articles' } },
     { route: { name: 'consultation' } },
     { route: { name: 'privacy' } },
@@ -260,6 +354,21 @@ export const buildSitemap = async (ctx: Ctx, origin: string): Promise<string> =>
     .execute();
   for (const u of unis)
     entries.push({ route: { name: 'university', slug: u.slug }, lastmod: u.updatedAt });
+  const programs = await ctx.trx
+    .selectFrom('programs as p')
+    .innerJoin('universities as u', 'u.id', 'p.universityId')
+    .select(['u.slug as university', 'p.slug', 'p.updatedAt'])
+    .where('p.isPublished', '=', true)
+    .where('u.isPublished', '=', true)
+    .orderBy('u.slug')
+    .orderBy('p.slug')
+    .execute();
+  for (const p of programs) {
+    entries.push({
+      route: { name: 'program', university: p.university, slug: p.slug },
+      lastmod: p.updatedAt,
+    });
+  }
   const posts = await ctx.trx
     .selectFrom('posts')
     .select(['kind', 'slug', 'updatedAt'])

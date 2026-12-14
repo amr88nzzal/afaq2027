@@ -7,6 +7,7 @@ import { api, apiGet } from '../../api/client';
 import { errorText } from '../../auth/errors';
 import { ApplicationForm } from '../../features/applications/ApplicationForm';
 import { notify } from '../../ui/notify';
+import { track } from '../../analytics';
 
 type Props = { programId?: string; universitySlug?: string };
 
@@ -20,8 +21,20 @@ const usePreselected = (programId?: string, universitySlug?: string) =>
     select: (u): PublicProgramRow | null => {
       const p = u.programs.find((x) => x.id === programId);
       if (!p) return null;
-      const { slug, nameAr, nameEn, countryCode, cityAr, cityEn } = u;
-      return { ...p, university: { slug, nameAr, nameEn, countryCode, cityAr, cityEn } };
+      const { slug, nameAr, nameEn, countryCode, cityAr, cityEn, logoMediaId, worldRanking } = u;
+      return {
+        ...p,
+        university: {
+          slug,
+          nameAr,
+          nameEn,
+          countryCode,
+          cityAr,
+          cityEn,
+          logoMediaId,
+          worldRanking,
+        },
+      };
     },
   });
 
@@ -34,6 +47,7 @@ export const NewApplicationPage = ({ programId, universitySlug }: Props = {}) =>
     mutationFn: (input: ApplicationInput) =>
       api.post<{ id: string }>('/api/v1/portal/applications', input),
     onSuccess: (data) => {
+      track('application_created');
       notify({ color: 'teal', message: t('portal.created') });
       void qc.invalidateQueries({ queryKey: ['portal'] });
       void navigate({ to: '/portal/applications/$id', params: { id: data.id } });

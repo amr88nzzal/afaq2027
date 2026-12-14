@@ -39,7 +39,7 @@ export const Panel = ({
   </Card>
 );
 
-const Empty = () => {
+export const Empty = () => {
   const { t } = useTranslation();
   return (
     <Text c="dimmed" size="sm" ta="center" py="xl">
@@ -49,7 +49,7 @@ const Empty = () => {
 };
 
 /** شريط نسبي مع رقمه: بديل مقروء للرسوم الصغيرة */
-const BarList = ({ items }: { items: { label: string; value: number }[] }) => {
+export const BarList = ({ items }: { items: { label: string; value: number }[] }) => {
   const max = Math.max(1, ...items.map((i) => i.value));
   if (!items.length) return <Empty />;
   return (

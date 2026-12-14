@@ -465,7 +465,7 @@ describe('الإعدادات', () => {
     expect((await request(app).get('/api/v1/admin/settings').set(as('editor'))).status).toBe(403);
     const res = await request(app).get('/api/v1/admin/settings').set(as('admin'));
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body.data).sort()).toEqual(['contact', 'seo', 'social']);
+    expect(Object.keys(res.body.data).sort()).toEqual(['analytics', 'contact', 'seo', 'social']);
   });
 
   it('حفظ بيانات التواصل يحوّل الفارغ null ويظهر للزائر', async () => {
@@ -499,6 +499,28 @@ describe('الإعدادات', () => {
       .set(as('admin'))
       .send({ whatsappMessageEn: 'x'.repeat(301) });
     expect(long.status).toBe(400);
+  });
+
+  it('قياس الزيارات: معرّف Umami بصيغة UUID فقط، ويصل للزائر', async () => {
+    const bad = await request(app)
+      .put('/api/v1/admin/settings/analytics')
+      .set(as('admin'))
+      .send({ enabled: true, umamiWebsiteId: '"><script>' });
+    expect(bad.status).toBe(400);
+    expect(
+      (await request(app).put('/api/v1/admin/settings/analytics').set(as('editor')).send({}))
+        .status,
+    ).toBe(403);
+    await request(app)
+      .put('/api/v1/admin/settings/analytics')
+      .set(as('admin'))
+      .send({ enabled: true, umamiWebsiteId: 'A1B2C3D4-0000-4000-8000-000000000001' })
+      .expect(204);
+    const site = await request(app).get('/api/v1/content/site');
+    expect(site.body.data.settings.analytics).toEqual({
+      enabled: true,
+      umamiWebsiteId: 'a1b2c3d4-0000-4000-8000-000000000001',
+    });
   });
 
   it('روابط التواصل https فقط، والمفتاح المجهول 400، وصورة المشاركة يجب أن تكون موجودة', async () => {

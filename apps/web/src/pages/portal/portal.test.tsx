@@ -91,7 +91,6 @@ const program: PublicProgramRow = {
   ieltsOverall: null,
   descriptionAr: null,
   descriptionEn: null,
-  isPublished: true,
   updatedAt: '2026-12-12T00:00:00Z',
   university: {
     slug: 'leeds',
@@ -100,6 +99,8 @@ const program: PublicProgramRow = {
     countryCode: 'GB',
     cityAr: null,
     cityEn: null,
+    logoMediaId: null,
+    worldRanking: null,
   },
 };
 

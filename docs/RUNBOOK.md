@@ -96,6 +96,19 @@ ALERT_EMAIL=you@amrodev.com          # يحتاج SMTP_URL
 
 الجلسات مرتبطة بالمضيف: سيسجّل الجميع الدخول مرة واحدة بعد النقل. روابط البريد القديمة (دعوات، تأكيد) تعمل عبر التحويل.
 
+## 4ب. قياس الزيارات (Umami)
+
+اختياري، بلا كوكيز. الخطوات الكاملة في [guide/articles/analytics.md](guide/articles/analytics.md):
+
+1. `.env`: `UMAMI_DB_PASSWORD` و`UMAMI_APP_SECRET` (`openssl rand -hex 32`)، و`UMAMI_PORT` (افتراضياً 3001).
+2. `$dc --profile analytics up -d --build` (تُضاف `--profile analytics` لكل `up` لاحق، وإلا تبقى الخدمة كما هي).
+3. اللوحة بلا نطاق (لا مضيف جديد على `amrodev.com`): من جهازك `ssh -N -L 3001:127.0.0.1:3001 <مستخدم>@<الخادم>` ثم افتح `http://localhost:3001`. غيّر كلمة مرور `admin/umami` فوراً.
+4. أنشئ الموقع في Umami والصق Website ID في الإدارة ← إعدادات الموقع ← قياس الزيارات.
+5. تحقق: `curl -fsS https://afaq2027.amrodev.com/u/script.js | head -c 80` يرجع JavaScript.
+6. قسم «الزيارات» في التقارير: Umami ← Settings ← API keys ← Create، ضع المفتاح في `.env` باسم `UMAMI_API_KEY` ثم `$dc up -d api`. بلا مفتاح يظهر في التقارير تنبيه «غير مفعّل» فقط.
+
+قاعدة Umami (`umamidata`) لا تدخل في النسخ الاحتياطي اليومي؛ فقدانها يفقد الإحصاءات فقط. لنسخها: `docker compose ... exec umami-db pg_dump -U umami umami | gzip > umami.sql.gz`.
+
 ## 5. قائمة أمان الخادم قبل الإطلاق
 
 يُنفَّذ مرة على الخادم (خارج الكود؛ نتائج فحص التطبيق في `docs/security/pentest-2026-12.md`):

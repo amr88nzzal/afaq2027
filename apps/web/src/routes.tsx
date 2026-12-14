@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { directorySearchSchema } from '@afaq/shared';
+import { directorySearchSchema, programSearchSchema, shortlistSearchSchema } from '@afaq/shared';
 import { ConsultationPage } from './pages/ConsultationPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ArticlesPage } from './site/ArticlesPage';
@@ -17,6 +17,9 @@ import { DestinationPage } from './site/DestinationPage';
 import { HomePage } from './site/HomePage';
 import { LangLayout } from './site/LangLayout';
 import { PostPage } from './site/PostPage';
+import { ProgramPage } from './site/programs/ProgramPage';
+import { ProgramsPage } from './site/programs/ProgramsPage';
+import { ShortlistPage } from './site/programs/ShortlistPage';
 import { UniversitiesPage } from './site/UniversitiesPage';
 import { UniversityPage } from './site/UniversityPage';
 import { RequireAuth } from './auth/RequireAuth';
@@ -184,6 +187,30 @@ const universityRoute = createRoute({
   component: function University() {
     const { slug } = universityRoute.useParams();
     return <UniversityPage key={slug} slug={slug} />;
+  },
+});
+const programsRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/programs',
+  validateSearch: programSearchSchema,
+  component: function Programs() {
+    return <ProgramsPage search={programsRoute.useSearch()} />;
+  },
+});
+const programRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/universities/$slug/programs/$program',
+  component: function Program() {
+    const { slug, program } = programRoute.useParams();
+    return <ProgramPage key={`${slug}/${program}`} university={slug} slug={program} />;
+  },
+});
+const shortlistRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/shortlist',
+  validateSearch: shortlistSearchSchema,
+  component: function Shortlist() {
+    return <ShortlistPage ids={shortlistRoute.useSearch().ids} />;
   },
 });
 const destinationRoute = createRoute({
@@ -585,6 +612,9 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     universitiesRoute,
     universityRoute,
+    programsRoute,
+    programRoute,
+    shortlistRoute,
     destinationRoute,
     articlesRoute,
     articleRoute,

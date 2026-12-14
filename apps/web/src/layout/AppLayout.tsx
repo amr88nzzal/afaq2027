@@ -31,8 +31,10 @@ import { useLangParam } from '../site/lang';
 import { FloatingDock } from './FloatingDock';
 import { hasAdminSideNav, isSiteAuthPath, SideNavContext } from './sideNav';
 import { SiteFrame } from '../site/SiteFrame';
+import { useAnalytics } from '../analytics';
 
 const NAV = [
+  { to: '/{-$lang}/programs', label: 'site.nav.programs' },
   { to: '/{-$lang}/universities', label: 'site.nav.universities' },
   { to: '/{-$lang}/articles', label: 'site.nav.articles' },
 ] as const;
@@ -71,6 +73,7 @@ export const AppLayout = () => {
   // الرأس الأخضر الداكن في الموقع العام: أزرار بيضاء
   const onDark = site ? 'white' : undefined;
   // في الصفحات العامة اللغة جزء من الرابط: التبديل ينتقل إلى الصفحة نفسها باللغة الأخرى
+  useAnalytics();
   const switchLang = async () => {
     const alt = alternatePath(pathname, next);
     await setLang(next);

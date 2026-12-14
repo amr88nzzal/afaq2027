@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { whatsappLink } from '@afaq/shared';
 import { usePublicSite } from '../site/api';
 import { CookieNotice } from './CookieNotice';
+import { track } from '../analytics';
 
 /**
  * زر «تحدّث معنا» على واتساب: الرقم والرسالة الجاهزة من إعدادات الموقع (التواصل)،
@@ -22,6 +23,7 @@ export const WhatsAppButton = () => {
       <Button
         component="a"
         href={href}
+        onClick={() => track('whatsapp_click')}
         target="_blank"
         rel="noopener noreferrer"
         color="whatsapp.5"

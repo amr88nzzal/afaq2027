@@ -23,6 +23,7 @@ import {
   type ProgramLevel,
   type ProgramRow,
 } from '@afaq/shared';
+import { track } from '../analytics';
 import { ApiError } from '../api/client';
 import { countryName } from '../features/applications/format';
 import { loc, monthName, money } from '../pages/admin/catalog/format';
@@ -63,7 +64,18 @@ const ProgramCard = ({ p, slug }: { p: PublicProgram; slug: string }) => {
           </Badge>
         </Group>
         <Title order={3} fz="lg" id={`p-${p.id}`}>
-          {loc(lang, p.nameAr, p.nameEn)}
+          <Anchor
+            renderRoot={(props) => (
+              <Link
+                {...props}
+                to="/{-$lang}/universities/$slug/programs/$program"
+                params={{ ...lp, slug, program: p.slug }}
+              />
+            )}
+            inherit
+          >
+            {loc(lang, p.nameAr, p.nameEn)}
+          </Anchor>
         </Title>
         {description && (
           <Text size="sm" c="dimmed" lineClamp={3}>
@@ -101,6 +113,7 @@ const ProgramCard = ({ p, slug }: { p: PublicProgram; slug: string }) => {
               />
             )}
             aria-describedby={`p-${p.id}`}
+            onClick={() => track('apply_click', { level: p.level, from: 'university' })}
           >
             {t('site.university.apply')}
           </Button>

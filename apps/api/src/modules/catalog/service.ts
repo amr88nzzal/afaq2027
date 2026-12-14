@@ -12,6 +12,7 @@ import {
   type ProgramLevel,
   type ProgramRow,
   type ProgramUpdate,
+  type PublicProgramDetail,
   type PublicProgramRow,
   type PublicProgramsQuery,
   type PublicUniversitiesQuery,
@@ -394,17 +395,72 @@ export const deleteProgram = async (ctx: Ctx, id: string) => {
   if (Number(res.numDeletedRows) === 0) throw notFound();
 };
 
-/** البحث العام في التخصصات المنشورة (RLS يخفي غير المنشور وجامعاته) */
+const PUBLIC_UNI_COLUMNS = [
+  'u.slug as uSlug',
+  'u.nameAr as uNameAr',
+  'u.nameEn as uNameEn',
+  'u.countryCode as uCountryCode',
+  'u.cityAr as uCityAr',
+  'u.cityEn as uCityEn',
+  'u.logoMediaId as uLogoMediaId',
+  'u.worldRanking as uWorldRanking',
+  'u.coverMediaId as uCoverMediaId',
+] as const;
+
+const publicProgramsBase = (ctx: Ctx) =>
+  ctx.trx.selectFrom('programs').innerJoin('universities as u', 'u.id', 'programs.universityId');
+
+type PublicProgramDb = ProgramDb & {
+  uSlug: string;
+  uNameAr: string;
+  uNameEn: string;
+  uCountryCode: string;
+  uCityAr: string | null;
+  uCityEn: string | null;
+  uLogoMediaId: string | null;
+  uWorldRanking: number | null;
+  uCoverMediaId: string | null;
+};
+
+const toPublicProgram = (r: PublicProgramDb): PublicProgramRow => {
+  const { isPublished, ...program } = toProgramRow(r);
+  void isPublished; // حقل إداري لا يظهر للعامة
+  return {
+    ...program,
+    university: {
+      slug: r.uSlug,
+      nameAr: r.uNameAr,
+      nameEn: r.uNameEn,
+      countryCode: r.uCountryCode.trim(),
+      cityAr: r.uCityAr,
+      cityEn: r.uCityEn,
+      logoMediaId: r.uLogoMediaId,
+      worldRanking: r.uWorldRanking,
+    },
+  };
+};
+
+/**
+ * البحث العام في التخصصات المنشورة (RLS يخفي غير المنشور وجامعاته عن الزائر).
+ * الفلاتر كلها اختيارية وتُدمج بـ AND؛ حد الرسوم وIELTS يستبعدان ما لم تُعرف قيمته.
+ */
 export const searchPrograms = async (
   ctx: Ctx,
   q: PublicProgramsQuery,
 ): Promise<{ rows: PublicProgramRow[]; total: number }> => {
-  let base = ctx.trx
-    .selectFrom('programs')
-    .innerJoin('universities as u', 'u.id', 'programs.universityId');
+  let base = publicProgramsBase(ctx);
   if (q.country) base = base.where('u.countryCode', '=', q.country);
+  if (q.university) base = base.where('u.slug', '=', q.university);
   if (q.level) base = base.where('programs.level', '=', q.level);
   if (q.field) base = base.where('programs.field', '=', q.field);
+  if (q.mode) base = base.where('programs.studyMode', '=', q.mode);
+  if (q.intake) base = base.where(sql<boolean>`${q.intake}::smallint = any(programs.intakes)`);
+  if (q.maxFee !== undefined && q.currency) {
+    base = base
+      .where('programs.tuitionFee', '<=', q.maxFee)
+      .where('programs.currency', '=', q.currency);
+  }
+  if (q.ielts !== undefined) base = base.where('programs.ieltsOverall', '<=', String(q.ielts));
   if (q.search) {
     const term = escapeLike(q.search);
     base = base.where((eb) =>
@@ -419,35 +475,74 @@ export const searchPrograms = async (
   const total = await base
     .select((eb) => eb.fn.countAll<string>().as('n'))
     .executeTakeFirstOrThrow();
-  const rows = await base
-    .selectAll('programs')
-    .select([
-      'u.slug as uSlug',
-      'u.nameAr as uNameAr',
-      'u.nameEn as uNameEn',
-      'u.countryCode as uCountryCode',
-      'u.cityAr as uCityAr',
-      'u.cityEn as uCityEn',
-    ])
-    .orderBy('u.isFeatured', 'desc')
-    .orderBy('u.nameEn')
-    .orderBy(levelOrder)
+  let ordered = base.selectAll('programs').select(PUBLIC_UNI_COLUMNS);
+  switch (q.sort) {
+    case 'fee_asc':
+      ordered = ordered.orderBy(sql`programs.tuition_fee asc nulls last`);
+      break;
+    case 'fee_desc':
+      ordered = ordered.orderBy(sql`programs.tuition_fee desc nulls last`);
+      break;
+    case 'ielts_asc':
+      ordered = ordered.orderBy(sql`programs.ielts_overall asc nulls last`);
+      break;
+    case 'name':
+      ordered = ordered.orderBy('programs.nameEn');
+      break;
+    default:
+      ordered = ordered.orderBy('u.isFeatured', 'desc').orderBy('u.nameEn').orderBy(levelOrder);
+  }
+  const rows = await ordered
+    // ترتيب ثابت للصفحات المتتالية
     .orderBy('programs.nameEn')
+    .orderBy('programs.id')
     .limit(q.pageSize)
     .offset((q.page - 1) * q.pageSize)
     .execute();
+  return { rows: rows.map(toPublicProgram), total: Number(total.n) };
+};
+
+/** تخصصات القائمة المختصرة بالمعرّفات، بترتيب الطلب؛ غير المنشور يسقط بصمت */
+export const programsByIds = async (ctx: Ctx, ids: string[]): Promise<PublicProgramRow[]> => {
+  const rows = await publicProgramsBase(ctx)
+    .selectAll('programs')
+    .select(PUBLIC_UNI_COLUMNS)
+    .where('programs.id', 'in', ids)
+    .execute();
+  const byId = new Map(rows.map((r) => [r.id, toPublicProgram(r)]));
+  return ids.map((id) => byId.get(id)).filter((p): p is PublicProgramRow => !!p);
+};
+
+/** صفحة التخصص العامة: بالجامعة ومعرّف رابط التخصص، مع حتى 4 تخصصات أخرى من الجامعة */
+export const getPublicProgram = async (
+  ctx: Ctx,
+  universitySlug: string,
+  programSlug: string,
+): Promise<PublicProgramDetail> => {
+  const row = await publicProgramsBase(ctx)
+    .selectAll('programs')
+    .select(PUBLIC_UNI_COLUMNS)
+    .where('u.slug', '=', universitySlug)
+    .where('programs.slug', '=', programSlug)
+    .executeTakeFirst();
+  // المسودة لا تظهر حتى للموظف هنا: الصفحة العامة للمنشور فقط
+  if (!row || !row.isPublished) throw notFound();
+  const related = await publicProgramsBase(ctx)
+    .selectAll('programs')
+    .select(PUBLIC_UNI_COLUMNS)
+    .where('programs.universityId', '=', row.universityId)
+    .where('programs.id', '!=', row.id)
+    .where('programs.isPublished', '=', true)
+    // نفس المرحلة أولاً ثم نفس المجال
+    .orderBy(sql`(programs.level = ${row.level}) desc`)
+    .orderBy(sql`(programs.field = ${row.field}) desc`)
+    .orderBy('programs.nameEn')
+    .limit(4)
+    .execute();
+  const program = toPublicProgram(row);
   return {
-    rows: rows.map((r) => ({
-      ...toProgramRow(r),
-      university: {
-        slug: r.uSlug,
-        nameAr: r.uNameAr,
-        nameEn: r.uNameEn,
-        countryCode: r.uCountryCode.trim(),
-        cityAr: r.uCityAr,
-        cityEn: r.uCityEn,
-      },
-    })),
-    total: Number(total.n),
+    ...program,
+    university: { ...program.university, coverMediaId: row.uCoverMediaId },
+    related: related.map(toPublicProgram),
   };
 };

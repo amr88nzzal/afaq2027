@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Me, Permission, ReportDashboard } from '@afaq/shared';
+import type { Me, Permission, ReportDashboard, VisitsReport } from '@afaq/shared';
 import { App } from '../../App';
 import { authStore } from '../../auth/store';
 import { setLang } from '../../i18n';
@@ -67,6 +67,44 @@ const dashboard: ReportDashboard = {
   inquiriesByStatus: [{ status: 'converted', count: 20 }],
 };
 
+const visitsReady: VisitsReport = {
+  configured: true,
+  range: { from: '2026-01-01', to: '2026-03-31', tz: 'UTC' },
+  totals: {
+    visitors: 400,
+    visits: 500,
+    pageviews: 1200,
+    bounceRate: 40,
+    avgVisitSeconds: 95,
+    previous: { visitors: 320, visits: 450, pageviews: 1300 },
+  },
+  series: [
+    { date: '2026-01-01', pageviews: 600, visitors: 200 },
+    { date: '2026-01-02', pageviews: 600, visitors: 200 },
+  ],
+  pages: [{ key: '/programs', count: 300 }],
+  programs: [
+    {
+      key: '/universities/leeds/programs/mba',
+      count: 42,
+      nameAr: 'ماجستير إدارة الأعمال',
+      nameEn: 'MBA',
+      universityAr: 'جامعة ليدز',
+      universityEn: 'University of Leeds',
+    },
+  ],
+  referrers: [{ key: 'google.com', count: 90 }],
+  utmSources: [{ key: 'instagram', count: 30 }],
+  utmCampaigns: [],
+  countries: [{ key: 'SA', count: 150 }],
+  devices: [{ key: 'mobile', count: 280 }],
+  events: [
+    { key: 'apply_click', count: 40 },
+    { key: 'register', count: 20 },
+  ],
+};
+let visits: VisitsReport = visitsReady;
+
 let user: Me;
 const calls: string[] = [];
 
@@ -80,6 +118,7 @@ beforeEach(async () => {
   authStore.reset();
   calls.length = 0;
   user = me(['reports.read', 'applications.read']);
+  visits = visitsReady;
   await setLang('ar');
   URL.createObjectURL = vi.fn(() => 'blob:x');
   URL.revokeObjectURL = vi.fn();
@@ -92,6 +131,7 @@ beforeEach(async () => {
       }
       if (url.startsWith('/api/v1/admin/reports/dashboard'))
         return Response.json({ data: dashboard });
+      if (url.startsWith('/api/v1/admin/reports/visits')) return Response.json({ data: visits });
       if (url.startsWith('/api/v1/admin/reports/export/')) {
         return new Response('﻿"a"\r\n', { headers: { 'content-type': 'text/csv' } });
       }
@@ -159,6 +199,37 @@ describe('المؤشرات والتقارير', () => {
     expect(screen.queryByRole('article', { name: 'تأشيرات صادرة' })).toBeNull();
     const { from } = presetRange('30');
     expect(calls.some((c) => c.includes(`from=${from}`))).toBe(true);
+  });
+
+  it('قسم الزيارات: أرقام Umami والتغير والتخصصات والقمع', async () => {
+    renderAt('/admin/reports');
+    expect(await screen.findByRole('heading', { name: 'الزيارات', level: 2 })).toBeVisible();
+    const visitors = await screen.findByRole('article', { name: 'الزوار' });
+    expect(within(visitors).getByText('400')).toBeInTheDocument();
+    expect(within(visitors).getByText('\u2066+25%\u2069 عن الفترة السابقة')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('article', { name: 'مشاهدات الصفحات' })).getByText(
+        '\u2066-8%\u2069 عن الفترة السابقة',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('article', { name: 'متوسط مدة الزيارة' })).getByText('1:35'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ماجستير إدارة الأعمال' })).toHaveAttribute(
+      'href',
+      '/universities/leeds/programs/mba',
+    );
+    expect(screen.getByText('ضغط «قدّم الآن» (10%)')).toBeInTheDocument();
+    expect(screen.getByText('المملكة العربية السعودية')).toBeInTheDocument();
+    expect(screen.getByText('جوال')).toBeInTheDocument();
+    expect(calls.some((c) => c.startsWith('/api/v1/admin/reports/visits?from='))).toBe(true);
+  });
+
+  it('قسم الزيارات غير المضبوط يشرح الخطوة التالية', async () => {
+    visits = { configured: false, reason: 'no_api_key' };
+    renderAt('/admin/reports');
+    expect(await screen.findByText('مفتاح واجهة Umami غير مضبوط على الخادم')).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'الزوار' })).toBeNull();
   });
 
   it('لا مخالفات axe', async () => {

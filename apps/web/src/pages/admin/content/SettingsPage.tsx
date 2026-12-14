@@ -74,6 +74,8 @@ const Section = <K extends SettingsKey>({
   );
 };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const SOCIAL = ['facebook', 'instagram', 'x', 'linkedin', 'youtube', 'tiktok', 'telegram'] as const;
 
 export const SettingsPage = () => {
@@ -95,6 +97,7 @@ export const SettingsPage = () => {
             <Tabs.Tab value="contact">{t('admin.content.contact')}</Tabs.Tab>
             <Tabs.Tab value="social">{t('admin.content.social')}</Tabs.Tab>
             <Tabs.Tab value="seo">{t('admin.content.seo')}</Tabs.Tab>
+            <Tabs.Tab value="analytics">{t('admin.content.analytics')}</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="contact">
             <Section group="contact" initial={data.contact}>
@@ -253,6 +256,41 @@ export const SettingsPage = () => {
                   />
                 </>
               )}
+            </Section>
+          </Tabs.Panel>
+          <Tabs.Panel value="analytics">
+            <Section group="analytics" initial={data.analytics}>
+              {(field, values, set) => {
+                const id =
+                  typeof values['umamiWebsiteId'] === 'string'
+                    ? values['umamiWebsiteId'].trim()
+                    : '';
+                return (
+                  <>
+                    <Text size="sm" c="dimmed">
+                      {t('admin.content.analyticsHint')}
+                    </Text>
+                    <Switch
+                      label={t('admin.content.analyticsEnabled')}
+                      checked={values['enabled'] === true}
+                      onChange={(e) => set('enabled', e.currentTarget.checked)}
+                    />
+                    <TextInput
+                      label={t('admin.content.umamiWebsiteId')}
+                      description={t('admin.content.umamiWebsiteIdHint')}
+                      dir="ltr"
+                      maxLength={36}
+                      maw={420}
+                      {...field('umamiWebsiteId')}
+                      error={
+                        id !== '' && !UUID_RE.test(id)
+                          ? t('admin.content.umamiWebsiteIdInvalid')
+                          : undefined
+                      }
+                    />
+                  </>
+                );
+              }}
             </Section>
           </Tabs.Panel>
         </Tabs>

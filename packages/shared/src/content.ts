@@ -261,6 +261,15 @@ export const SETTINGS_SCHEMAS = {
     /** السماح لمحركات البحث بالفهرسة؛ مغلق افتراضياً حتى ينتقل الموقع إلى نطاقه النهائي */
     allowIndexing: z.boolean().nullish(),
   }),
+  /**
+   * قياس الزيارات بـ Umami ذاتي الاستضافة (بلا كوكيز ولا تخزين في المتصفح). يعمل فقط حين
+   * يُفعَّل ويُضبط معرّف الموقع، ولا يُحمَّل في الإدارة والبوابة.
+   */
+  analytics: z.object({
+    enabled: z.boolean().nullish(),
+    /** معرّف الموقع من لوحة Umami (Settings ← Websites) */
+    umamiWebsiteId: z.string().trim().toLowerCase().uuid().or(z.literal('')).nullish(),
+  }),
 } as const;
 export type SettingsKey = keyof typeof SETTINGS_SCHEMAS;
 export const SETTINGS_KEYS = Object.keys(SETTINGS_SCHEMAS) as SettingsKey[];

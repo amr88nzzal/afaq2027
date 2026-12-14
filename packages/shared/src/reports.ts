@@ -113,3 +113,64 @@ export type ReportDashboard = {
 /** نسبة مئوية مقرّبة لرقم عشري واحد؛ المقام صفر = null */
 export const percent = (part: number, whole: number): number | null =>
   whole > 0 ? Math.round((part / whole) * 1000) / 10 : null;
+
+/** أحداث التحويل التي يرسلها الموقع إلى Umami (مطابقة لـ apps/web/src/analytics) */
+export const VISIT_EVENTS = [
+  'program_search',
+  'shortlist_add',
+  'compare_view',
+  'apply_click',
+  'consultation_click',
+  'whatsapp_click',
+  'register',
+  'consultation_booked',
+  'inquiry_sent',
+  'application_created',
+] as const;
+export type VisitEvent = (typeof VISIT_EVENTS)[number];
+
+/** قمع الزيارات: الزوار ثم أحداث التحويل بالترتيب */
+export const VISIT_FUNNEL = [
+  'program_search',
+  'apply_click',
+  'register',
+  'application_created',
+] as const;
+
+type Totals = { visitors: number; visits: number; pageviews: number };
+export type MetricRow = { key: string; count: number };
+
+/**
+ * قسم «الزيارات» في التقارير: أرقام Umami يجلبها الخادم بمفتاح API سري.
+ * configured=false: القياس مطفأ أو لم يُضبط المفتاح (reason يشرح أيهما).
+ */
+export type VisitsReport =
+  | { configured: false; reason: 'disabled' | 'no_api_key' }
+  | {
+      configured: true;
+      range: { from: string; to: string; tz: string };
+      totals: Totals & {
+        /** نسبة الزيارات بصفحة واحدة بلا حدث (0..100)، أو null بلا زيارات */
+        bounceRate: number | null;
+        /** متوسط مدة الزيارة بالثواني */
+        avgVisitSeconds: number | null;
+        /** الفترة السابقة بالطول نفسه للمقارنة */
+        previous: Totals;
+      };
+      /** يومي (أو شهري لفترة أطول من 92 يوماً): date بصيغة YYYY-MM-DD أو YYYY-MM */
+      series: { date: string; pageviews: number; visitors: number }[];
+      pages: MetricRow[];
+      /** صفحات التخصصات بأسمائها (الاسم null لتخصص حُذف أو أُلغي نشره) */
+      programs: (MetricRow & {
+        nameAr: string | null;
+        nameEn: string | null;
+        universityAr: string | null;
+        universityEn: string | null;
+      })[];
+      referrers: MetricRow[];
+      utmSources: MetricRow[];
+      utmCampaigns: MetricRow[];
+      countries: MetricRow[];
+      devices: MetricRow[];
+      events: MetricRow[];
+    };

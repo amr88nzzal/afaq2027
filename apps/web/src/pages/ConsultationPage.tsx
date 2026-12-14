@@ -36,6 +36,7 @@ import { localZone, whenText } from '../features/consultations/format';
 import { SlotPicker } from '../features/consultations/SlotPicker';
 import { useLangParam } from '../site/lang';
 import { usePageMeta } from '../site/head';
+import { track } from '../analytics';
 
 const EMPTY = {
   fullName: '',
@@ -98,6 +99,10 @@ export const ConsultationPage = () => {
       ).data,
     onSuccess: (data) => {
       setDone(data);
+      track(
+        data.meeting ? 'consultation_booked' : 'inquiry_sent',
+        form.destination ? { destination: form.destination } : undefined,
+      );
       window.scrollTo({ top: 0 });
     },
     onError: (err) => {
