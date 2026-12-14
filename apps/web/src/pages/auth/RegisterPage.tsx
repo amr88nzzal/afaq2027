@@ -16,6 +16,7 @@ import { errorText } from '../../auth/errors';
 import { authStore } from '../../auth/store';
 import { PrivacyConsent } from './AcceptInvitePage';
 import { safeRedirect } from './LoginPage';
+import { track } from '../../analytics';
 
 /** redirect: الصفحة التي طلبها الزائر قبل التسجيل (مثل «قدّم الآن» على تخصص) فيعود إليها بعده */
 export const RegisterPage = ({ redirect }: { redirect?: string }) => {
@@ -48,6 +49,7 @@ export const RegisterPage = ({ redirect }: { redirect?: string }) => {
         acceptPrivacy: true,
         locale: i18n.language === 'en' ? 'en' : 'ar',
       });
+      track('register');
       await navigate({ to: safeRedirect(redirect, '/portal') });
     } catch (err) {
       setError(errorText(t, err));

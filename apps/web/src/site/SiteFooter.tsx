@@ -83,6 +83,12 @@ export const SiteFooter = () => {
             </Title>
             <Anchor
               size="sm"
+              renderRoot={(p) => <Link {...p} to="/{-$lang}/programs" params={lp} />}
+            >
+              {t('site.nav.programs')}
+            </Anchor>
+            <Anchor
+              size="sm"
               renderRoot={(p) => <Link {...p} to="/{-$lang}/universities" params={lp} />}
             >
               {t('site.nav.universities')}

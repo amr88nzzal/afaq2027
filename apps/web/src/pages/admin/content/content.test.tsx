@@ -93,6 +93,7 @@ const settings: SiteSettings = {
   contact: { email: 'info@afaq.test', phone: null },
   social: {},
   seo: {},
+  analytics: {},
 };
 
 let user: Me;

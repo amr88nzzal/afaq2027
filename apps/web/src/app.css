@@ -269,6 +269,30 @@ table:dir(rtl)
   border-radius: var(--mantine-radius-md);
 }
 
+/* أزرار داخل البطاقة فوق الرابط الممتد (حفظ التخصص) */
+.site-card-action {
+  position: relative;
+  z-index: 1;
+}
+.site-program-title {
+  margin: 0;
+  font-size: inherit;
+  line-height: 1.4;
+}
+
+/* جدول المقارنة: العمود الأول (اسم الصف) ثابت عند التمرير الأفقي */
+.compare-table th[scope='row'] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+  min-width: 8rem;
+}
+.compare-table td {
+  min-width: 13rem;
+  vertical-align: top;
+}
+
 /* غلاف البطاقة: صورة حقيقية أو خلفية teal بالشعار */
 .site-cover {
   position: relative;

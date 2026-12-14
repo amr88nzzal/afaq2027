@@ -423,7 +423,8 @@ type PublicProgramDb = ProgramDb & {
 };
 
 const toPublicProgram = (r: PublicProgramDb): PublicProgramRow => {
-  const { isPublished: _p, ...program } = toProgramRow(r);
+  const { isPublished, ...program } = toProgramRow(r);
+  void isPublished; // حقل إداري لا يظهر للعامة
   return {
     ...program,
     university: {

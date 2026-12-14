@@ -6,6 +6,9 @@ import type {
   PublicPostSummary,
   PublicSite,
   PostKind,
+  ProgramSearch,
+  PublicProgramDetail,
+  PublicProgramRow,
   UniversityDetail,
   UniversityRow,
 } from '@afaq/shared';
@@ -85,5 +88,54 @@ export const usePost = (kind: PostKind, slug: string) =>
     queryKey: ['public', 'post', kind, slug],
     queryFn: () => apiGet<PublicPost>(`/api/v1/content/posts/${kind}/${slug}`),
     retry: false,
+    ...PUBLIC,
+  });
+
+export const PROGRAMS_PAGE_SIZE = 24;
+
+/** بحث التخصصات بمعاملات الرابط نفسها؛ حد الرسوم يُرسل بعملة الدولة المختارة */
+export const usePrograms = (q: ProgramSearch, currency: string | undefined) => {
+  const params = new URLSearchParams({
+    page: String(q.page ?? 1),
+    pageSize: String(PROGRAMS_PAGE_SIZE),
+  });
+  if (q.q) params.set('search', q.q);
+  for (const k of ['country', 'level', 'field', 'mode', 'university', 'sort'] as const) {
+    const v = q[k];
+    if (v) params.set(k, v);
+  }
+  if (q.intake) params.set('intake', String(q.intake));
+  if (q.ielts) params.set('ielts', String(q.ielts));
+  if (q.maxFee !== undefined && currency) {
+    params.set('maxFee', String(q.maxFee));
+    params.set('currency', currency);
+  }
+  return useQuery({
+    queryKey: ['public', 'programs', params.toString()],
+    queryFn: () =>
+      apiRequest<PublicProgramRow[], Paged<never>['meta']>(
+        'GET',
+        `/api/v1/catalog/programs?${params}`,
+      ) as Promise<Paged<PublicProgramRow>>,
+    placeholderData: keepPreviousData,
+    ...PUBLIC,
+  });
+};
+
+export const useProgram = (university: string, slug: string) =>
+  useQuery({
+    queryKey: ['public', 'program', university, slug],
+    queryFn: () =>
+      apiGet<PublicProgramDetail>(`/api/v1/catalog/universities/${university}/programs/${slug}`),
+    retry: false,
+    ...PUBLIC,
+  });
+
+export const useProgramsByIds = (ids: string[]) =>
+  useQuery({
+    queryKey: ['public', 'programs-ids', ids.join(',')],
+    queryFn: () => apiGet<PublicProgramRow[]>(`/api/v1/catalog/programs?ids=${ids.join(',')}`),
+    enabled: ids.length > 0,
+    placeholderData: keepPreviousData,
     ...PUBLIC,
   });

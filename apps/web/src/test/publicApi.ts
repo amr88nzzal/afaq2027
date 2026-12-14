@@ -6,6 +6,7 @@ export const SITE: PublicSite = {
     contact: { email: 'info@afaq.test', phone: '+44 20 0000 0000', whatsapp: '+447700900000' },
     social: { instagram: 'https://instagram.com/afaq' },
     seo: {},
+    analytics: {},
   },
   blocks: [],
 };
