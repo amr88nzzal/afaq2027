@@ -116,7 +116,9 @@ export const UniversityDetailPage = ({ id }: { id: string }) => {
       {back}
       <Group justify="space-between" align="start">
         <Stack gap={4}>
-          <Title order={2}>{name}</Title>
+          <Title order={1} size="h2">
+            {name}
+          </Title>
           <Text c="dimmed">
             {[loc(lang, u.cityAr, u.cityEn), country && loc(lang, country.nameAr, country.nameEn)]
               .filter(Boolean)
@@ -169,7 +171,9 @@ export const UniversityDetailPage = ({ id }: { id: string }) => {
       )}
 
       <Group justify="space-between">
-        <Title order={3}>{t('admin.catalog.programs')}</Title>
+        <Title order={2} size="h3">
+          {t('admin.catalog.programs')}
+        </Title>
         {manage && (
           <Button onClick={() => setProgram('new')}>{t('admin.catalog.addProgram')}</Button>
         )}

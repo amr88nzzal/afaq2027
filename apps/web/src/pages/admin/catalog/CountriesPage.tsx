@@ -52,7 +52,9 @@ export const CountriesPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.catalog.countries')}</Title>
+        <Title order={1} size="h2">
+          {t('admin.catalog.countries')}
+        </Title>
         {manage && (
           <Button onClick={() => setEditing('new')}>{t('admin.catalog.addCountry')}</Button>
         )}

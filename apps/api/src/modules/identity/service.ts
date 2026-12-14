@@ -15,10 +15,11 @@ import {
 import type { Db } from '../../db/index.js';
 import { audit, withActor, type Actor, type Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
+import { revokeAllSessions } from './sessions.js';
 import type { SecretBox } from '../../shared/secrets.js';
 import { enqueueNotification } from '../notifications/outbox.js';
 import { issueAccountToken } from './account-tokens.js';
-import { authPolicy, invalidateAuthCache } from './auth-cache.js';
+import { authPolicy } from './auth-cache.js';
 import { checkPasswordPolicy, dummyVerify, hashPassword, verifyPassword } from './password.js';
 import { generateOpaqueToken, sha256, signAccessToken, signMfaToken } from './tokens.js';
 
@@ -404,15 +405,10 @@ export const changePassword = async (
       })
       .where('id', '=', user.id)
       .execute();
-    await ctx.trx
-      .updateTable('refreshTokens')
-      .set({ revokedAt: new Date() })
-      .where('userId', '=', user.id)
-      .where('revokedAt', 'is', null)
-      .execute();
+    // يُبطل الجلسات الأخرى وتوكناتها، ثم جلسة جديدة لهذا الجهاز بالرقم الجديد
+    const permissionsVersion = await revokeAllSessions(ctx, user.id);
     await audit(ctx, { action: 'password_changed', entity: 'users', entityId: user.id });
     await enqueueNotification(ctx, user.id, 'password_changed');
-    invalidateAuthCache(user.id);
-    return issueSession(ctx, settings, user, client);
+    return issueSession(ctx, settings, { ...user, permissionsVersion }, client);
   });
 };

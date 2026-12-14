@@ -12,7 +12,9 @@ const Snapshot = () => {
   return (
     <Stack gap="sm">
       <Group justify="space-between">
-        <Title order={3}>{t('admin.reports.snapshot')}</Title>
+        <Title order={2} size="h3">
+          {t('admin.reports.snapshot')}
+        </Title>
         <Anchor component={Link} to="/admin/reports">
           {t('admin.reports.viewAll')}
         </Anchor>
@@ -27,7 +29,9 @@ export const AdminHomePage = () => {
   const { user } = useAuth();
   return (
     <Stack>
-      <Title order={2}>{t('admin.title')}</Title>
+      <Title order={1} size="h2">
+        {t('admin.title')}
+      </Title>
       <Text>{t('admin.welcome', { name: user?.fullName ?? '' })}</Text>
       {can(user, 'reports.read') && <Snapshot />}
     </Stack>

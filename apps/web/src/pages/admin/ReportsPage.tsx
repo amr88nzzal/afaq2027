@@ -66,7 +66,9 @@ export const ReportsPage = () => {
   return (
     <Stack>
       <div>
-        <Title order={2}>{t('admin.reports.title')}</Title>
+        <Title order={1} size="h2">
+          {t('admin.reports.title')}
+        </Title>
         <Text c="dimmed" size="sm">
           {t('admin.reports.subtitle', { tz: browserTimeZone() })}
         </Text>

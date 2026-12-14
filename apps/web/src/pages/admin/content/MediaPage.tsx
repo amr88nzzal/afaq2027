@@ -71,7 +71,9 @@ export const MediaPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.content.media')}</Title>
+        <Title order={1} size="h2">
+          {t('admin.content.media')}
+        </Title>
         <FileButton
           multiple
           accept={MEDIA_ACCEPT.join(',')}

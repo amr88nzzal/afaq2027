@@ -95,6 +95,9 @@ export const createAuthenticate =
         cache.set(claims.userId, snap);
       }
       if (!snap.active) throw unauthorized();
+      // توكن صادر قبل تغيير كلمة المرور أو الأدوار أو إبطال الجلسات: يُرفض فوراً بدل بقائه
+      // صالحاً حتى انتهائه (15 دقيقة)، والواجهة تجدده تلقائياً من كوكي التحديث إن بقي صالحاً
+      if (claims.permissionsVersion < snap.permissionsVersion) throw unauthorized();
       if (snap.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.has(pathOf(req.originalUrl))) {
         throw new AppError('PASSWORD_CHANGE_REQUIRED', 403, 'يجب تغيير كلمة المرور المؤقتة أولاً');
       }

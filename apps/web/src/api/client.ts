@@ -47,16 +47,30 @@ export const apiGet = async <T>(path: string): Promise<T> => {
 const NO_RETRY = /^\/api\/v1\/auth\/(staff|student|refresh|logout)/;
 
 let refreshing: Promise<Session | null> | null = null;
+
+/**
+ * تجديد واحد في كل المتصفح لا في التبويب فقط: رمز التحديث يتبدّل مع كل استعمال، فلو أرسلته
+ * تبويبات عدة معاً (استعادة المتصفح لتبويباته مثلاً) لعُدّ إعادة استعمال وأُبطلت الجلسة كلها.
+ * قفل Web Locks يجعل التبويب التالي ينتظر ثم يرسل الكوكي الجديد.
+ */
+const withRefreshLock = <T>(fn: () => Promise<T>): Promise<T> =>
+  typeof navigator !== 'undefined' && navigator.locks?.request
+    ? (navigator.locks.request('afaq-auth-refresh', fn) as Promise<T>)
+    : fn();
+
 /** يجدد الجلسة من كوكي التحديث؛ طلب واحد مهما تزامنت الاستدعاءات */
 export const refreshSession = (): Promise<Session | null> => {
   refreshing ??= (async () => {
     try {
-      const res = await fetch('/api/v1/auth/refresh', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { accept: 'application/json' },
-      });
-      if (!res.ok) {
+      const res = await withRefreshLock(() =>
+        fetch('/api/v1/auth/refresh', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { accept: 'application/json' },
+        }),
+      );
+      // 204 = لا جلسة أصلاً (زائر)
+      if (!res.ok || res.status === 204) {
         setAccessToken(null);
         onSession?.(null);
         return null;

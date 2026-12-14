@@ -108,7 +108,9 @@ export const PortalMeetingsPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={3}>{t('consultations.portal.title')}</Title>
+        <Title order={2} size="h3">
+          {t('consultations.portal.title')}
+        </Title>
         <Button
           leftSection={<IconCalendarPlus size={18} aria-hidden />}
           onClick={() => setBooking(true)}

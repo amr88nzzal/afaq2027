@@ -60,7 +60,9 @@ export const PortalLayout = () => {
       <Container size="lg" px={0}>
         <Stack>
           <div>
-            <Title order={2}>{t('portal.title')}</Title>
+            <Title order={1} size="h2">
+              {t('portal.title')}
+            </Title>
             <Text c="dimmed">{t('portal.welcome', { name: auth.user?.fullName ?? '' })}</Text>
           </div>
           <PortalNav />

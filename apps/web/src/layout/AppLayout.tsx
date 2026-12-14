@@ -22,7 +22,7 @@ import {
 } from '@tabler/icons-react';
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
-import { alternatePath, parsePublicPath } from '@afaq/shared';
+import { alternatePath, fullTitle, parsePublicPath } from '@afaq/shared';
 import { authStore, useAuth } from '../auth/store';
 import { useTranslation } from 'react-i18next';
 import { setLang, type Lang } from '../i18n';
@@ -64,10 +64,25 @@ export const AppLayout = () => {
     if (alt) await navigate({ to: alt as '/', search: true as never, replace: false });
     void authStore.saveLocale(next);
   };
-  // الصفحات العامة تضع عنوانها بنفسها (usePageMeta)، وغيرها باسم الموقع
+  // الصفحات العامة تضع عنوانها بنفسها (usePageMeta). غيرها (الإدارة والبوابة والدخول) يأخذ
+  // عنوان التبويب من عنوان الصفحة الظاهر (WCAG 2.4.2)، ويتبعه حين تصل البيانات أو تتغير اللغة.
+  // البوابة عنوانها الثابت h1 «بوابة الطالب»، فالقسم من أول h2.
   useEffect(() => {
-    if (!isPublic) document.title = t('app.name');
-  }, [isPublic, t]);
+    if (isPublic) return;
+    const brand = t('app.name');
+    const portal = pathname.startsWith('/portal');
+    const update = () => {
+      const main = document.querySelector('main') ?? document.body;
+      const el = (portal && main.querySelector('h2')) || main.querySelector('h1, h2');
+      const heading = el?.textContent?.trim();
+      const title = heading && heading !== brand ? fullTitle(heading, brand) : brand;
+      if (document.title !== title) document.title = title;
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [isPublic, t, pathname]);
   // يستعيد الجلسة مرة عند فتح التطبيق (كوكي التحديث)
   useEffect(() => {
     void authStore.restore();

@@ -70,7 +70,7 @@ export const PostsPage = ({ kind }: { kind: PostKind }) => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>
+        <Title order={1} size="h2">
           {t(kind === 'page' ? 'admin.content.pages' : 'admin.content.articles')}
         </Title>
         <Button renderRoot={(props) => <Link {...props} to={detail} params={{ id: 'new' }} />}>

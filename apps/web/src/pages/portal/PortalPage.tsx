@@ -39,7 +39,9 @@ export const PortalPage = () => {
         </Alert>
       )}
       <Group justify="space-between">
-        <Title order={3}>{t('portal.myApplications')}</Title>
+        <Title order={2} size="h3">
+          {t('portal.myApplications')}
+        </Title>
         <Button
           component={Link}
           to="/portal/applications/new"

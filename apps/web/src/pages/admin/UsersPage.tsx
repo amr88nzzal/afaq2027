@@ -95,7 +95,9 @@ export const UsersPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.users.title')}</Title>
+        <Title order={1} size="h2">
+          {t('admin.users.title')}
+        </Title>
         {manage && <Button onClick={() => setEditing('new')}>{t('admin.users.add')}</Button>}
       </Group>
       {/* الموظفون فقط: حسابات الطلاب تُدار من شاشة «الطلاب» */}
@@ -112,7 +114,7 @@ export const UsersPage = () => {
         }}
         maw={420}
       />
-      <Table.ScrollContainer minWidth={700}>
+      <Table.ScrollContainer minWidth={1000}>
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>

@@ -48,7 +48,9 @@ export const ApplicationsPage = () => {
 
   return (
     <Stack>
-      <Title order={2}>{t('admin.applications.title')}</Title>
+      <Title order={1} size="h2">
+        {t('admin.applications.title')}
+      </Title>
       <Group align="end">
         <TextInput
           label={t('admin.applications.search')}

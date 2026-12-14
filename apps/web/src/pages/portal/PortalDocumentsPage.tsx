@@ -14,7 +14,9 @@ export const PortalDocumentsPage = () => {
   });
   return (
     <Stack>
-      <Title order={3}>{t('portal.nav.documents')}</Title>
+      <Title order={2} size="h3">
+        {t('portal.nav.documents')}
+      </Title>
       <Text c="dimmed" size="sm">
         {t('portal.documentsHint')}
       </Text>

@@ -115,7 +115,9 @@ export const MeetingsPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('consultations.meetings.title')}</Title>
+        <Title order={1} size="h2">
+          {t('consultations.meetings.title')}
+        </Title>
         <Group>
           <Button
             variant="default"

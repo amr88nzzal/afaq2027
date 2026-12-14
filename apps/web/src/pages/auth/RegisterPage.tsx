@@ -60,7 +60,9 @@ export const RegisterPage = ({ redirect }: { redirect?: string }) => {
     <Container size={420} py="xl">
       <form onSubmit={(e) => void submit(e)} noValidate>
         <Stack>
-          <Title order={2}>{t('auth.registerTitle')}</Title>
+          <Title order={1} size="h2">
+            {t('auth.registerTitle')}
+          </Title>
           {error && (
             <Alert color="red" role="alert">
               {error}

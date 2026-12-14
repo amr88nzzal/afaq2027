@@ -1,4 +1,5 @@
-import { createTheme } from '@mantine/core';
+import { createTheme, Pagination, TableScrollContainer } from '@mantine/core';
+import { i18n } from './i18n';
 
 export const theme = createTheme({
   fontFamily: '"Noto Sans Arabic Variable", system-ui, -apple-system, "Segoe UI", sans-serif',
@@ -20,5 +21,18 @@ export const theme = createTheme({
       '#056046',
       '#04503a',
     ],
+  },
+  components: {
+    // أزرار السابق/التالي أيقونات فقط: تسمية مقروءة لقارئ الشاشة في كل جداول الإدارة (axe button-name)
+    Pagination: Pagination.extend({
+      defaultProps: {
+        getControlProps: (control) => ({ 'aria-label': i18n.t(`site.pagination.${control}`) }),
+        getItemProps: (page) => ({ 'aria-label': i18n.t('site.pagination.page', { page }) }),
+      },
+    }),
+    // الجدول العريض يُمرَّر أفقياً على الجوال: يلزم أن يصله مستخدم لوحة المفاتيح (axe scrollable-region-focusable)
+    TableScrollContainer: TableScrollContainer.extend({
+      defaultProps: { scrollAreaProps: { viewportProps: { tabIndex: 0 } } },
+    }),
   },
 });

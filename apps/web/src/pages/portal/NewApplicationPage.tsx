@@ -45,7 +45,9 @@ export const NewApplicationPage = ({ programId, universitySlug }: Props = {}) =>
       <Anchor renderRoot={(props) => <Link {...props} to="/portal" />} size="sm">
         {t('portal.back')}
       </Anchor>
-      <Title order={3}>{t('portal.newApplication')}</Title>
+      <Title order={2} size="h3">
+        {t('portal.newApplication')}
+      </Title>
       <Text c="dimmed" size="sm">
         {t('portal.draftHint')}
       </Text>

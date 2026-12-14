@@ -32,7 +32,9 @@ export const ForgotPasswordPage = ({ kind }: { kind: UserKind }) => {
   return (
     <Container size={420} py="xl">
       <Stack>
-        <Title order={2}>{t('account.forgot.title')}</Title>
+        <Title order={1} size="h2">
+          {t('account.forgot.title')}
+        </Title>
         {sent ? (
           <Alert color="teal" role="status">
             {t('account.forgot.sent', { email })}

@@ -36,7 +36,8 @@ const ENTITIES = [
 /** أكثر من هذا العدد من السطور يُطوى خلف «عرض الكل» */
 const MAX_LINES = 4;
 
-const Details = ({ lines }: { lines: string[] }) => {
+/** label: اسم فريد لمنطقة التفاصيل المطوية (كل صف منطقة مستقلة لقارئ الشاشة) */
+const Details = ({ lines, label }: { lines: string[]; label: string }) => {
   const { t } = useTranslation();
   if (lines.length === 0) return <Text c="dimmed">—</Text>;
   const list = (
@@ -54,6 +55,7 @@ const Details = ({ lines }: { lines: string[] }) => {
       maxHeight={MAX_LINES * 22}
       showLabel={t('admin.audit.showMore')}
       hideLabel={t('admin.audit.showLess')}
+      attributes={{ content: { 'aria-label': label } }}
     >
       {list}
     </Spoiler>
@@ -88,7 +90,9 @@ export const AuditPage = () => {
   const total = audit.data?.meta?.total ?? 0;
   return (
     <Stack>
-      <Title order={2}>{t('admin.audit.title')}</Title>
+      <Title order={1} size="h2">
+        {t('admin.audit.title')}
+      </Title>
       <Select
         label={t('admin.audit.entityFilter')}
         data={ENTITIES.map((e) => ({ value: e, label: t(`admin.audit.entities.${e}`) }))}
@@ -119,7 +123,7 @@ export const AuditPage = () => {
                 </Table.Td>
               </Table.Tr>
             )}
-            {audit.data?.data.map((row) => {
+            {audit.data?.data.map((row, index) => {
               const described = describeAudit(row, t, i18n.language);
               return (
                 <Table.Tr key={row.id}>
@@ -141,7 +145,10 @@ export const AuditPage = () => {
                     <Target row={row} target={described.target} />
                   </Table.Td>
                   <Table.Td maw={420}>
-                    <Details lines={described.lines} />
+                    <Details
+                      lines={described.lines}
+                      label={`${t('admin.audit.details')} ${(page - 1) * PAGE_SIZE + index + 1}`}
+                    />
                   </Table.Td>
                 </Table.Tr>
               );

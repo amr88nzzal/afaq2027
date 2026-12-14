@@ -16,6 +16,7 @@ import {
 import type { Db } from '../../db/index.js';
 import { audit, withActor, type Actor, type Ctx } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
+import { revokeAllSessions } from './sessions.js';
 import type { SecretBox } from '../../shared/secrets.js';
 import { enqueueNotification } from '../notifications/outbox.js';
 import { consumeAccountToken, issueAccountToken, lastTokenAt } from './account-tokens.js';
@@ -46,14 +47,6 @@ const systemActor = (client: Client, userId: string | null = null): Actor => ({
 
 const invalidToken = () =>
   new AppError('INVALID_TOKEN', 400, 'الرابط غير صالح أو منتهٍ، اطلب رابطاً جديداً');
-
-const revokeSessions = (ctx: Ctx, userId: string) =>
-  ctx.trx
-    .updateTable('refreshTokens')
-    .set({ revokedAt: new Date() })
-    .where('userId', '=', userId)
-    .where('revokedAt', 'is', null)
-    .execute();
 
 // ───────────── استعادة كلمة المرور ─────────────
 
@@ -128,7 +121,7 @@ export const completePasswordReset = async (
       })
       .where('id', '=', user.id)
       .execute();
-    await revokeSessions(ctx, user.id);
+    await revokeAllSessions(ctx, user.id);
     await audit(ctx, {
       action: 'password_reset_completed',
       entity: 'users',
@@ -273,14 +266,7 @@ export const setStudentStatus = async (
     .returning('id')
     .executeTakeFirst();
   if (!updated) throw new AppError('NOT_FOUND', 404, 'العنصر غير موجود');
-  if (status === 'disabled') {
-    await ctx.trx
-      .updateTable('refreshTokens')
-      .set({ revokedAt: new Date() })
-      .where('userId', '=', userId)
-      .where('revokedAt', 'is', null)
-      .execute();
-  }
+  if (status === 'disabled') await revokeAllSessions(ctx, userId);
   invalidateAuthCache(userId);
 };
 

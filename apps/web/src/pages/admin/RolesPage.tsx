@@ -60,7 +60,9 @@ export const RolesPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.roles.title')}</Title>
+        <Title order={1} size="h2">
+          {t('admin.roles.title')}
+        </Title>
         {manage && <Button onClick={() => setEditing('new')}>{t('admin.roles.add')}</Button>}
       </Group>
       <SimpleGrid cols={{ base: 1, md: 2 }}>
@@ -68,7 +70,7 @@ export const RolesPage = () => {
           <Card key={role.id} withBorder padding="md">
             <Stack gap="xs">
               <Group justify="space-between">
-                <Title order={3} size="h4">
+                <Title order={2} size="h4">
                   {roleName(role, i18n.language)}
                 </Title>
                 <Group gap={4}>

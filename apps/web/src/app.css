@@ -424,3 +424,14 @@ table:dir(rtl)
 .scene-hair2 {
   fill: #6b3f2a;
 }
+
+/*
+ * رابط داخل فقرة نصية لا يُميَّز باللون وحده (WCAG 1.4.1، axe link-in-text-block):
+ * خط تحته دائماً في نصوص المحتوى وفي روابط الجمل مثل «أوافق على سياسة الخصوصية».
+ */
+.mantine-Typography-root :is(p, li) a,
+p a[data-inherit='true'],
+.mantine-Checkbox-label a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
