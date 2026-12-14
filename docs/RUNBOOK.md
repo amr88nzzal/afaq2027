@@ -102,7 +102,7 @@ ALERT_EMAIL=you@amrodev.com          # يحتاج SMTP_URL
 
 1. `.env`: `UMAMI_DB_PASSWORD` و`UMAMI_APP_SECRET` (`openssl rand -hex 32`)، و`UMAMI_PORT` (افتراضياً 3001).
 2. `$dc --profile analytics up -d --build` (تُضاف `--profile analytics` لكل `up` لاحق، وإلا تبقى الخدمة كما هي).
-3. Cloudflare: مضيف `stats.amrodev.com` ← `http://localhost:3001` مع Cloudflare Access. غيّر كلمة مرور `admin/umami` فوراً.
+3. اللوحة بلا نطاق (لا مضيف جديد على `amrodev.com`): من جهازك `ssh -N -L 3001:127.0.0.1:3001 <مستخدم>@<الخادم>` ثم افتح `http://localhost:3001`. غيّر كلمة مرور `admin/umami` فوراً.
 4. أنشئ الموقع في Umami والصق Website ID في الإدارة ← إعدادات الموقع ← قياس الزيارات.
 5. تحقق: `curl -fsS https://afaq2027.amrodev.com/u/script.js | head -c 80` يرجع JavaScript.
 
