@@ -15,8 +15,11 @@ export const LangLayout = ({ lang }: { lang: 'en' | undefined }) => {
     if (i18n.language !== want) void setLang(want);
   }, [want, i18n.language]);
   return (
+    // التذييل يبدأ أسفل الشاشة أثناء تحميل الصفحة، فلا يقفز حين يصل المحتوى (CLS في Core Web Vitals)
     <div className="site">
-      <Outlet />
+      <div className="site-page">
+        <Outlet />
+      </div>
       <SiteFooter />
     </div>
   );

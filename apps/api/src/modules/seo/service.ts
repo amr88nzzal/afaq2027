@@ -18,7 +18,7 @@ import { AppError } from '../../shared/errors.js';
 import { getPublicProgram, getUniversity, listCountries } from '../catalog/service.js';
 import { getPost } from '../content/posts.js';
 import { loadSettings } from '../content/site.js';
-import { renderHead, type HeadInput } from './head.js';
+import { absoluteUrl, renderHead, type HeadInput } from './head.js';
 
 /** صورة المشاركة حين لا تحدد الإعدادات صورة */
 const FALLBACK_IMAGE = '/brand/logo-512.webp';
@@ -187,6 +187,10 @@ export const resolveHead = async (
                   ...(city && { addressLocality: city }),
                 },
               },
+              breadcrumbLd(origin, lang, [
+                [PAGE_META.universities[lang].title, publicPath({ name: 'universities' }, lang)],
+                [name, paths[lang]],
+              ]),
             ],
           }),
           status: 200,
@@ -286,19 +290,31 @@ export const resolveHead = async (
                     '@context': 'https://schema.org',
                     '@type': 'Article',
                     headline: title,
+                    ...(summary && { description: clipText(summary) }),
                     inLanguage: lang,
                     datePublished: post.publishedAt,
                     dateModified: post.updatedAt,
-                    ...(cover && { image: `${origin}${cover}` }),
+                    // Google يطلب صورة للمقال في النتائج الغنية: الغلاف أو صورة الموقع الافتراضية
+                    image: absoluteUrl(origin, cover ?? defaultImage),
                     mainEntityOfPage: `${origin}${paths[lang]}`,
+                    // الكاتب هو الجهة (فريق المستشارين)، لا أسماء أشخاص غير موثّقة
+                    author: {
+                      '@type': 'Organization',
+                      name: brand,
+                      url: `${origin}${publicPath({ name: 'home' }, lang)}`,
+                    },
                     publisher: {
                       '@type': 'Organization',
                       name: brand,
                       logo: { '@type': 'ImageObject', url: `${origin}${FALLBACK_IMAGE}` },
                     },
                   },
+                  breadcrumbLd(origin, lang, [
+                    [PAGE_META.articles[lang].title, publicPath({ name: 'articles' }, lang)],
+                    [title, paths[lang]],
+                  ]),
                 ]
-              : [],
+              : [breadcrumbLd(origin, lang, [[title, paths[lang]]])],
           }),
           status: 200,
         };

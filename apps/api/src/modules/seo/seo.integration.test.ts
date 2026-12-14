@@ -200,6 +200,25 @@ describe('وسوم الصفحات العامة', () => {
     expect(art.text).toContain('<meta property="og:type" content="article" />');
     expect(art.text).toContain('article:published_time');
     expect(art.text).toContain('<meta name="description" content="A short guide" />');
+    // بيانات Article كاملة لنتائج Google الغنية: وصف وكاتب (الجهة) وصورة ومسار تنقل
+    const ld = [...art.text.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+      (m) => JSON.parse(m[1]!) as Record<string, unknown>,
+    );
+    const article = ld.find((x) => x['@type'] === 'Article')!;
+    expect(article).toMatchObject({
+      description: 'A short guide',
+      inLanguage: 'en',
+      author: { '@type': 'Organization', url: `${ORIGIN}/en` },
+    });
+    expect(article.image).toMatch(/^https?:\/\//);
+    const crumbs = ld.find((x) => x['@type'] === 'BreadcrumbList') as {
+      itemListElement: { position: number; item: string }[];
+    };
+    expect(crumbs.itemListElement.map((i) => i.item)).toEqual([
+      `${ORIGIN}/en`,
+      `${ORIGIN}/en/articles`,
+      `${ORIGIN}/en/articles/study-in-uk`,
+    ]);
     const dest = await head('/destinations/gb');
     expect(dest.text).toContain('<title>الدراسة في المملكة المتحدة | آفاق العالمية</title>');
   });
