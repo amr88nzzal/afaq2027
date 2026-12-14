@@ -129,6 +129,8 @@ const programBase = z.object({
   tuitionFee: z.number().int().min(0).max(1_000_000).nullish(),
   currency: z.enum(CURRENCIES).nullish(),
   ieltsOverall: z.number().min(4).max(9).multipleOf(0.5).nullish(),
+  /** أدنى معدل تقريبي بالنسبة المئوية لآخر شهادة (لأداة اقتراح التخصصات) */
+  minGradePercent: z.number().int().min(40).max(100).nullish(),
   descriptionAr: optText(5000),
   descriptionEn: optText(5000),
   isPublished: z.boolean(),
@@ -271,6 +273,7 @@ export type ProgramRow = {
   tuitionFee: number | null;
   currency: Currency | null;
   ieltsOverall: number | null;
+  minGradePercent: number | null;
   descriptionAr: string | null;
   descriptionEn: string | null;
   isPublished: boolean;

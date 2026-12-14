@@ -4,6 +4,7 @@ import {
   adminUniversitiesQuerySchema,
   countryInputSchema,
   countryUpdateSchema,
+  matchInputSchema,
   programIdsQuerySchema,
   programInputSchema,
   programUpdateSchema,
@@ -16,6 +17,7 @@ import {
 import type { Db } from '../../db/index.js';
 import { withActor, type Actor, type Ctx } from '../../db/context.js';
 import { actorOf, createAuthenticate, requireKind, requirePermission } from '../identity/index.js';
+import { createRateLimit } from '../identity/rate-limit.js';
 import {
   createCountry,
   createProgram,
@@ -25,6 +27,7 @@ import {
   getPublicProgram,
   getUniversity,
   listCountries,
+  matchPrograms,
   programsByIds,
   listUniversities,
   searchPrograms,
@@ -228,6 +231,21 @@ export const createCatalogPublicRouter = (db: Db): Router => {
       return { data: rows, meta: { total, page: q.page, pageSize: q.pageSize } };
     }),
   );
+
+  // اقتراح التخصصات: POST كي لا يظهر معدل الطالب وميزانيته في الرابط وسجلات الوسطاء والقياس
+  const matchLimit = createRateLimit({ windowMs: 60_000, max: 30 });
+  router.post('/programs/match', matchLimit, async (req, res, next) => {
+    try {
+      const input = matchInputSchema.parse(req.body);
+      const result = await withActor(db, { kind: 'anonymous', requestId: req.requestId }, (ctx) =>
+        matchPrograms(ctx, input),
+      );
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   return router;
 };

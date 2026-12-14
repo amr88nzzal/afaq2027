@@ -24,6 +24,11 @@ export type Rendered = {
   telegram: string;
   /** مرفق البريد (ملف ics للاجتماعات) */
   attachment?: { filename: string; content: string; contentType: string };
+  /**
+   * رسائل المتابعة الاختيارية: رابط إيقافها (صفحة للإنسان) ورابط الإيقاف بنقرة واحدة
+   * لترويسة List-Unsubscribe (RFC 8058) يستعمله Gmail وYahoo.
+   */
+  unsubscribe?: { pageUrl: string; oneClickUrl: string; label: string };
 };
 
 export type RenderInput = {
@@ -251,7 +256,103 @@ const meetingText = (kind: MeetingKind, locale: Lang, i: RenderInput, brand: str
 
 type Builder = (i: RenderInput, brand: string) => Rendered;
 
+/** رمز إيقاف المتابعة: أحرف base64url ونقطة فقط (يُبنى في وحدة المتابعة) */
+const unsubscribeOf = (i: RenderInput): Rendered['unsubscribe'] => {
+  const token = str(i.payload['unsubscribeToken'], 300);
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) throw new Error('invalid unsubscribe token');
+  const base = i.publicUrl.replace(/\/+$/, '');
+  return {
+    pageUrl: `${base}${i.locale === 'en' ? '/en' : ''}/unsubscribe?t=${token}`,
+    oneClickUrl: `${base}/api/v1/follow-ups/unsubscribe?t=${token}`,
+    label:
+      i.locale === 'ar'
+        ? 'لا تريد هذه التذكيرات؟ أوقفها من هنا'
+        : "Don't want these reminders? Turn them off here",
+  };
+};
+
+/** مسار عام بلغة المستلم مع وسوم الحملة (يقرؤها Umami) */
+const sitePath = (locale: Lang, path: string, campaign: string): string =>
+  `${locale === 'en' ? '/en' : ''}${path}?utm_source=follow_up&utm_medium=email&utm_campaign=${campaign}`;
+
+const followUpTemplates: Record<
+  'follow_up_no_application' | 'follow_up_draft',
+  Record<Lang, Builder>
+> = {
+  follow_up_no_application: {
+    ar: (i, brand) => {
+      const last = Number(i.payload['step']) >= 2;
+      const match = linkOf(i.publicUrl, sitePath('ar', '/match', 'no_application'));
+      const consult = linkOf(i.publicUrl, sitePath('ar', '/consultation', 'no_application'));
+      return {
+        subject: last ? `هل ما زلت تبحث عن تخصصك؟` : `خطوتك التالية في ${brand}`,
+        text: `${hello('ar', i.name)}\n\n${
+          last
+            ? 'لاحظنا أنك لم تبدأ طلب قبول بعد. إن كنت محتاراً بين التخصصات فمستشارونا يساعدونك مجاناً في اختيار ما يناسب معدلك وميزانيتك.'
+            : `أنشأت حسابك في ${brand} ولم تبدأ طلب قبول بعد. أداة «اقترح لي تخصصاً» تعرض لك في دقيقة التخصصات المناسبة لمعدلك ودرجة IELTS وميزانيتك.`
+        }\n\nتفضّل استشارة؟ احجز موعداً مجانياً: ${consult}`,
+        action: { label: 'اقترح لي تخصصاً', url: match },
+        telegram: `${brand}: لم تبدأ طلب قبول بعد. جرّب أداة اقتراح التخصصات:\n${match}`,
+        unsubscribe: unsubscribeOf(i),
+      };
+    },
+    en: (i, brand) => {
+      const last = Number(i.payload['step']) >= 2;
+      const match = linkOf(i.publicUrl, sitePath('en', '/match', 'no_application'));
+      const consult = linkOf(i.publicUrl, sitePath('en', '/consultation', 'no_application'));
+      return {
+        subject: last ? 'Still looking for the right course?' : `Your next step with ${brand}`,
+        text: `${hello('en', i.name)}\n\n${
+          last
+            ? "We noticed you haven't started an application yet. If you're unsure which course to pick, our counselors can help for free, based on your grades and budget."
+            : `You created your ${brand} account but haven't started an application yet. Our course matcher shows, in a minute, the courses that fit your grades, IELTS score and budget.`
+        }\n\nPrefer to talk? Book a free consultation: ${consult}`,
+        action: { label: 'Match me with courses', url: match },
+        telegram: `${brand}: you haven't started an application yet. Try the course matcher:\n${match}`,
+        unsubscribe: unsubscribeOf(i),
+      };
+    },
+  },
+  follow_up_draft: {
+    ar: (i, brand) => {
+      const last = Number(i.payload['step']) >= 2;
+      const program = str(i.payload['programAr'], 200) || str(i.payload['programEn'], 200);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      return {
+        subject: last ? `تذكير أخير: طلبك ${program} ما زال مسودة` : `أكمل طلبك: ${program}`,
+        text: `${hello('ar', i.name)}\n\n${
+          last
+            ? `طلبك لتخصص ${program} ما زال مسودة ولم يصل لفريق القبول. المقاعد ومواعيد البدء محدودة، فأكمله حين تستطيع، أو اكتب لنا إن احتجت مساعدة.`
+            : `بدأت طلب قبول لتخصص ${program} ولم تقدّمه بعد. أكمل البيانات والمستندات ثم اضغط «تقديم الطلب» ليراجعه فريق القبول.`
+        }`,
+        action: { label: 'إكمال الطلب', url },
+        telegram: `${brand}: طلبك لتخصص ${program} ما زال مسودة. أكمله من هنا:\n${url}`,
+        unsubscribe: unsubscribeOf(i),
+      };
+    },
+    en: (i, brand) => {
+      const last = Number(i.payload['step']) >= 2;
+      const program = str(i.payload['programEn'], 200) || str(i.payload['programAr'], 200);
+      const url = linkOf(i.publicUrl, i.payload['path']);
+      return {
+        subject: last
+          ? `Last reminder: your ${program} application is still a draft`
+          : `Finish your application: ${program}`,
+        text: `${hello('en', i.name)}\n\n${
+          last
+            ? `Your application for ${program} is still a draft and hasn't reached the admissions team. Places and start dates are limited, so finish it when you can, or message us if you need help.`
+            : `You started an application for ${program} but haven't submitted it yet. Complete your details and documents, then press "Submit application" so the admissions team can review it.`
+        }`,
+        action: { label: 'Finish application', url },
+        telegram: `${brand}: your application for ${program} is still a draft. Finish it here:\n${url}`,
+        unsubscribe: unsubscribeOf(i),
+      };
+    },
+  },
+};
+
 const T: Record<NotificationTemplate, Record<Lang, Builder>> = {
+  ...followUpTemplates,
   password_reset: {
     ar: (i, brand) => {
       const url = linkOf(i.publicUrl, i.payload['path']);
@@ -583,11 +684,16 @@ export const toHtml = (r: Rendered, locale: Lang): string => {
     ? `<p><a href="${escapeHtml(r.action.url)}" style="display:inline-block;padding:10px 18px;background:#099268;color:#fff;border-radius:6px;text-decoration:none">${escapeHtml(r.action.label)}</a></p>
 <p style="font-size:13px;color:#555">${escapeHtml(r.action.url)}</p>`
     : '';
+  const footer = r.unsubscribe
+    ? `<p style="font-size:12px;color:#555;margin-top:24px"><a href="${escapeHtml(r.unsubscribe.pageUrl)}" style="color:#555">${escapeHtml(r.unsubscribe.label)}</a></p>`
+    : '';
   return `<!doctype html><html lang="${locale}" dir="${dir}"><body>
 <div dir="${dir}" style="font-family:Tahoma,Arial,sans-serif;font-size:15px;line-height:1.7;max-width:560px">
-${paragraphs}${button}</div></body></html>`;
+${paragraphs}${button}${footer}</div></body></html>`;
 };
 
 /** النسخة النصية: الرابط في سطر مستقل */
-export const toText = (r: Rendered): string =>
-  r.action ? `${r.text}\n\n${r.action.label}: ${r.action.url}` : r.text;
+export const toText = (r: Rendered): string => {
+  const body = r.action ? `${r.text}\n\n${r.action.label}: ${r.action.url}` : r.text;
+  return r.unsubscribe ? `${body}\n\n--\n${r.unsubscribe.label}: ${r.unsubscribe.pageUrl}` : body;
+};

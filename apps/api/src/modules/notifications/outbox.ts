@@ -146,7 +146,7 @@ export const processOutboxBatch = async (deps: DeliveryDeps, limit = 20): Promis
             status: outcome.status,
             sentAt: outcome.status === 'sent' ? new Date() : null,
             lastError: outcome.status === 'failed' ? outcome.error : null,
-            payload: sql`payload - 'path'`,
+            payload: sql`payload - 'path' - 'unsubscribeToken'`,
           })
           .execute();
       }
@@ -195,12 +195,15 @@ const deliver = async (
         'users.fullName',
         'users.locale',
         'users.status',
+        'users.followUpsOptOutAt',
         'telegramLinks.chatId',
       ])
       .where('users.id', '=', userId)
       .executeTakeFirst(),
   );
   if (!user || user.status !== 'active') return { status: 'skipped' };
+  // أوقف المتابعة بعد إدراج الرسالة وقبل إرسالها: لا تُرسل
+  if (row.template.startsWith('follow_up_') && user.followUpsOptOutAt) return { status: 'skipped' };
   const rendered = render({
     template: row.template,
     locale: user.locale,
@@ -215,13 +218,22 @@ const deliver = async (
       text: toText(rendered),
       html: toHtml(rendered, user.locale),
       attachments: rendered.attachment ? [rendered.attachment] : undefined,
+      // إلغاء الاشتراك بنقرة واحدة (RFC 8058) لرسائل المتابعة الاختيارية
+      headers: rendered.unsubscribe
+        ? {
+            'List-Unsubscribe': `<${rendered.unsubscribe.oneClickUrl}>`,
+            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+          }
+        : undefined,
     });
     return { status: 'sent' };
   }
   if (!deps.telegram || !user.chatId || !rendered.telegram) return { status: 'skipped' };
   await deps.telegram.call('sendMessage', {
     chat_id: user.chatId,
-    text: rendered.telegram,
+    text: rendered.unsubscribe
+      ? `${rendered.telegram}\n\n${rendered.unsubscribe.label}: ${rendered.unsubscribe.pageUrl}`
+      : rendered.telegram,
     link_preview_options: { is_disabled: true },
   });
   return { status: 'sent' };

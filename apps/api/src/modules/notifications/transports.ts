@@ -7,6 +7,7 @@ export type MailMessage = {
   text: string;
   html: string;
   attachments?: { filename: string; content: string; contentType: string }[];
+  headers?: Record<string, string>;
 };
 
 /** وسيط إرسال البريد: SMTP في الإنتاج، وذاكرة في الاختبارات */

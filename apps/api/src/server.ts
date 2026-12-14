@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { createDb } from './db/index.js';
 import { enqueueDepositReminders } from './modules/applications/index.js';
 import { startReminderWorker } from './modules/consultations/index.js';
+import { enqueueFollowUps } from './modules/conversion/index.js';
 import { startOutboxWorker } from './modules/notifications/outbox.js';
 import { startTelegramPoller } from './modules/notifications/telegram.js';
 import {
@@ -118,6 +119,15 @@ const depositReminders =
         60 * 60_000,
       )
     : undefined;
+// المتابعة التلقائية لمن بدأ ولم يكمل: فحص كل ساعة (الخطوات بالأيام)
+const followUps =
+  db && config.WORKER_ENABLED && config.JWT_SECRET
+    ? startPeriodic(
+        () => enqueueFollowUps(db, config.JWT_SECRET!),
+        (err) => logger.error({ err }, 'follow-ups failed'),
+        60 * 60_000,
+      )
+    : undefined;
 // التنبيه التشغيلي للمسؤول: مباشرة عبر تيليجرام و/أو البريد، لا عبر الطابور
 const alertChannels = {
   telegram:
@@ -165,6 +175,7 @@ const shutdown = (signal: string) => {
   monitor?.stop();
   reminders?.stop();
   depositReminders?.stop();
+  followUps?.stop();
   server.close(() => {
     void (worker ? worker.stop() : Promise.resolve())
       .then(() => (db ? db.destroy() : undefined))
