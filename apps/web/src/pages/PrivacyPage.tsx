@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BRAND_NAME, PAGE_META, PRIVACY_VERSION, type Lang } from '@afaq/shared';
 import { usePageMeta } from '../site/head';
 
-const SECTIONS = ['data', 'use', 'sharing', 'storage', 'rights', 'contact'] as const;
+const SECTIONS = ['data', 'use', 'sharing', 'storage', 'cookies', 'rights', 'contact'] as const;
 
 /** ملخص سياسة الخصوصية (النص القانوني الكامل في المرحلة 7 مع الموقع العام) */
 export const PrivacyPage = () => {

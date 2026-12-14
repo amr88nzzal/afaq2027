@@ -174,7 +174,7 @@ export const UniversityCard = ({ uni }: { uni: PublicUniversity }) => {
       </Stack>
       <Group gap="xs" mt="md">
         {uni.isFeatured && (
-          <Badge color="yellow" variant="filled" leftSection={<IconTrophy size={12} aria-hidden />}>
+          <Badge color="gold.4" variant="filled" leftSection={<IconTrophy size={12} aria-hidden />}>
             {t('site.directory.featured')}
           </Badge>
         )}

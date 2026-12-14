@@ -92,6 +92,9 @@ const Hero = () => {
         <Grid align="center" gap={{ base: 'xl', md: 56 }}>
           <Grid.Col span={{ base: 12, md: 6 }}>
             <Stack gap="lg">
+              <Text component="p" className="site-kicker" size="sm">
+                {t('site.home.kicker')}
+              </Text>
               <Title order={1} id="hero-title" fz={{ base: 34, sm: 52 }} lh={1.2}>
                 {title || t('site.home.heroTitle')}
               </Title>
@@ -104,11 +107,11 @@ const Hero = () => {
               </Box>
               <Group>
                 {hero?.linkUrl ? (
-                  <BlockLink block={hero} color="yellow" />
+                  <BlockLink block={hero} color="gold.4" />
                 ) : (
                   <Button
                     size="md"
-                    color="yellow"
+                    color="gold.4"
                     renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
                   >
                     {t('site.home.heroCta')}
@@ -364,11 +367,11 @@ const Cta = () => {
               )}
               <Group>
                 {cta?.linkUrl ? (
-                  <BlockLink block={cta} color="yellow" />
+                  <BlockLink block={cta} color="gold.4" />
                 ) : (
                   <Button
                     size="md"
-                    color="yellow"
+                    color="gold.4"
                     renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
                   >
                     {t('site.home.heroCta')}

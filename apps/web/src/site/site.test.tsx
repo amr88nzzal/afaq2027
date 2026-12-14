@@ -1,10 +1,11 @@
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Me } from '@afaq/shared';
 import { App } from '../App';
+import { COOKIE_NOTICE_KEY, COOKIE_NOTICE_VERSION } from '../layout/CookieNotice';
 import { authStore } from '../auth/store';
 import { setLang } from '../i18n';
 import { createAppRouter } from '../routes';
@@ -164,5 +165,45 @@ describe('الموقع العام', () => {
       const input = (await screen.findAllByLabelText(/^التخصص/)).find((e) => e.tagName === 'INPUT');
       expect(input).toHaveValue('ماجستير علم البيانات — جامعة ليدز');
     });
+  });
+});
+
+describe('تنبيه الكوكيز', () => {
+  beforeEach(() => localStorage.removeItem(COOKIE_NOTICE_KEY));
+
+  it('يظهر أول زيارة برابط قسم الكوكيز في الخصوصية، ويختفي بعد «حسناً» ولا يعود', async () => {
+    renderAt('/');
+    const notice = await screen.findByRole('region', { name: 'تنبيه ملفات تعريف الارتباط' });
+    expect(
+      within(notice).getByRole('link', { name: 'التفاصيل في سياسة الخصوصية' }),
+    ).toHaveAttribute('href', '/privacy#privacy-cookies');
+    await noAxeViolations();
+    await userEvent.click(within(notice).getByRole('button', { name: 'حسناً' }));
+    expect(screen.queryByRole('region', { name: 'تنبيه ملفات تعريف الارتباط' })).toBeNull();
+    expect(localStorage.getItem(COOKIE_NOTICE_KEY)).toBe(COOKIE_NOTICE_VERSION);
+    cleanup();
+    renderAt('/universities');
+    await screen.findByRole('link', { name: 'جامعة ليدز' });
+    expect(screen.queryByRole('region', { name: 'تنبيه ملفات تعريف الارتباط' })).toBeNull();
+  });
+
+  it('بالإنجليزية يربط /en/privacy، وصفحة الخصوصية تشرح الكوكيز', async () => {
+    renderAt('/en/privacy');
+    const notice = await screen.findByRole('region', { name: 'Cookie notice' });
+    expect(
+      within(notice).getByRole('link', { name: 'Details in our privacy policy' }),
+    ).toHaveAttribute('href', '/en/privacy#privacy-cookies');
+    expect(screen.getByRole('heading', { name: 'Cookies', level: 2 })).toHaveAttribute(
+      'id',
+      'privacy-cookies',
+    );
+  });
+
+  it('إصدار أقدم محفوظ يعيد إظهار التنبيه', async () => {
+    localStorage.setItem(COOKIE_NOTICE_KEY, '0');
+    renderAt('/');
+    expect(
+      await screen.findByRole('region', { name: 'تنبيه ملفات تعريف الارتباط' }),
+    ).toBeInTheDocument();
   });
 });
