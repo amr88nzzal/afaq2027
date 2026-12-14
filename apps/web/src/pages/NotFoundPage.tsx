@@ -7,7 +7,9 @@ export const NotFoundPage = () => {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
-        <Title order={2}>{t('notFound.title')}</Title>
+        <Title order={1} size="h2">
+          {t('notFound.title')}
+        </Title>
         <Anchor
           renderRoot={(props) => <Link {...props} to="/{-$lang}" params={{ lang: undefined }} />}
         >

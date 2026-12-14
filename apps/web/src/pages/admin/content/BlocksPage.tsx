@@ -92,7 +92,9 @@ export const BlocksPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.content.blocks')}</Title>
+        <Title order={1} size="h2">
+          {t('admin.content.blocks')}
+        </Title>
         <Button onClick={() => setEditing('new')}>{t('admin.content.addBlock')}</Button>
       </Group>
       <Text c="dimmed" size="sm">

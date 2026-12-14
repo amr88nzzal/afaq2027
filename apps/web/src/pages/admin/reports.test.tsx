@@ -104,7 +104,7 @@ describe('المؤشرات والتقارير', () => {
   it('تعرض المؤشرات والرسوم والجداول', async () => {
     renderAt('/admin/reports');
     expect(
-      await screen.findByRole('heading', { name: 'المؤشرات والتقارير', level: 2 }),
+      await screen.findByRole('heading', { name: 'المؤشرات والتقارير', level: 1 }),
     ).toBeVisible();
     const offers = await screen.findByRole('article', { name: 'قبولات' });
     expect(within(offers).getByText('12')).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('المؤشرات والتقارير', () => {
     await setLang('en');
     renderAt('/admin/reports');
     expect(
-      await screen.findByRole('heading', { name: 'Metrics and reports', level: 2 }),
+      await screen.findByRole('heading', { name: 'Metrics and reports', level: 1 }),
     ).toBeVisible();
     expect(await screen.findByText('Counselor workload')).toBeInTheDocument();
   });

@@ -63,7 +63,9 @@ export const InquiriesPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('consultations.inquiries.title')}</Title>
+        <Title order={1} size="h2">
+          {t('consultations.inquiries.title')}
+        </Title>
         {can(user, 'inquiries.manage') && (
           <Button leftSection={<IconPlus size={18} aria-hidden />} onClick={() => setAdding(true)}>
             {t('consultations.inquiries.add')}

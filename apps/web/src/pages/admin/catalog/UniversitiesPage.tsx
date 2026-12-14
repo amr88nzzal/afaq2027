@@ -71,7 +71,9 @@ export const UniversitiesPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.catalog.universities')}</Title>
+        <Title order={1} size="h2">
+          {t('admin.catalog.universities')}
+        </Title>
         {manage && (
           <Button onClick={() => setAdding(true)} disabled={!countries.data?.length}>
             {t('admin.catalog.addUniversity')}

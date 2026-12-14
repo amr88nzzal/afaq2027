@@ -86,7 +86,9 @@ export const SettingsPage = () => {
 
   return (
     <Stack>
-      <Title order={2}>{t('admin.content.settings')}</Title>
+      <Title order={1} size="h2">
+        {t('admin.content.settings')}
+      </Title>
       {data && (
         <Tabs defaultValue="contact">
           <Tabs.List>

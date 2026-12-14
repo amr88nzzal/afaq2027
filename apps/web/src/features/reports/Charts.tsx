@@ -30,7 +30,7 @@ export const Panel = ({
 }) => (
   <Card withBorder padding="md" h="100%" component="section" aria-label={title}>
     <Group justify="space-between" mb="sm" wrap="nowrap">
-      <Text fw={600} component="h3">
+      <Text fw={600} component="h2">
         {title}
       </Text>
       {note}

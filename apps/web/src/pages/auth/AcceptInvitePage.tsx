@@ -78,7 +78,9 @@ export const AcceptInvitePage = () => {
   return (
     <Container size={420} py="xl">
       <Stack>
-        <Title order={2}>{t('account.invite.title')}</Title>
+        <Title order={1} size="h2">
+          {t('account.invite.title')}
+        </Title>
         {!token ? (
           <Alert color="red" role="alert">
             {t('auth.errors.INVALID_TOKEN')}

@@ -184,7 +184,7 @@ const TimeOffEditor = ({ counselorId }: { counselorId: string }) => {
   return (
     <Card withBorder>
       <Stack>
-        <Title order={3} size="h4">
+        <Title order={2} size="h4">
           {t('consultations.meetings.timeOff')}
         </Title>
         {list.data?.length === 0 && (
@@ -274,7 +274,9 @@ export const AvailabilityPage = () => {
           {t('consultations.meetings.title')}
         </Group>
       </Anchor>
-      <Title order={2}>{t('consultations.meetings.availability')}</Title>
+      <Title order={1} size="h2">
+        {t('consultations.meetings.availability')}
+      </Title>
       {manageOthers && counselors.data && (
         <Select
           label={t('consultations.meetings.ofCounselor')}

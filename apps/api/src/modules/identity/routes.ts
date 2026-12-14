@@ -180,9 +180,11 @@ export const createAuthRouter = ({
   router.post('/refresh', refreshLimit, async (req, res, next) => {
     try {
       const token = req.cookies?.[REFRESH_COOKIE] as string | undefined;
+      // زائر بلا جلسة أصلاً (كل فتح للموقع العام): 204 بلا جسم، لا خطأ 401 في وحدة التحكم
       if (!token) {
-        clearCookie(res);
-        throw new AppError('INVALID_REFRESH', 401, 'انتهت الجلسة، سجّل الدخول مجدداً');
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(204).end();
+        return;
       }
       try {
         sendSession(res, await refresh(db, settings, token, clientOf(req)));

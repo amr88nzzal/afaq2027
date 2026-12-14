@@ -210,7 +210,9 @@ const Editor = ({ kind, post }: { kind: PostKind; post: PostDetail | null }) => 
         </Anchor>
         <Group justify="space-between">
           <Group gap="sm">
-            <Title order={2}>{heading}</Title>
+            <Title order={1} size="h2">
+              {heading}
+            </Title>
             {post && <StatusBadge post={post} />}
           </Group>
           <Group>

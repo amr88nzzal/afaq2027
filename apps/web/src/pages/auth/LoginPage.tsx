@@ -76,7 +76,9 @@ export const LoginPage = ({ kind, redirect }: Props) => {
     <Container size={420} py="xl">
       <form onSubmit={(e) => void submit(e)} noValidate>
         <Stack>
-          <Title order={2}>{t(kind === 'staff' ? 'auth.staffTitle' : 'auth.studentTitle')}</Title>
+          <Title order={1} size="h2">
+            {t(kind === 'staff' ? 'auth.staffTitle' : 'auth.studentTitle')}
+          </Title>
           {error && (
             <Alert color="red" role="alert">
               {error}

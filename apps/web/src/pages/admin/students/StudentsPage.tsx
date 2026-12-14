@@ -46,7 +46,9 @@ export const StudentsPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.students.title')}</Title>
+        <Title order={1} size="h2">
+          {t('admin.students.title')}
+        </Title>
         {can(user, 'students.manage') && (
           <Button onClick={() => setInviting(true)}>{t('admin.students.invite')}</Button>
         )}

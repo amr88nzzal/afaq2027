@@ -80,7 +80,7 @@ const FollowUp = ({ inquiry, onSaved }: { inquiry: InquiryDetail; onSaved: () =>
   return (
     <Card withBorder>
       <Stack>
-        <Title order={3} size="h4">
+        <Title order={2} size="h4">
           {t('consultations.inquiries.manage')}
         </Title>
         {inquiry.status !== 'converted' && (
@@ -151,7 +151,7 @@ const Notes = ({
   return (
     <Card withBorder>
       <Stack>
-        <Title order={3} size="h4">
+        <Title order={2} size="h4">
           {t('consultations.inquiries.notes')}
         </Title>
         {inquiry.notes.length === 0 && (
@@ -242,7 +242,9 @@ export const InquiryDetailPage = ({ id }: { id: string }) => {
       </Anchor>
       <Group justify="space-between" align="start">
         <div>
-          <Title order={2}>{q.fullName}</Title>
+          <Title order={1} size="h2">
+            {q.fullName}
+          </Title>
           <Group gap="xs">
             <Text c="dimmed" dir="ltr">
               {q.reference}
@@ -295,7 +297,7 @@ export const InquiryDetailPage = ({ id }: { id: string }) => {
           <Stack>
             <Card withBorder>
               <Stack>
-                <Title order={3} size="h4">
+                <Title order={2} size="h4">
                   {t('consultations.inquiries.details')}
                 </Title>
                 <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -349,7 +351,7 @@ export const InquiryDetailPage = ({ id }: { id: string }) => {
             </Card>
             <Card withBorder>
               <Stack>
-                <Title order={3} size="h4">
+                <Title order={2} size="h4">
                   {t('consultations.inquiries.meetings')}
                 </Title>
                 <MeetingList

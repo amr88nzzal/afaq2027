@@ -467,7 +467,10 @@ export const AccountPage = () => {
   if (!user) return null;
   return (
     <Stack>
-      <Title order={2}>{t('account.title')}</Title>
+      {/* في البوابة عنوان الصفحة الأعلى «بوابة الطالب» (h1)، وفي الإدارة هذا هو h1 */}
+      <Title order={user.kind === 'student' ? 2 : 1} size="h2">
+        {t('account.title')}
+      </Title>
       <Card withBorder>
         <Group justify="space-between" wrap="wrap">
           <div>

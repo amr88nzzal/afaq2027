@@ -139,6 +139,14 @@ describe('المصادقة في الواجهة', () => {
     expect((req?.init?.headers as Record<string, string>).authorization).toBe('Bearer tok');
   });
 
+  it('عنوان التبويب من عنوان الصفحة (h1)، لا اسم الموقع وحده', async () => {
+    handler = (url) =>
+      url.startsWith('/api/v1/auth/refresh') ? Response.json({ data: session(staff) }) : undefined;
+    renderAt('/admin/users');
+    expect(await screen.findByRole('heading', { level: 1, name: 'الموظفون' })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('الموظفون | آفاق العالمية'));
+  });
+
   it('التسجيل يرسل البيانات ويفتح البوابة', async () => {
     handler = (url) =>
       url === '/api/v1/auth/student/register'

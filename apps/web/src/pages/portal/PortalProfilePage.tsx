@@ -23,7 +23,9 @@ export const PortalProfilePage = () => {
   });
   return (
     <Stack>
-      <Title order={3}>{t('applications.profile.title')}</Title>
+      <Title order={2} size="h3">
+        {t('applications.profile.title')}
+      </Title>
       {profile.data ? (
         <ProfileForm profile={profile.data} busy={save.isPending} onSubmit={save.mutate} />
       ) : (

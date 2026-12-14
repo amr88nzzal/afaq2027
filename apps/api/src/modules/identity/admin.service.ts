@@ -16,6 +16,7 @@ import {
 import type { Ctx } from '../../db/context.js';
 import { audit } from '../../db/context.js';
 import { AppError } from '../../shared/errors.js';
+import { revokeAllSessions } from './sessions.js';
 import { invalidateAuthCache } from './auth-cache.js';
 import type { AuthContext } from './middleware.js';
 import { hashPassword } from './password.js';
@@ -207,14 +208,7 @@ export const updateUser = async (
       })
       .where('id', '=', id)
       .execute();
-    if (input.status === 'disabled') {
-      await ctx.trx
-        .updateTable('refreshTokens')
-        .set({ revokedAt: new Date() })
-        .where('userId', '=', id)
-        .where('revokedAt', 'is', null)
-        .execute();
-    }
+    if (input.status === 'disabled') await revokeAllSessions(ctx, id);
   }
 
   if (input.roleIds) {
@@ -275,12 +269,7 @@ export const resetPassword = async (
     })
     .where('id', '=', id)
     .execute();
-  await ctx.trx
-    .updateTable('refreshTokens')
-    .set({ revokedAt: new Date() })
-    .where('userId', '=', id)
-    .where('revokedAt', 'is', null)
-    .execute();
+  await revokeAllSessions(ctx, id);
   await audit(ctx, { action: 'password_reset', entity: 'users', entityId: id });
   invalidateAuthCache(id);
   return { tempPassword };

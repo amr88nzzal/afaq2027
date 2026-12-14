@@ -32,7 +32,9 @@ export const VerifyEmailPage = () => {
   return (
     <Container size={420} py="xl">
       <Stack>
-        <Title order={2}>{t('account.verify.title')}</Title>
+        <Title order={1} size="h2">
+          {t('account.verify.title')}
+        </Title>
         {state === 'working' && <Loader aria-label={t('auth.loading')} />}
         {state === 'done' && (
           <Alert color="teal" role="status">

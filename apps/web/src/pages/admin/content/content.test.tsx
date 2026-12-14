@@ -197,7 +197,7 @@ describe('الصفحات والمقالات', () => {
 
   it('المعاينة تعرض Markdown، والتعديل يرسل PATCH', async () => {
     renderAt(`/admin/pages/${about.id}`);
-    expect(await screen.findByRole('heading', { name: 'من نحن', level: 2 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'من نحن', level: 1 })).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole('radio', { name: 'معاينة' })[0]!);
     expect(await screen.findByRole('heading', { name: 'قصتنا' })).toBeInTheDocument();
     expect(screen.getByText('الطلاب').tagName).toBe('STRONG');
@@ -242,7 +242,7 @@ describe('الصفحات والمقالات', () => {
 
   it('لا مخالفات axe في المحرر', async () => {
     renderAt(`/admin/pages/${about.id}`);
-    await screen.findByRole('heading', { name: 'من نحن', level: 2 });
+    await screen.findByRole('heading', { name: 'من نحن', level: 1 });
     await waitFor(async () => {
       const result = await axe.run(document.body, {
         rules: { 'color-contrast': { enabled: false } },

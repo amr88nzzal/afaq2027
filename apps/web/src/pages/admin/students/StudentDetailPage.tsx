@@ -144,7 +144,9 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
       </Anchor>
       <Group justify="space-between">
         <Group gap="xs">
-          <Title order={2}>{erased ? t('admin.students.erasedName') : p.fullName}</Title>
+          <Title order={1} size="h2">
+            {erased ? t('admin.students.erasedName') : p.fullName}
+          </Title>
           {!erased && (
             <Badge color={account.emailVerified ? 'teal' : 'orange'} variant="light">
               {account.emailVerified ? t('account.verify.verified') : t('account.verify.pending')}
@@ -269,7 +271,7 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
       </Card>
 
       <Card withBorder>
-        <Title order={3} size="h4" mb="sm">
+        <Title order={2} size="h4" mb="sm">
           {t('admin.students.applications')}
         </Title>
         {applications.length === 0 ? (
@@ -323,7 +325,7 @@ export const StudentDetailPage = ({ id }: { id: string }) => {
       )}
 
       <Card withBorder>
-        <Title order={3} size="h4" mb="sm">
+        <Title order={2} size="h4" mb="sm">
           {t('applications.documents')}
         </Title>
         <DocumentsPanel

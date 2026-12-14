@@ -334,9 +334,31 @@ describe('الأدوار والصلاحيات', () => {
       .set('authorization', `Bearer ${adminToken}`)
       .send({ permissions: ['students.read', 'applications.read', 'audit.read'] })
       .expect(204);
+    // التوكن القديم يُرفض (401) فتجدده الواجهة تلقائياً، والجديد يحمل الصلاحية
     await request(app)
       .get('/api/v1/admin/audit')
       .set('authorization', `Bearer ${token}`)
+      .expect(401);
+    await request(app)
+      .get('/api/v1/admin/audit')
+      .set('authorization', `Bearer ${await staffLogin('v1@afaq.test')}`)
+      .expect(200);
+  });
+
+  it('تغيير كلمة المرور يُبطل توكنات الوصول القائمة على الأجهزة الأخرى فوراً', async () => {
+    await createStaffUser('pw@afaq.test', 'viewer');
+    const stolen = await staffLogin('pw@afaq.test');
+    const mine = await staffLogin('pw@afaq.test');
+    const changed = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('authorization', `Bearer ${mine}`)
+      .send({ currentPassword: PASSWORD, newPassword: 'Another-Strong-Pass-77' });
+    expect(changed.status).toBe(200);
+    await request(app).get('/api/v1/auth/me').set('authorization', `Bearer ${stolen}`).expect(401);
+    // جلسة هذا الجهاز الجديدة تعمل
+    await request(app)
+      .get('/api/v1/auth/me')
+      .set('authorization', `Bearer ${changed.body.data.accessToken}`)
       .expect(200);
   });
 
@@ -441,7 +463,7 @@ describe('حدّ المعدّل', () => {
     });
     // كل فتح للتطبيق يجدّد الجلسة: أكثر من حدّ الدخول بكثير
     for (let i = 0; i < 10; i++) {
-      expect((await request(strict).post('/api/v1/auth/refresh')).status).toBe(401);
+      expect((await request(strict).post('/api/v1/auth/refresh')).status).toBe(204);
     }
     const login = await request(strict)
       .post('/api/v1/auth/student/login')
