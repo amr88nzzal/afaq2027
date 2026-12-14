@@ -9,6 +9,7 @@ import { errorText } from '../../auth/errors';
 import { useAuth } from '../../auth/store';
 import { notify } from '../../ui/notify';
 import { fromLocalInput, toLocalInput } from './format';
+import { DateTimeField } from '../../ui/dates';
 
 type Attendee = { studentId?: string; inquiryId?: string; name?: string };
 
@@ -150,12 +151,11 @@ export const MeetingModal = ({
             data={(counselors.data ?? []).map((c) => ({ value: c.id, label: c.fullName }))}
           />
           <Group grow align="start">
-            <TextInput
-              type="datetime-local"
+            <DateTimeField
               label={t('consultations.meetings.startsAt')}
               required
               value={form.startsAt}
-              onChange={(e) => set('startsAt')(e.currentTarget.value)}
+              onChange={(v) => set('startsAt')(v)}
             />
             <Select
               label={t('consultations.duration')}

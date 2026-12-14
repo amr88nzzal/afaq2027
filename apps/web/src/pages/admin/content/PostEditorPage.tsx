@@ -26,6 +26,7 @@ import { MediaField } from '../../../features/content/MediaPicker';
 import { notify } from '../../../ui/notify';
 import { loc } from '../catalog/format';
 import { formatDate, StatusBadge } from './PostsPage';
+import { DateTimeField } from '../../../ui/dates';
 
 type Form = {
   slug: string;
@@ -317,12 +318,11 @@ const Editor = ({ kind, post }: { kind: PostKind; post: PostDetail | null }) => 
                   checked={form.isPublished}
                   onChange={(e) => set('isPublished', e.currentTarget.checked)}
                 />
-                <TextInput
-                  type="datetime-local"
+                <DateTimeField
                   label={t('admin.content.publishedAt')}
                   description={t('admin.content.publishedAtHint')}
-                  dir="ltr"
-                  {...text('publishedAt')}
+                  value={form.publishedAt}
+                  onChange={(v) => set('publishedAt', v)}
                 />
                 <TextInput
                   label={t('admin.content.slug')}

@@ -139,6 +139,17 @@ describe('المصادقة في الواجهة', () => {
     expect((req?.init?.headers as Record<string, string>).authorization).toBe('Bearer tok');
   });
 
+  it('صفحات الدخول و«غير موجودة» برأس الموقع العام وتذييله', async () => {
+    for (const path of ['/login', '/register', '/admin/login', '/no-such-page']) {
+      const { unmount } = render(
+        <App router={createAppRouter(createMemoryHistory({ initialEntries: [path] }))} />,
+      );
+      expect(await screen.findByRole('contentinfo')).toBeInTheDocument();
+      expect(document.querySelector('header')).toHaveClass('site-header');
+      unmount();
+    }
+  });
+
   it('عنوان التبويب من عنوان الصفحة (h1)، لا اسم الموقع وحده', async () => {
     handler = (url) =>
       url.startsWith('/api/v1/auth/refresh') ? Response.json({ data: session(staff) }) : undefined;

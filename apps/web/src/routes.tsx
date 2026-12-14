@@ -16,7 +16,6 @@ import { ArticlesPage } from './site/ArticlesPage';
 import { DestinationPage } from './site/DestinationPage';
 import { HomePage } from './site/HomePage';
 import { LangLayout } from './site/LangLayout';
-import { SiteNotFound } from './site/NotFound';
 import { PostPage } from './site/PostPage';
 import { UniversitiesPage } from './site/UniversitiesPage';
 import { UniversityPage } from './site/UniversityPage';
@@ -168,7 +167,7 @@ const langRoute = createRoute({
     const { lang } = langRoute.useParams();
     return <LangLayout lang={lang === 'en' ? 'en' : undefined} />;
   },
-  notFoundComponent: SiteNotFound,
+  notFoundComponent: NotFoundPage,
 });
 const homeRoute = createRoute({ getParentRoute: () => langRoute, path: '/', component: HomePage });
 const universitiesRoute = createRoute({

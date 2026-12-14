@@ -488,6 +488,32 @@ p a[data-inherit='true'],
   text-underline-offset: 0.2em;
 }
 
+/*
+ * قيمة أرقام وشرطات (تاريخ 13/12/2026) داخل حقل في صفحة عربية: اتجاه LTR حتى لا تنقلب إلى
+ * 2026/12/13، مع بقاء المحاذاة إلى بداية السطر كبقية الحقول.
+ */
+.ltr-value {
+  direction: ltr;
+}
+[dir='rtl'] .ltr-value {
+  text-align: right;
+}
+
+/* صفحات الدخول و«غير موجودة» بإطار الموقع: التذييل في أسفل الشاشة (60px = الرأس) */
+.site-frame {
+  display: flex;
+  flex-direction: column;
+  min-block-size: calc(100dvh - 60px);
+}
+.site-frame-body {
+  flex: 1;
+}
+
+/* عنصر «النص الإرشادي» في خانة التاريخ والوقت (ليس ::placeholder): تباين كافٍ في الوضع الداكن */
+:root[data-mantine-color-scheme='dark'] .mantine-InputPlaceholder-placeholder {
+  color: var(--mantine-color-dark-1);
+}
+
 /* تنبيه الكوكيز: شريط عائم أسفل الشاشة (بعرض الشاشة على الجوال، وفي زاوية بداية السطر على الشاشات الواسعة) */
 .cookie-notice {
   position: fixed;
