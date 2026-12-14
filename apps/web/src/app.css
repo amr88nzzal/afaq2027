@@ -20,7 +20,7 @@
   --mantine-color-dimmed: #5c636b; /* 6.0:1 على الأبيض */
 }
 :root:root[data-mantine-color-scheme='dark'] {
-  --mantine-color-dimmed: #a6a6a6; /* 6.4:1 على خلفية الداكن */
+  --mantine-color-dimmed: var(--mantine-color-dark-2); /* #a3b1aa: 7.6:1 على خلفية الداكن */
 }
 
 /*
@@ -109,7 +109,7 @@ table:dir(rtl)
     linear-gradient(to bottom, var(--site-hero), var(--site-hero-deep));
   color: var(--site-hero-text);
 }
-/* النقش: نجمة ثمانية متكررة بخط ذهبي خافت (قناع SVG ملوَّن بلون الثيم، لا لون يدوي) */
+/* النقش «شبكة الأفق»: دوائر متقاطعة بخط ذهبي خافت (قناع SVG ملوَّن بلون الثيم، لا لون يدوي) */
 .site-hero::before,
 .site-band::before,
 .site-cta::before {
@@ -119,15 +119,28 @@ table:dir(rtl)
   z-index: -1;
   pointer-events: none;
   background-color: var(--mantine-color-gold-4);
-  opacity: 0.14;
+  opacity: 0.12;
   mask-image: url('/brand/pattern.svg');
-  mask-size: 96px 96px;
+  mask-size: 64px 64px;
   mask-repeat: repeat;
   -webkit-mask-image: url('/brand/pattern.svg');
-  -webkit-mask-size: 96px 96px;
+  -webkit-mask-size: 64px 64px;
 }
-.site-band::before {
-  opacity: 0.1;
+.site-hero::before {
+  opacity: 0.12;
+}
+.site-band::before,
+.site-cta::before {
+  opacity: 0.08;
+}
+/* تلاشي النقش نحو أسفل البطل فيبقى النص مقروءاً */
+.site-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 30%, var(--site-hero-deep) 100%);
 }
 .site-hero :is(a:not(.mantine-Button-root), .mantine-Breadcrumbs-separator),
 .site-band :is(a:not(.mantine-Button-root), .mantine-Breadcrumbs-separator) {

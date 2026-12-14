@@ -312,13 +312,10 @@ export const AppLayout = () => {
           </Group>
         </AppShell.Header>
         <AppShell.Main id="main">
-          {siteAuth ? (
-            <SiteFrame>
-              <Outlet />
-            </SiteFrame>
-          ) : (
+          {/* شجرة ثابتة: تبديل الغلاف بين صفحة الدخول ووجهتها كان يعيد تركيب Outlet فيلغي الانتقال */}
+          <SiteFrame enabled={siteAuth}>
             <Outlet />
-          )}
+          </SiteFrame>
         </AppShell.Main>
         <CookieNotice />
       </AppShell>

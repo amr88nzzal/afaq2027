@@ -21,7 +21,9 @@ docs/           PLAN.md + guide/articles + security
 
 ## التصميم
 
-- Mantine، primaryColor teal، autoContrast، `defaultColorScheme="auto"`، خط Noto Sans Arabic.
+- الثيم من `design/theme-kit/` (أخضر زجاجي + ذهبي هادئ + كريمي): Mantine، primaryColor teal، gold لزر الدعوة، autoContrast، `defaultColorScheme="auto"`.
+- الخطوط: Noto Sans Arabic للنص، El Messiri 700 للعناوين. النقش «شبكة الأفق» (`pattern.svg`) خافت خلف البطل فقط. وضع داكن أخضر مائل (`#10201a`).
+- زر ذهبي واحد لأهم دعوة في الشاشة؛ النص على الذهبي أسود.
 - RTL أولاً وخصائص CSS منطقية (inline-start/end)، i18n (ar/en) بلا نص ثابت.
 - لا ألوان يدوية؛ ألوان الثيم فقط. a11y: تسميات وتباين وفحص axe.
 

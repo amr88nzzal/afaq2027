@@ -24,6 +24,11 @@
   --color-gold-7: #93722d;
   --color-gold-8: #735823;
   --color-gold-9: #55411a;
+  /* الوضع الداكن الأخضر المائل */
+  --color-night-body: #10201a;
+  --color-night-paper: #16251f;
+  --color-night-text: #d4dcd8;
+  --color-night-dimmed: #a3b1aa;
   --font-sans: 'Noto Sans Arabic Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'El Messiri', 'Noto Sans Arabic Variable', system-ui, sans-serif;
 }
