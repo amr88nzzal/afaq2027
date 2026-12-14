@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { dirOf, type Lang } from './i18n';
 import { router as defaultRouter } from './routes';
 import { theme } from './theme';
+import { AppDatesProvider } from './ui/dates';
 
 type Props = { router?: typeof defaultRouter };
 
@@ -20,11 +21,13 @@ export const App = ({ router = defaultRouter }: Props) => {
     <DirectionProvider initialDirection={dirOf(i18n.language as Lang)} detectDirection={false}>
       <MantineProvider theme={theme} defaultColorScheme="auto">
         <Notifications position="top-center" />
-        <ModalsProvider>
-          <QueryClientProvider client={queryClient}>
-            <RouterProvider router={router} />
-          </QueryClientProvider>
-        </ModalsProvider>
+        <AppDatesProvider>
+          <ModalsProvider>
+            <QueryClientProvider client={queryClient}>
+              <RouterProvider router={router} />
+            </QueryClientProvider>
+          </ModalsProvider>
+        </AppDatesProvider>
       </MantineProvider>
     </DirectionProvider>
   );

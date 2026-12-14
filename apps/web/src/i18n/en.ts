@@ -24,6 +24,7 @@ export const en: Messages = {
     switchLang: 'العربية',
     switchLangLabel: 'Switch to Arabic',
     toggleScheme: 'Toggle light and dark mode',
+    clearValue: 'Clear value',
     close: 'Close',
   },
   home: {

@@ -30,6 +30,7 @@ import { can, useAuth } from '../../../auth/store';
 import { dateTimeText } from '../../../features/applications/format';
 import { fromLocalInput, localZone } from '../../../features/consultations/format';
 import { notify } from '../../../ui/notify';
+import { DateTimeField } from '../../../ui/dates';
 
 /** المناطق الزمنية من المتصفح؛ المنطقة الحالية أولاً */
 const zoneOptions = (current: string | null): string[] => {
@@ -209,23 +210,15 @@ const TimeOffEditor = ({ counselorId }: { counselorId: string }) => {
           </Group>
         ))}
         <Group align="end" wrap="wrap">
-          <TextInput
-            type="datetime-local"
+          <DateTimeField
             label={t('consultations.meetings.from')}
             value={form.startsAt}
-            onChange={(e) => {
-              const v = e.currentTarget.value;
-              setForm((f) => ({ ...f, startsAt: v }));
-            }}
+            onChange={(v) => setForm((f) => ({ ...f, startsAt: v }))}
           />
-          <TextInput
-            type="datetime-local"
+          <DateTimeField
             label={t('consultations.meetings.to')}
             value={form.endsAt}
-            onChange={(e) => {
-              const v = e.currentTarget.value;
-              setForm((f) => ({ ...f, endsAt: v }));
-            }}
+            onChange={(v) => setForm((f) => ({ ...f, endsAt: v }))}
           />
           <TextInput
             label={t('consultations.meetings.timeOffNote')}

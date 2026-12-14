@@ -20,14 +20,15 @@ import {
   IconSun,
   IconUserCircle,
 } from '@tabler/icons-react';
-import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
+import { Link, Outlet, useLocation, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { alternatePath, fullTitle, parsePublicPath } from '@afaq/shared';
 import { authStore, useAuth } from '../auth/store';
 import { useTranslation } from 'react-i18next';
 import { setLang, type Lang } from '../i18n';
 import { useLangParam } from '../site/lang';
-import { hasAdminSideNav, SideNavContext } from './sideNav';
+import { hasAdminSideNav, isSiteAuthPath, SideNavContext } from './sideNav';
+import { SiteFrame } from '../site/SiteFrame';
 
 const NAV = [
   { to: '/{-$lang}/universities', label: 'site.nav.universities' },
@@ -47,6 +48,16 @@ export const AppLayout = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isPublic = parsePublicPath(pathname) !== null;
+  // «غير موجودة» في أي مكان تُعرض بشكل الموقع العام وتضع عنوانها بنفسها
+  const notFound = useRouterState({
+    select: (s) =>
+      s.matches.some(
+        (m) => m.status === 'notFound' || (m as { globalNotFound?: boolean }).globalNotFound,
+      ),
+  });
+  const siteAuth = isSiteAuthPath(pathname);
+  // شكل الموقع العام (رأس أخضر داكن بروابط الموقع وتذييل): الصفحات العامة والدخول و«غير موجودة»
+  const site = isPublic || siteAuth || notFound;
   // لوحة الإدارة: قائمة جانبية ثابتة على الشاشات الواسعة، ودرج يفتح ويُغلق بزر التبديل على الجوال (كما في HRMS)
   const sideNav = isStaff && hasAdminSideNav(pathname);
   const [navOpened, nav] = useDisclosure(false);
@@ -56,7 +67,7 @@ export const AppLayout = () => {
     closeNav();
   }, [pathname, closeNav]);
   // الرأس الأخضر الداكن في الموقع العام: أزرار بيضاء
-  const onDark = isPublic ? 'white' : undefined;
+  const onDark = site ? 'white' : undefined;
   // في الصفحات العامة اللغة جزء من الرابط: التبديل ينتقل إلى الصفحة نفسها باللغة الأخرى
   const switchLang = async () => {
     const alt = alternatePath(pathname, next);
@@ -68,7 +79,7 @@ export const AppLayout = () => {
   // عنوان التبويب من عنوان الصفحة الظاهر (WCAG 2.4.2)، ويتبعه حين تصل البيانات أو تتغير اللغة.
   // البوابة عنوانها الثابت h1 «بوابة الطالب»، فالقسم من أول h2.
   useEffect(() => {
-    if (isPublic) return;
+    if (isPublic || notFound) return;
     const brand = t('app.name');
     const portal = pathname.startsWith('/portal');
     const update = () => {
@@ -82,7 +93,7 @@ export const AppLayout = () => {
     const observer = new MutationObserver(update);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
-  }, [isPublic, t, pathname]);
+  }, [isPublic, notFound, t, pathname]);
   // يستعيد الجلسة مرة عند فتح التطبيق (كوكي التحديث)
   useEffect(() => {
     void authStore.restore();
@@ -108,8 +119,8 @@ export const AppLayout = () => {
         <Text
           fw={700}
           fz={{ base: 17, sm: 22 }}
-          c={isPublic ? undefined : 'var(--mantine-color-teal-text)'}
-          className={isPublic ? 'site-brand site-display' : undefined}
+          c={site ? undefined : 'var(--mantine-color-teal-text)'}
+          className={site ? 'site-brand site-display' : undefined}
           lineClamp={1}
         >
           {t('app.name')}
@@ -132,7 +143,7 @@ export const AppLayout = () => {
   );
   const schemeButton = (
     <ActionIcon
-      variant={isPublic ? 'outline' : 'default'}
+      variant={site ? 'outline' : 'default'}
       color={onDark}
       size="lg"
       aria-label={t('actions.toggleScheme')}
@@ -152,7 +163,7 @@ export const AppLayout = () => {
             {t('nav.account')}
           </Button>
           <Button
-            variant={isPublic ? 'outline' : 'default'}
+            variant={site ? 'outline' : 'default'}
             color={onDark}
             onClick={() => void authStore.logout()}
           >
@@ -170,7 +181,7 @@ export const AppLayout = () => {
     <Menu position={compact ? 'bottom-start' : 'bottom-end'} withinPortal>
       <Menu.Target>
         <ActionIcon
-          variant={isPublic ? 'outline' : 'default'}
+          variant={site ? 'outline' : 'default'}
           color={onDark}
           size="lg"
           hiddenFrom="md"
@@ -180,18 +191,18 @@ export const AppLayout = () => {
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        {isPublic &&
+        {site &&
           NAV.map((n) => (
             <Menu.Item key={n.to} renderRoot={(p) => <Link {...p} to={n.to} params={lp} />}>
               {t(n.label)}
             </Menu.Item>
           ))}
-        {isPublic && (
+        {site && (
           <Menu.Item renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}>
             {t('site.nav.consultation')}
           </Menu.Item>
         )}
-        {isPublic && <Menu.Divider hiddenFrom="sm" />}
+        {site && <Menu.Divider hiddenFrom="sm" />}
         {auth.status === 'authenticated' ? (
           <>
             <Menu.Item hiddenFrom="sm" component={Link} to={home}>
@@ -245,7 +256,7 @@ export const AppLayout = () => {
   ) : (
     <Group gap="xs" wrap="nowrap">
       {/* روابط الحساب: أزرار على الشاشات الواسعة وقائمة على الجوال كي لا يتداخل الرأس */}
-      {isPublic && (
+      {site && (
         <Group gap="xs" wrap="nowrap" component="nav" aria-label={t('site.nav.label')}>
           {NAV.map((n) => (
             <Button
@@ -277,12 +288,12 @@ export const AppLayout = () => {
         navbar={
           sideNav ? { width: 260, breakpoint: 'sm', collapsed: { mobile: !navOpened } } : undefined
         }
-        padding={isPublic ? 0 : 'md'}
+        padding={site ? 0 : 'md'}
       >
         <a href="#main" className="skip-link">
           {t('nav.skip')}
         </a>
-        <AppShell.Header className={isPublic ? 'site-header' : undefined}>
+        <AppShell.Header className={site ? 'site-header' : undefined}>
           {/* على الجوال: زر القائمة في الزاوية (يمين العربية ويسار الإنجليزية) والشعار في الجهة المقابلة.
               الترتيب في DOM يتبع الترتيب المرئي فيبقى تسلسل التنقل بلوحة المفاتيح منطقياً */}
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
@@ -300,7 +311,13 @@ export const AppLayout = () => {
           </Group>
         </AppShell.Header>
         <AppShell.Main id="main">
-          <Outlet />
+          {siteAuth ? (
+            <SiteFrame>
+              <Outlet />
+            </SiteFrame>
+          ) : (
+            <Outlet />
+          )}
         </AppShell.Main>
       </AppShell>
     </SideNavContext.Provider>
