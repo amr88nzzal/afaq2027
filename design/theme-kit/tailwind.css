@@ -1,0 +1,29 @@
+/*
+ * Tailwind CSS v4: استورده بعد tailwindcss فتصبح الأصناف bg-green-8 وtext-gold-0 وfont-display متاحة.
+ *   @import 'tailwindcss';
+ *   @import './theme-kit/tailwind.css';
+ */
+@theme {
+  --color-green-0: #edf7f2;
+  --color-green-1: #d3ebdf;
+  --color-green-2: #a8d6c0;
+  --color-green-3: #7cc0a0;
+  --color-green-4: #54a983;
+  --color-green-5: #38916b;
+  --color-green-6: #267a57;
+  --color-green-7: #1f6a4c;
+  --color-green-8: #1d5b45;
+  --color-green-9: #164a37;
+  --color-gold-0: #fbf6ea;
+  --color-gold-1: #f4ebd3;
+  --color-gold-2: #ecdcb0;
+  --color-gold-3: #e5cd93;
+  --color-gold-4: #dfbe79;
+  --color-gold-5: #d2aa58;
+  --color-gold-6: #b48d3a;
+  --color-gold-7: #93722d;
+  --color-gold-8: #735823;
+  --color-gold-9: #55411a;
+  --font-sans: 'Noto Sans Arabic Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'El Messiri', 'Noto Sans Arabic Variable', system-ui, sans-serif;
+}

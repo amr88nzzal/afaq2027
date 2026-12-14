@@ -1,0 +1,139 @@
+/*
+ * ثيم آفاق: متغيرات CSS مستقلة عن أي إطار عمل (React/Vue/HTML عادي).
+ * انسخ هذا الملف وpattern.svg بجانبه، ثم ضع data-theme="dark" على <html> للوضع الداكن (اختياري).
+ */
+:root {
+  --afaq-green-0: #edf7f2;
+  --afaq-green-1: #d3ebdf;
+  --afaq-green-2: #a8d6c0;
+  --afaq-green-3: #7cc0a0;
+  --afaq-green-4: #54a983;
+  --afaq-green-5: #38916b;
+  --afaq-green-6: #267a57;
+  --afaq-green-7: #1f6a4c;
+  --afaq-green-8: #1d5b45;
+  --afaq-green-9: #164a37;
+
+  --afaq-gold-0: #fbf6ea;
+  --afaq-gold-1: #f4ebd3;
+  --afaq-gold-2: #ecdcb0;
+  --afaq-gold-3: #e5cd93;
+  --afaq-gold-4: #dfbe79;
+  --afaq-gold-5: #d2aa58;
+  --afaq-gold-6: #b48d3a;
+  --afaq-gold-7: #93722d;
+  --afaq-gold-8: #735823;
+  --afaq-gold-9: #55411a;
+
+  /* أدوار (استعملها في الشيفرة بدل الدرجات مباشرة) */
+  --afaq-primary: var(--afaq-green-6);
+  --afaq-on-primary: #ffffff;
+  --afaq-hero: var(--afaq-green-8);
+  --afaq-hero-deep: var(--afaq-green-9);
+  --afaq-hero-text: var(--afaq-gold-0);
+  --afaq-hero-muted: var(--afaq-green-1);
+  --afaq-accent: var(--afaq-gold-4);
+  --afaq-on-accent: #000000;
+  --afaq-accent-text: var(--afaq-gold-3);
+  --afaq-body: #ffffff;
+  --afaq-text: #1a1b1e;
+  --afaq-dimmed: #5c636b;
+  --afaq-paper: var(--afaq-gold-0);
+  --afaq-link: var(--afaq-green-6);
+
+  --afaq-font-body:
+    'Noto Sans Arabic Variable', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --afaq-font-display:
+    'El Messiri', 'Noto Sans Arabic Variable', 'Noto Sans Arabic', system-ui, sans-serif;
+  --afaq-radius: 8px;
+  --afaq-radius-pill: 999px;
+}
+
+:root[data-theme='dark'] {
+  --afaq-primary: var(--afaq-green-8);
+  --afaq-body: #242424;
+  --afaq-text: #c9c9c9;
+  --afaq-dimmed: #a6a6a6;
+  --afaq-paper: #2e2e2e;
+  --afaq-link: var(--afaq-green-4);
+}
+
+/* ───── مكوّنات جاهزة ───── */
+
+/* البطل: طبقات الأخضر (توهّج أفتح في الأعلى) + نقش ذهبي خافت */
+.afaq-hero {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 50% 0%,
+      color-mix(in srgb, var(--afaq-green-7) 70%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, var(--afaq-hero), var(--afaq-hero-deep));
+  color: var(--afaq-hero-text);
+}
+.afaq-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--afaq-accent);
+  opacity: 0.14;
+  -webkit-mask: url('pattern.svg') repeat 0 0 / 96px 96px;
+  mask: url('pattern.svg') repeat 0 0 / 96px 96px;
+}
+.afaq-hero h1,
+.afaq-hero h2 {
+  font-family: var(--afaq-font-display);
+}
+
+/* سطر تمهيدي ذهبي بين خطين قصيرين */
+.afaq-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--afaq-accent-text);
+  font-weight: 600;
+}
+.afaq-kicker::before,
+.afaq-kicker::after {
+  content: '';
+  flex: 0 0 40px;
+  block-size: 1px;
+  background: currentColor;
+}
+
+/* أزرار */
+.afaq-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: 24px;
+  border: 1px solid transparent;
+  border-radius: var(--afaq-radius-pill);
+  font: 600 1rem/1 var(--afaq-font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.afaq-btn-accent {
+  background: var(--afaq-accent);
+  color: var(--afaq-on-accent);
+}
+.afaq-btn-primary {
+  background: var(--afaq-primary);
+  color: var(--afaq-on-primary);
+}
+.afaq-btn-outline {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+.afaq-btn:focus-visible {
+  outline: 2px solid var(--afaq-accent);
+  outline-offset: 2px;
+}

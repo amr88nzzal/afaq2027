@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ثيم آفاق: معاينة</title>
+    <!-- الخطوط من Google Fonts للمعاينة فقط؛ في المشروع استعمل @fontsource -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      body {
+        margin: 0;
+        font-family: var(--afaq-font-body);
+        background: var(--afaq-body);
+        color: var(--afaq-text);
+      }
+      .wrap {
+        max-inline-size: 960px;
+        margin-inline: auto;
+        padding: 64px 24px;
+      }
+      .afaq-hero h1 {
+        font-size: clamp(2rem, 6vw, 3.25rem);
+        line-height: 1.2;
+        margin: 16px 0;
+      }
+      .afaq-hero p:not(.afaq-kicker) {
+        color: var(--afaq-hero-muted);
+        font-size: 1.125rem;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-block-start: 24px;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 4px;
+        margin-block: 8px 24px;
+      }
+      .swatches span {
+        block-size: 40px;
+        border-radius: 4px;
+      }
+      .paper {
+        background: var(--afaq-paper);
+      }
+      a {
+        color: var(--afaq-link);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="afaq-hero">
+      <div class="wrap">
+        <p class="afaq-kicker">سطر تمهيدي ذهبي</p>
+        <h1>عنوان البطل بخط El Messiri</h1>
+        <p>نص كريمي ثانوي على الأخضر الزجاجي، فوق نقش نجمة ثمانية خافت.</p>
+        <div class="row">
+          <a class="afaq-btn afaq-btn-accent" href="#">زر الدعوة الذهبي</a>
+          <a class="afaq-btn afaq-btn-outline" href="#" style="color: var(--afaq-hero-text)"
+            >زر مخطّط</a
+          >
+        </div>
+      </div>
+    </section>
+    <section class="paper">
+      <div class="wrap">
+        <h2 style="font-family: var(--afaq-font-display)">التدرّجات</h2>
+        <div>أخضر 0 ← 9</div>
+        <div class="swatches">
+          <span style="background: var(--afaq-green-0)"></span
+          ><span style="background: var(--afaq-green-1)"></span
+          ><span style="background: var(--afaq-green-2)"></span
+          ><span style="background: var(--afaq-green-3)"></span
+          ><span style="background: var(--afaq-green-4)"></span
+          ><span style="background: var(--afaq-green-5)"></span
+          ><span style="background: var(--afaq-green-6)"></span
+          ><span style="background: var(--afaq-green-7)"></span
+          ><span style="background: var(--afaq-green-8)"></span
+          ><span style="background: var(--afaq-green-9)"></span>
+        </div>
+        <div>ذهبي 0 ← 9</div>
+        <div class="swatches">
+          <span style="background: var(--afaq-gold-0)"></span
+          ><span style="background: var(--afaq-gold-1)"></span
+          ><span style="background: var(--afaq-gold-2)"></span
+          ><span style="background: var(--afaq-gold-3)"></span
+          ><span style="background: var(--afaq-gold-4)"></span
+          ><span style="background: var(--afaq-gold-5)"></span
+          ><span style="background: var(--afaq-gold-6)"></span
+          ><span style="background: var(--afaq-gold-7)"></span
+          ><span style="background: var(--afaq-gold-8)"></span
+          ><span style="background: var(--afaq-gold-9)"></span>
+        </div>
+        <div class="row">
+          <button class="afaq-btn afaq-btn-primary" type="button">زر أساسي</button>
+          <a href="#">رابط نصي</a>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>
