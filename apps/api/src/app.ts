@@ -47,6 +47,9 @@ export type AppDeps = {
     publicUrl?: string;
     /** حد معدّل النموذج العام للاستفسارات */
     publicRateLimit?: { windowMs: number; max: number };
+    /** واجهة Umami لقسم الزيارات في التقارير؛ غيابها = القسم يطلب ضبط المفتاح */
+    umami?: { url: string; apiKey: string } | null;
+    umamiFetch?: typeof fetch;
   };
   /** تخزين المستندات المشفّر؛ غيابه = الرفع والتنزيل يردّان 503 */
   files?: FileStore;
@@ -111,7 +114,15 @@ export const createApp = ({
     api.use('/portal', createPortalMeetingsRouter(identity.db, identity.settings.jwtSecret));
     api.use('/portal', createPortalRouter(identity.db, identity.settings.jwtSecret, files, logger));
     api.use('/admin', createConsultationsAdminRouter(identity.db, identity.settings.jwtSecret));
-    api.use('/admin', createReportsAdminRouter(identity.db, identity.settings.jwtSecret));
+    api.use(
+      '/admin',
+      createReportsAdminRouter(
+        identity.db,
+        identity.settings.jwtSecret,
+        identity.umami,
+        identity.umamiFetch,
+      ),
+    );
     api.use(
       '/public',
       createPublicConsultationsRouter(identity.db, identity.settings.jwtSecret, {

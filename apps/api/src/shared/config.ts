@@ -63,6 +63,19 @@ const envSchema = z.object({
   ALERT_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
   /** ملف حالة النسخ الاحتياطي الذي تكتبه حاوية backup (وحدة backups مركّبة للقراءة) */
   BACKUP_STATUS_FILE: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  /** واجهة Umami الداخلية لقسم الزيارات في التقارير (افتراضياً خدمة compose) */
+  UMAMI_API_URL: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string().url().default('http://umami:3000'),
+  ),
+  /** مفتاح API من Umami (Settings ← API keys)، يبدأ بـ umami_؛ غيابه = قسم الزيارات يطلب ضبطه */
+  UMAMI_API_KEY: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .regex(/^umami_[A-Za-z0-9]{8,128}$/)
+      .optional(),
+  ),
   /** عامل طابور الإشعارات داخل عملية الـ API (مثيل واحد) */
   WORKER_ENABLED: bool.default(true),
 });

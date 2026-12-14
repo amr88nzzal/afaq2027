@@ -74,3 +74,15 @@ describe('loadConfig: التنبيه التشغيلي', () => {
     expect(() => loadConfig({ ALERT_EMAIL: 'not-an-email' })).toThrow();
   });
 });
+
+describe('loadConfig: Umami', () => {
+  it('العنوان الداخلي افتراضي، والمفتاح بصيغة umami_ فقط', () => {
+    const c = loadConfig({ UMAMI_API_KEY: '' });
+    expect(c.UMAMI_API_URL).toBe('http://umami:3000');
+    expect(c.UMAMI_API_KEY).toBeUndefined();
+    expect(loadConfig({ UMAMI_API_KEY: 'umami_abcDEF123456' }).UMAMI_API_KEY).toBe(
+      'umami_abcDEF123456',
+    );
+    expect(() => loadConfig({ UMAMI_API_KEY: 'admin:password' })).toThrow();
+  });
+});

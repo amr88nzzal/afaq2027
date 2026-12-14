@@ -33,6 +33,7 @@ import {
   UniversitiesTable,
 } from '../../features/reports/Charts';
 import { KpiCards } from '../../features/reports/KpiCards';
+import { VisitsSection } from '../../features/reports/Visits';
 import { notify } from '../../ui/notify';
 import { DateField } from '../../ui/dates';
 
@@ -145,6 +146,7 @@ export const ReportsPage = () => {
           </Text>
         </>
       )}
+      <VisitsSection range={range} enabled={!invalid} />
     </Stack>
   );
 };

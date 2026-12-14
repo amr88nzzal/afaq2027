@@ -24,4 +24,5 @@
 | كشف اللوحة | منفذ اللوحة على `127.0.0.1` فقط ولا نطاق عام لها: تُفتح بنفق SSH من جهاز المدير، وكلمة مرور `admin` الافتراضية تُغيَّر أول دخول. |
 | عزل البيانات | قاعدة Umami في حاوية مستقلة (`umami-db`) بكلمة مرور خاصة، لا تلمس قاعدة آفاق ولا RLS. `PRIVATE_MODE=1` يمنع اتصالات Umami الخارجية، وTelemetry والتحديثات مطفأة. |
 | تعطل Umami | البوابة تحلّ الاسم عند الطلب (`resolver 127.0.0.11`) فلا تفشل إن لم تعمل الخدمة؛ فشل السكربت لا يكسر الموقع (`track` بلا أثر). |
+| مفتاح Umami API (قسم «الزيارات») | `UMAMI_API_KEY` في `.env` فقط، يُستدعى Umami من الخادم عبر الشبكة الداخلية (`http://umami:3000`) ولا يصل المفتاح للمتصفح ولا يظهر في رسائل الخطأ (`ANALYTICS_AUTH`/`ANALYTICS_WEBSITE`/`ANALYTICS_UNAVAILABLE`). المسار `GET /api/v1/admin/reports/visits` بصلاحية `reports.read`، Zod للفترة، `Cache-Control: private, no-store`، ومهلة 5 ثوانٍ. أسماء التخصصات تُقرأ تحت RLS. |
 | حقن معرّف الموقع | `analytics.umamiWebsiteId` بصيغة UUID فقط (Zod)، والإعداد بصلاحية `settings.manage` ومسجَّل في التدقيق. |

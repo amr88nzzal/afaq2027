@@ -70,6 +70,9 @@ services:
       # التنبيه التشغيلي للمسؤول (تيليجرام و/أو بريد) عند تعطل القاعدة أو البريد أو النسخ الاحتياطي
       ALERT_TELEGRAM_CHAT_ID: ${ALERT_TELEGRAM_CHAT_ID:-}
       ALERT_EMAIL: ${ALERT_EMAIL:-}
+      # قسم «الزيارات» في التقارير: مفتاح API من Umami (Settings ← API keys)، والاتصال داخلي
+      UMAMI_API_KEY: ${UMAMI_API_KEY:-}
+      UMAMI_API_URL: ${UMAMI_API_URL:-http://umami:3000}
       # حالة النسخ الاحتياطي (تكتبها خدمة backup)؛ غيابها = الفحص skipped
       BACKUP_STATUS_FILE: /backups/status.json
     volumes:

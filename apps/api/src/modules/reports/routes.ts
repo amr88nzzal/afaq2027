@@ -20,6 +20,8 @@ import {
   countInquiryRows,
   inquiryRows,
 } from './service.js';
+import { createUmamiClient, type UmamiConfig } from './umami.js';
+import { buildVisitsReport } from './visits.js';
 
 const exportParam = z.object({ report: z.enum(REPORT_EXPORTS) });
 
@@ -43,10 +45,17 @@ const requireExportPermission: RequestHandler = (req, _res, next) => {
 /**
  * المؤشرات والتقارير: /api/v1/admin/reports
  * GET /dashboard?from&to&tz         لوحة الأرقام (reports.read)
+ * GET /visits?from&to&tz           الزيارات من Umami (reports.read)
  * GET /export/:report?from&to&tz&lang  ملف CSV (reports.read + صلاحية البيانات)، ويُسجَّل في التدقيق
  */
-export const createReportsAdminRouter = (db: Db, jwtSecret: string): Router => {
+export const createReportsAdminRouter = (
+  db: Db,
+  jwtSecret: string,
+  umami?: UmamiConfig | null,
+  fetchImpl?: typeof fetch,
+): Router => {
   const router = Router();
+  const umamiClient = umami ? createUmamiClient(umami, fetchImpl) : null;
   router.use(
     '/reports',
     createAuthenticate(db, jwtSecret),
@@ -58,6 +67,20 @@ export const createReportsAdminRouter = (db: Db, jwtSecret: string): Router => {
     try {
       const q = reportQuerySchema.parse(req.query);
       const data = await withActor(db, actorOf(req), (ctx) => buildDashboard(ctx, q));
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ data });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // الزيارات من Umami (قياس الموقع العام بلا كوكيز): الخادم يسأل Umami بمفتاحه السري
+  router.get('/reports/visits', async (req, res, next) => {
+    try {
+      const q = reportQuerySchema.parse(req.query);
+      const data = await withActor(db, actorOf(req), (ctx) =>
+        buildVisitsReport(ctx, q, umamiClient),
+      );
       res.setHeader('Cache-Control', 'private, no-store');
       res.json({ data });
     } catch (err) {

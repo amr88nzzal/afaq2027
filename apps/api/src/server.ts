@@ -72,6 +72,9 @@ const app = createApp({
           telegramBotUsername: telegram?.username,
           // روابط الصفحات العامة في الوسوم وsitemap تُبنى منه
           publicUrl: config.PUBLIC_URL ?? 'http://localhost:5173',
+          umami: config.UMAMI_API_KEY
+            ? { url: config.UMAMI_API_URL, apiKey: config.UMAMI_API_KEY }
+            : null,
           settings: {
             jwtSecret: config.JWT_SECRET,
             accessTtlSeconds: config.ACCESS_TTL_SECONDS,
