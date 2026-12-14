@@ -88,14 +88,14 @@ const Hero = () => {
   const body = hero ? loc(lang, hero.bodyAr, hero.bodyEn) : '';
   return (
     <Box component="section" aria-labelledby="hero-title" className="site-hero">
-      <Container size="lg" py={{ base: 40, sm: 80 }}>
+      <Container size="lg" py={{ base: 40, sm: 80, xl: 104 }}>
         <Grid align="center" gap={{ base: 'xl', md: 56 }}>
           <Grid.Col span={{ base: 12, md: 6 }}>
             <Stack gap="lg">
               <Text component="p" className="site-kicker" size="sm">
                 {t('site.home.kicker')}
               </Text>
-              <Title order={1} id="hero-title" fz={{ base: 34, sm: 52 }} lh={1.2}>
+              <Title order={1} id="hero-title" className="site-hero-title">
                 {title || t('site.home.heroTitle')}
               </Title>
               <Box className="site-lead" fz={{ base: 'md', sm: 'lg' }}>

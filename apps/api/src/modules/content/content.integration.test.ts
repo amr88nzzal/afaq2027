@@ -482,6 +482,25 @@ describe('الإعدادات', () => {
     });
   });
 
+  it('زر واتساب: الإطفاء والرسالة الجاهزة تُحفظ وتصل للزائر، والرسالة الطويلة 400', async () => {
+    await request(app)
+      .put('/api/v1/admin/settings/contact')
+      .set(as('admin'))
+      .send({ whatsapp: '+966 50 876 5432', whatsappButton: false, whatsappMessageAr: 'مرحباً' })
+      .expect(204);
+    const site = await request(app).get('/api/v1/content/site');
+    expect(site.body.data.settings.contact).toMatchObject({
+      whatsapp: '+966 50 876 5432',
+      whatsappButton: false,
+      whatsappMessageAr: 'مرحباً',
+    });
+    const long = await request(app)
+      .put('/api/v1/admin/settings/contact')
+      .set(as('admin'))
+      .send({ whatsappMessageEn: 'x'.repeat(301) });
+    expect(long.status).toBe(400);
+  });
+
   it('روابط التواصل https فقط، والمفتاح المجهول 400، وصورة المشاركة يجب أن تكون موجودة', async () => {
     const bad = await request(app)
       .put('/api/v1/admin/settings/social')

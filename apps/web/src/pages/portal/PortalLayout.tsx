@@ -57,7 +57,7 @@ export const PortalLayout = () => {
   const auth = useAuth();
   return (
     <RequireAuth kind="student">
-      <Container size="lg" px={0}>
+      <Container size="lg" py="lg">
         <Stack>
           <div>
             <Title order={1} size="h2">

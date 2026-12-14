@@ -194,6 +194,20 @@ export type MediaRow = {
   createdAt: string;
 };
 
+/**
+ * رابط محادثة واتساب (wa.me) من رقم بأي تنسيق: أرقام فقط بالمفتاح الدولي، ونص مكتوب مسبقاً اختياري.
+ * الرقم المحلي بصفر في أوله لا يصلح لـ wa.me، فيُرجَع null بدلاً من رابط معطّل.
+ */
+export const whatsappLink = (
+  phone: string | null | undefined,
+  text?: string | null,
+): string | null => {
+  const digits = (phone ?? '').replace(/^\s*00/, '').replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15 || digits.startsWith('0')) return null;
+  const msg = text?.trim();
+  return `https://wa.me/${digits}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`;
+};
+
 /** رابط الصورة العام (ثابت لكل معرّف؛ الاستبدال يعني صورة جديدة) */
 export const mediaUrl = (id: string): string => `/api/v1/media/${id}`;
 
@@ -218,6 +232,11 @@ export const SETTINGS_SCHEMAS = {
     email: z.string().trim().toLowerCase().email().max(254).or(z.literal('')).nullish(),
     phone,
     whatsapp: phone,
+    /** زر واتساب العائم في الموقع وبوابة الطالب؛ ظاهر افتراضياً متى وُجد الرقم (false يخفيه) */
+    whatsappButton: z.boolean().nullish(),
+    /** الرسالة المكتوبة مسبقاً في المحادثة؛ الفارغة = الرسالة الافتراضية من الترجمة */
+    whatsappMessageAr: optText(300),
+    whatsappMessageEn: optText(300),
     addressAr: optText(300),
     addressEn: optText(300),
     hoursAr: optText(200),

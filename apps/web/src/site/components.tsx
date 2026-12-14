@@ -65,7 +65,7 @@ export const PageHeader = ({
               <Box key={c.label}>{c.link}</Box>
             ))}
           </Breadcrumbs>
-          <Title order={1} fz={{ base: 28, sm: 40 }}>
+          <Title order={1} className="site-page-title">
             {title}
           </Title>
           {description && (

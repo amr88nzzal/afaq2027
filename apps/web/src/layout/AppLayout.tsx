@@ -3,6 +3,7 @@ import {
   AppShell,
   Burger,
   Button,
+  Container,
   Group,
   Image,
   Menu,
@@ -27,7 +28,7 @@ import { authStore, useAuth } from '../auth/store';
 import { useTranslation } from 'react-i18next';
 import { setLang, type Lang } from '../i18n';
 import { useLangParam } from '../site/lang';
-import { CookieNotice } from './CookieNotice';
+import { FloatingDock } from './FloatingDock';
 import { hasAdminSideNav, isSiteAuthPath, SideNavContext } from './sideNav';
 import { SiteFrame } from '../site/SiteFrame';
 
@@ -289,7 +290,8 @@ export const AppLayout = () => {
         navbar={
           sideNav ? { width: 260, breakpoint: 'sm', collapsed: { mobile: !navOpened } } : undefined
         }
-        padding={site ? 0 : 'md'}
+        // الموقع والبوابة: الحاويات تضع هوامشها بنفسها (مصطفّة مع الرأس)؛ لوحة الإدارة بهامش ثابت
+        padding={sideNav ? 'md' : 0}
       >
         <a href="#main" className="skip-link">
           {t('nav.skip')}
@@ -297,19 +299,22 @@ export const AppLayout = () => {
         <AppShell.Header className={site ? 'site-header' : undefined}>
           {/* على الجوال: زر القائمة في الزاوية (يمين العربية ويسار الإنجليزية) والشعار في الجهة المقابلة.
               الترتيب في DOM يتبع الترتيب المرئي فيبقى تسلسل التنقل بلوحة المفاتيح منطقياً */}
-          <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-            {compact ? (
-              <>
-                {actions}
-                {brand}
-              </>
-            ) : (
-              <>
-                {brand}
-                {actions}
-              </>
-            )}
-          </Group>
+          {/* خارج لوحة الإدارة: محتوى الرأس في حاوية الصفحة نفسها فيصطف الشعار والروابط مع المحتوى تحته */}
+          <Container size="lg" fluid={sideNav} px={sideNav ? 'md' : undefined} h="100%">
+            <Group h="100%" justify="space-between" wrap="nowrap">
+              {compact ? (
+                <>
+                  {actions}
+                  {brand}
+                </>
+              ) : (
+                <>
+                  {brand}
+                  {actions}
+                </>
+              )}
+            </Group>
+          </Container>
         </AppShell.Header>
         <AppShell.Main id="main">
           {/* شجرة ثابتة: تبديل الغلاف بين صفحة الدخول ووجهتها كان يعيد تركيب Outlet فيلغي الانتقال */}
@@ -317,7 +322,8 @@ export const AppLayout = () => {
             <Outlet />
           </SiteFrame>
         </AppShell.Main>
-        <CookieNotice />
+        {/* واتساب للزوار والطلاب؛ لا في لوحة الإدارة */}
+        <FloatingDock whatsapp={!sideNav} />
       </AppShell>
     </SideNavContext.Provider>
   );

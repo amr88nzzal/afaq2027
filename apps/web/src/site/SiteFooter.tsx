@@ -27,7 +27,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SiteSettings } from '@afaq/shared';
+import { whatsappLink, type SiteSettings } from '@afaq/shared';
 import { loc } from '../pages/admin/catalog/format';
 import { useBlock, useCountries, usePosts, usePublicSite } from './api';
 import { BlockText } from './components';
@@ -44,7 +44,6 @@ const SOCIAL: { key: keyof SiteSettings['social']; icon: ComponentType<{ size?: 
 ];
 
 /** رقم واتساب إلى رابط wa.me (أرقام فقط) */
-const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`;
 
 /** تذييل الموقع العام: نبذة، روابط، الوجهات، التواصل والشبكات من الإعدادات */
 export const SiteFooter = () => {
@@ -160,12 +159,12 @@ export const SiteFooter = () => {
                 </Anchor>
               </Group>
             )}
-            {contact?.whatsapp && (
+            {contact?.whatsapp && whatsappLink(contact.whatsapp) && (
               <Group gap="xs" wrap="nowrap">
                 <IconBrandWhatsapp size={16} aria-hidden />
                 <Anchor
                   size="sm"
-                  href={waLink(contact.whatsapp)}
+                  href={whatsappLink(contact.whatsapp) ?? undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t('site.footer.whatsapp', { phone: contact.whatsapp })}

@@ -12,6 +12,12 @@ export const en: Messages = {
     more: 'Details in our privacy policy',
     ok: 'OK',
   },
+  whatsapp: {
+    region: 'Quick contact',
+    label: 'Chat with us',
+    aria: 'Chat with us on WhatsApp (opens in a new window)',
+    defaultMessage: 'Hello, I would like to ask about studying abroad.',
+  },
   nav: {
     home: 'Home',
     skip: 'Skip to content',
@@ -1024,6 +1030,15 @@ export const en: Messages = {
       hoursAr: 'Arabic opening hours',
       hoursEn: 'English opening hours',
       phoneHint: 'International format, e.g. +44 20 1234 5678',
+      whatsappButton: 'Floating WhatsApp button',
+      whatsappButtonHint:
+        'A “Chat with us” button in the corner of the site and student portal opens a WhatsApp chat with this number.',
+      whatsappMessageAr: 'Prefilled WhatsApp message (Arabic)',
+      whatsappMessageEn: 'Prefilled WhatsApp message (English)',
+      whatsappMessageHint:
+        'Typed into the chat in advance; visitors can edit it before sending. Leave empty for the default message.',
+      whatsappInvalid:
+        'This number is not in international format, so the button will not show. Include the country code, e.g. +966 50 123 4567',
       facebook: 'Facebook',
       instagram: 'Instagram',
       x: 'X (Twitter)',
