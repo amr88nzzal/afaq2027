@@ -6,7 +6,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
   Title,
 } from '@mantine/core';
 import { IconDownload } from '@tabler/icons-react';
@@ -35,6 +34,7 @@ import {
 } from '../../features/reports/Charts';
 import { KpiCards } from '../../features/reports/KpiCards';
 import { notify } from '../../ui/notify';
+import { DateField } from '../../ui/dates';
 
 export const ReportsPage = () => {
   const { t, i18n } = useTranslation();
@@ -86,19 +86,19 @@ export const ReportsPage = () => {
             }}
             data={REPORT_PRESETS.map((p) => ({ value: p, label: t(`admin.reports.presets.${p}`) }))}
           />
-          <TextInput
-            type="date"
+          <DateField
             label={t('admin.reports.from')}
             value={range.from}
             max={range.to}
-            onChange={(e) => setDate('from', e.currentTarget.value)}
+            clearable={false}
+            onChange={(v) => v && setDate('from', v)}
           />
-          <TextInput
-            type="date"
+          <DateField
             label={t('admin.reports.to')}
             value={range.to}
             min={range.from}
-            onChange={(e) => setDate('to', e.currentTarget.value)}
+            clearable={false}
+            onChange={(v) => v && setDate('to', v)}
           />
         </Group>
         <Group gap="xs" role="group" aria-label={t('admin.reports.export')}>

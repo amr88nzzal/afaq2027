@@ -15,3 +15,20 @@ export const hasAdminSideNav = (pathname: string) =>
   (pathname === '/admin' || pathname.startsWith('/admin/')) &&
   !pathname.startsWith('/admin/login') &&
   !pathname.startsWith('/admin/forgot-password');
+
+/**
+ * صفحات الدخول والحساب العامة (بلا جلسة): تُعرض برأس الموقع العام وتذييله، لا برأس اللوحة،
+ * فلا يفقد الزائر روابط الموقع حين يضغط «دخول» أو «إنشاء حساب».
+ */
+const SITE_AUTH_PATHS = new Set([
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/invite',
+  '/admin/login',
+  '/admin/forgot-password',
+]);
+export const isSiteAuthPath = (pathname: string) =>
+  SITE_AUTH_PATHS.has(pathname.replace(/\/+$/, '') || '/');

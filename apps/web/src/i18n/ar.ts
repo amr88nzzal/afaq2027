@@ -24,6 +24,7 @@ export const ar = {
     switchLang: 'English',
     switchLangLabel: 'التبديل إلى الإنجليزية',
     toggleScheme: 'تبديل الوضع الفاتح والداكن',
+    clearValue: 'مسح القيمة',
     close: 'إغلاق',
   },
   home: {

@@ -21,6 +21,7 @@ import {
   type StudentProfileInput,
 } from '@afaq/shared';
 import { countryOptions } from './format';
+import { DateField } from '../../ui/dates';
 
 type Props = {
   profile: StudentProfile;
@@ -88,12 +89,13 @@ export const ProfileForm = ({ profile, busy, onSubmit, onCancel }: Props) => {
               onChange={(e) => set('phone', e.currentTarget.value)}
               maxLength={30}
             />
-            <TextInput
+            <DateField
               label={label('dateOfBirth')}
               description={hint('dateOfBirth')}
-              type="date"
-              value={f.dateOfBirth ?? ''}
-              onChange={(e) => set('dateOfBirth', e.currentTarget.value || null)}
+              value={f.dateOfBirth}
+              onChange={(v) => set('dateOfBirth', v)}
+              max={new Date().toISOString().slice(0, 10)}
+              defaultDate={`${new Date().getFullYear() - 18}-01-01`}
             />
             <Select
               label={label('gender')}

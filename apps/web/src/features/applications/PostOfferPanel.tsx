@@ -29,6 +29,7 @@ import {
 import { api } from '../../api/client';
 import { errorText } from '../../auth/errors';
 import { notify } from '../../ui/notify';
+import { DateField } from '../../ui/dates';
 
 const locale = (lang: string) => (lang === 'en' ? 'en-GB' : 'ar');
 
@@ -107,12 +108,7 @@ const EditModal = ({
     v && !CODE.test(v) ? t('applications.postOffer.codeInvalid') : undefined;
   const invalid = currencyMissing || !!badCode(f.casNumber) || !!badCode(f.visaReference);
   const date = (k: keyof PostOfferInput, label: string) => (
-    <TextInput
-      label={label}
-      type="date"
-      value={(f[k] as string | null) ?? ''}
-      onChange={(e) => set(k, e.currentTarget.value || null)}
-    />
+    <DateField label={label} value={f[k] as string | null} onChange={(v) => set(k, v)} />
   );
   const code = (k: 'casNumber' | 'visaReference', label: string) => (
     <TextInput
