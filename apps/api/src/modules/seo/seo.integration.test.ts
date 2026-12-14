@@ -35,7 +35,7 @@ beforeAll(async () => {
       settings: { jwtSecret: 'x'.repeat(40), accessTtlSeconds: 300, refreshTtlDays: 7 },
     },
   });
-  await owner
+  const unis = await owner
     .insertInto('universities')
     .values([
       {
@@ -54,6 +54,34 @@ beforeAll(async () => {
         slug: 'hidden-university',
         nameAr: 'جامعة مخفية',
         nameEn: 'Hidden University',
+        isPublished: false,
+      },
+    ])
+    .returning(['id', 'slug'])
+    .execute();
+  const leedsId = unis.find((u) => u.slug === 'university-of-leeds')!.id;
+  await owner
+    .insertInto('programs')
+    .values([
+      {
+        universityId: leedsId,
+        slug: 'msc-computer-science',
+        nameAr: 'ماجستير علوم الحاسب',
+        nameEn: 'MSc Computer Science',
+        level: 'master',
+        field: 'computing',
+        durationMonths: 12,
+        tuitionFee: 31000,
+        currency: 'GBP',
+        isPublished: true,
+      },
+      {
+        universityId: leedsId,
+        slug: 'draft-program',
+        nameAr: 'مسودة',
+        nameEn: 'Draft',
+        level: 'bachelor',
+        field: 'law',
         isPublished: false,
       },
     ])
@@ -128,12 +156,36 @@ describe('وسوم الصفحات العامة', () => {
     expect(res.text).toContain(`href="${ORIGIN}/en/universities/university-of-leeds"`);
   });
 
+  it('صفحة التخصص: «التخصص في الجامعة» مع Course وBreadcrumbList، والبحث والقائمة', async () => {
+    const res = await head('/universities/university-of-leeds/programs/msc-computer-science');
+    expect(res.headers['x-page-status']).not.toBe('404');
+    expect(res.text).toContain('<title>ماجستير علوم الحاسب في جامعة ليدز | آفاق العالمية</title>');
+    expect(res.text).toContain('"@type":"Course"');
+    expect(res.text).toContain('"priceCurrency":"GBP"');
+    expect(res.text).toContain('"courseWorkload":"P12M"');
+    expect(res.text).toContain('"@type":"BreadcrumbList"');
+    expect(res.text).toContain(
+      `hreflang="en" href="${ORIGIN}/en/universities/university-of-leeds/programs/msc-computer-science"`,
+    );
+    const search = await head('/en/programs?level=master');
+    expect(search.text).toContain('<title>Find your course | Afaq Global</title>');
+    expect(search.text).toContain(`<link rel="canonical" href="${ORIGIN}/en/programs" />`);
+    // القائمة المختصرة شخصية: noindex حتى مع فتح الفهرسة
+    await setSeo({ allowIndexing: true });
+    const shortlist = await head('/shortlist');
+    expect(shortlist.text).toContain('noindex');
+    expect((await head('/programs')).text).toContain('index, follow');
+    await setSeo({});
+  });
+
   it('غير المنشور والمجدول والمجهول: «غير موجودة» وnoindex بلا canonical', async () => {
     for (const path of [
       '/universities/hidden-university',
       '/en/articles/future-post',
       '/articles/nope',
       '/destinations/fr',
+      '/universities/university-of-leeds/programs/draft-program',
+      '/universities/hidden-university/programs/msc-computer-science',
     ]) {
       const res = await head(path);
       expect(res.headers['x-page-status']).toBe('404');
@@ -177,6 +229,12 @@ describe('sitemap وrobots', () => {
     expect(res.text).toContain(`<loc>${ORIGIN}/pages/about</loc>`);
     expect(res.text).toContain(`<loc>${ORIGIN}/destinations/gb</loc>`);
     expect(res.text).toContain('hreflang="en"');
+    expect(res.text).toContain(`<loc>${ORIGIN}/programs</loc>`);
+    expect(res.text).toContain(
+      `<loc>${ORIGIN}/en/universities/university-of-leeds/programs/msc-computer-science</loc>`,
+    );
+    expect(res.text).not.toContain('draft-program');
+    expect(res.text).not.toContain('shortlist');
     expect(res.text).not.toContain('hidden-university');
     expect(res.text).not.toContain('future-post');
   });

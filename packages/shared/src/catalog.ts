@@ -179,15 +179,52 @@ export const publicUniversitiesQuerySchema = z.object({
 });
 export type PublicUniversitiesQuery = z.infer<typeof publicUniversitiesQuerySchema>;
 
-export const publicProgramsQuerySchema = z.object({
-  search,
-  country: countryFilter,
-  level: z.enum(PROGRAM_LEVELS).optional(),
-  field: z.enum(STUDY_FIELDS).optional(),
-  page,
-  pageSize: pageSize.default(24),
-});
+/** ترتيب نتائج بحث التخصصات */
+export const PROGRAM_SORTS = ['relevance', 'fee_asc', 'fee_desc', 'ielts_asc', 'name'] as const;
+export type ProgramSort = (typeof PROGRAM_SORTS)[number];
+
+/** أقصى عدد للقائمة المختصرة والمقارنة */
+export const SHORTLIST_MAX = 6;
+
+const ieltsScore = z.coerce.number().min(4).max(9).multipleOf(0.5);
+
+/**
+ * بحث التخصصات العام. الرسوم بعملات مختلفة حسب الدولة، فحدّ الرسوم لا يُقبل إلا مع عملة
+ * (الواجهة تأخذها من الدولة المختارة) كي لا تُقارن 20 ألف جنيه بـ 20 ألف دولار.
+ */
+export const publicProgramsQuerySchema = z
+  .object({
+    search,
+    country: countryFilter,
+    level: z.enum(PROGRAM_LEVELS).optional(),
+    field: z.enum(STUDY_FIELDS).optional(),
+    mode: z.enum(STUDY_MODES).optional(),
+    /** معرّف رابط الجامعة */
+    university: z.string().trim().max(120).regex(SLUG_RE).optional(),
+    /** شهر البدء 1..12 */
+    intake: z.coerce.number().int().min(1).max(12).optional(),
+    maxFee: z.coerce.number().int().min(0).max(1_000_000).optional(),
+    currency: z.enum(CURRENCIES).optional(),
+    /** درجة IELTS لدى الطالب: تظهر التخصصات التي تطلب مثلها أو أقل */
+    ielts: ieltsScore.optional(),
+    sort: z.enum(PROGRAM_SORTS).default('relevance'),
+    page,
+    pageSize: pageSize.default(24),
+  })
+  .refine((q) => q.maxFee === undefined || q.currency !== undefined, {
+    message: 'currency required with maxFee',
+    path: ['currency'],
+  });
 export type PublicProgramsQuery = z.infer<typeof publicProgramsQuerySchema>;
+
+/** تخصصات القائمة المختصرة بالمعرّفات: ?ids=a,b,c */
+export const programIdsQuerySchema = z.object({
+  ids: z
+    .string()
+    .max(SHORTLIST_MAX * 37)
+    .transform((v) => [...new Set(v.split(',').filter(Boolean))])
+    .pipe(z.array(z.string().uuid()).min(1).max(SHORTLIST_MAX)),
+});
 
 export type CountryRow = {
   id: string;
@@ -243,9 +280,22 @@ export type ProgramRow = {
 export type UniversityDetail = UniversityRow & { programs: ProgramRow[] };
 
 /** تخصص في البحث العام مع ملخص جامعته */
-export type PublicProgramRow = ProgramRow & {
+export type PublicProgramRow = Omit<ProgramRow, 'isPublished'> & {
   university: Pick<
     UniversityRow,
-    'slug' | 'nameAr' | 'nameEn' | 'countryCode' | 'cityAr' | 'cityEn'
+    | 'slug'
+    | 'nameAr'
+    | 'nameEn'
+    | 'countryCode'
+    | 'cityAr'
+    | 'cityEn'
+    | 'logoMediaId'
+    | 'worldRanking'
   >;
+};
+
+/** صفحة التخصص العامة: التخصص وجامعته وتخصصات أخرى منها */
+export type PublicProgramDetail = PublicProgramRow & {
+  university: PublicProgramRow['university'] & { coverMediaId: string | null };
+  related: PublicProgramRow[];
 };
