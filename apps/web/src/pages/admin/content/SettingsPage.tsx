@@ -13,7 +13,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SettingsKey, SiteSettings } from '@afaq/shared';
+import { whatsappLink, type SettingsKey, type SiteSettings } from '@afaq/shared';
 import { api } from '../../../api/client';
 import { errorText } from '../../../auth/errors';
 import { MediaField } from '../../../features/content/MediaPicker';
@@ -98,7 +98,7 @@ export const SettingsPage = () => {
           </Tabs.List>
           <Tabs.Panel value="contact">
             <Section group="contact" initial={data.contact}>
-              {(field) => (
+              {(field, values, set) => (
                 <SimpleGrid cols={{ base: 1, sm: 2 }}>
                   <TextInput
                     label={t('admin.content.email')}
@@ -122,8 +122,38 @@ export const SettingsPage = () => {
                     dir="ltr"
                     maxLength={30}
                     {...field('whatsapp')}
+                    error={
+                      typeof values.whatsapp === 'string' &&
+                      values.whatsapp.trim() !== '' &&
+                      !whatsappLink(values.whatsapp)
+                        ? t('admin.content.whatsappInvalid')
+                        : undefined
+                    }
                   />
-                  <div />
+                  <Switch
+                    mt={{ sm: 'xl' }}
+                    label={t('admin.content.whatsappButton')}
+                    description={t('admin.content.whatsappButtonHint')}
+                    checked={values.whatsappButton !== false}
+                    onChange={(e) => set('whatsappButton', e.currentTarget.checked)}
+                  />
+                  <Textarea
+                    label={t('admin.content.whatsappMessageAr')}
+                    description={t('admin.content.whatsappMessageHint')}
+                    placeholder={t('whatsapp.defaultMessage', { lng: 'ar' })}
+                    autosize
+                    maxLength={300}
+                    {...field('whatsappMessageAr')}
+                  />
+                  <Textarea
+                    label={t('admin.content.whatsappMessageEn')}
+                    description={t('admin.content.whatsappMessageHint')}
+                    placeholder={t('whatsapp.defaultMessage', { lng: 'en' })}
+                    dir="ltr"
+                    autosize
+                    maxLength={300}
+                    {...field('whatsappMessageEn')}
+                  />
                   <Textarea
                     label={t('admin.content.addressAr')}
                     autosize

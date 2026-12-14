@@ -46,3 +46,21 @@ describe('خريطة الموقع العام', () => {
     expect(clipText('**نص** _مائل_ [رابط](https://x)')).toBe('نص مائل رابط');
   });
 });
+
+describe('رابط واتساب', () => {
+  it('أرقام فقط بالمفتاح الدولي ونص مرمَّز', async () => {
+    const { whatsappLink } = await import('./content');
+    expect(whatsappLink('+966 50 876 5432')).toBe('https://wa.me/966508765432');
+    expect(whatsappLink('00 44 (20) 1234-5678', 'مرحباً & أهلاً')).toBe(
+      `https://wa.me/442012345678?text=${encodeURIComponent('مرحباً & أهلاً')}`,
+    );
+    expect(whatsappLink('+447700900000', '  ')).toBe('https://wa.me/447700900000');
+  });
+
+  it('يرفض الفارغ والرقم المحلي والقصير', async () => {
+    const { whatsappLink } = await import('./content');
+    for (const p of [null, undefined, '', '050 876 5432', '+1234', '+1234567890123456']) {
+      expect(whatsappLink(p), String(p)).toBeNull();
+    }
+  });
+});

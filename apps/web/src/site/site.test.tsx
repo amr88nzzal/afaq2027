@@ -9,7 +9,7 @@ import { COOKIE_NOTICE_KEY, COOKIE_NOTICE_VERSION } from '../layout/CookieNotice
 import { authStore } from '../auth/store';
 import { setLang } from '../i18n';
 import { createAppRouter } from '../routes';
-import { PROGRAMS, publicResponse } from '../test/publicApi';
+import { PROGRAMS, publicResponse, SITE } from '../test/publicApi';
 
 const calls: string[] = [];
 let user: Me | null = null;
@@ -205,5 +205,56 @@ describe('تنبيه الكوكيز', () => {
     expect(
       await screen.findByRole('region', { name: 'تنبيه ملفات تعريف الارتباط' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('زر واتساب العائم', () => {
+  it('يفتح محادثة بالرقم من الإعدادات ورسالة جاهزة بلغة الصفحة', async () => {
+    renderAt('/');
+    const ar = await screen.findByRole('link', { name: /^تحدّث معنا على واتساب/ });
+    expect(ar).toHaveAttribute(
+      'href',
+      `https://wa.me/447700900000?text=${encodeURIComponent('مرحباً، أودّ الاستفسار عن الدراسة في الخارج.')}`,
+    );
+    expect(ar).toHaveAttribute('target', '_blank');
+    expect(ar).toHaveAttribute('rel', 'noopener noreferrer');
+    await noAxeViolations();
+    cleanup();
+    await setLang('en');
+    renderAt('/en');
+    expect(await screen.findByRole('link', { name: /^Chat with us on WhatsApp/ })).toHaveAttribute(
+      'href',
+      `https://wa.me/447700900000?text=${encodeURIComponent('Hello, I would like to ask about studying abroad.')}`,
+    );
+  });
+
+  it('الرسالة المخصصة من الإعدادات، والإطفاء يخفي الزر', async () => {
+    const withContact = (contact: object) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) =>
+          url === '/api/v1/content/site'
+            ? Response.json({
+                data: {
+                  ...SITE,
+                  settings: { ...SITE.settings, contact: { ...SITE.settings.contact, ...contact } },
+                },
+              })
+            : url.startsWith('/api/v1/auth/refresh')
+              ? new Response(null, { status: 401 })
+              : (publicResponse(url) ?? Response.json({ data: [] })),
+        ),
+      );
+    withContact({ whatsappMessageAr: 'أريد موعداً' });
+    renderAt('/');
+    expect(await screen.findByRole('link', { name: /^تحدّث معنا على واتساب/ })).toHaveAttribute(
+      'href',
+      `https://wa.me/447700900000?text=${encodeURIComponent('أريد موعداً')}`,
+    );
+    cleanup();
+    withContact({ whatsappButton: false });
+    renderAt('/universities');
+    await screen.findByRole('link', { name: 'جامعة ليدز' });
+    expect(screen.queryByRole('link', { name: /^تحدّث معنا على واتساب/ })).toBeNull();
   });
 });

@@ -1,3 +1,22 @@
+/*
+ * المقاسات على الشاشات الواسعة: حجم الخط الأساسي يكبر بسلاسة من 16px عند 1440px إلى 18px عند 2560px،
+ * وكل المقاسات بوحدة rem (الخطوط والمسافات والحاويات) تكبر معه، فلا تبدو الصفحة صغيرة وسط شاشة
+ * 1920px. الأساس يتبع خط المتصفح (rem الأولى) فيحترم من كبّر الخط من إعداداته، وحدود Mantine
+ * (em في الاستعلامات) لا تتأثر.
+ */
+html {
+  font-size: clamp(100%, 0.8393rem + 0.1786vw, 112.5%);
+}
+
+/*
+ * عرض الحاويات: lg (الموقع والبوابة) 1320px بدل 1140px، أي نحو 1390px على شاشة 1920px و1485px على
+ * 2560px، والهامش الجانبي يكبر من 16px على الجوال إلى 32px على الشاشات الواسعة.
+ */
+.mantine-Container-root {
+  --container-size-lg: calc(82.5rem * var(--mantine-scale));
+  padding-inline: clamp(1rem, 0.5rem + 2vw, 2rem);
+}
+
 /* رابط التخطي يظهر عند التركيز فقط (لوحة المفاتيح) */
 .skip-link {
   position: absolute;
@@ -172,6 +191,18 @@ table:dir(rtl)
 }
 .site-hero h1 {
   text-wrap: balance;
+}
+/* سلّم العناوين المتجاوب: ينمو مع عرض الشاشة بين حدّين بدل قفزة واحدة عند sm */
+.site-hero-title {
+  font-size: clamp(2.125rem, 1.2rem + 2.6vw, 3.75rem);
+  line-height: 1.2;
+}
+.site-page-title {
+  font-size: clamp(1.75rem, 1.15rem + 1.6vw, 2.75rem);
+}
+/* طول السطر المريح للقراءة (نحو 75 حرفاً) في نصوص المحتوى، مهما اتسعت الحاوية */
+.site .mantine-Typography-root {
+  max-inline-size: 75ch;
 }
 
 /* صورة البطل الحقيقية بإطار وظل كما في قسيمة HRMS */
@@ -527,14 +558,67 @@ p a[data-inherit='true'],
   color: var(--mantine-color-dark-1);
 }
 
-/* تنبيه الكوكيز: شريط عائم أسفل الشاشة (بعرض الشاشة على الجوال، وفي زاوية بداية السطر على الشاشات الواسعة) */
-.cookie-notice {
+/*
+ * العناصر العائمة أسفل الشاشة (FloatingDock): تنبيه الكوكيز في زاوية بداية السطر وزر واتساب في زاوية
+ * نهايته، في حاوية واحدة لا تلتقط النقر إلا على عناصرها فلا يتراكبان. على الجوال الزر فوق التنبيه.
+ */
+.float-dock {
   position: fixed;
   inset-block-end: var(--mantine-spacing-md);
   inset-inline: var(--mantine-spacing-md);
   z-index: 300;
-  max-inline-size: 640px;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-sm);
+  pointer-events: none;
+}
+.float-dock > * {
+  pointer-events: auto;
+}
+.cookie-notice {
+  flex: 0 1 640px;
+  min-inline-size: 0;
 }
 .cookie-notice-text {
   flex: 1 1 280px;
+}
+.wa-float-wrap {
+  margin-inline-start: auto;
+  flex: none;
+}
+.wa-float {
+  box-shadow: var(--mantine-shadow-lg);
+}
+@media (max-width: 47.99em) {
+  .float-dock {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .cookie-notice {
+    flex: none;
+  }
+  /* على الجوال دائرة بالأيقونة فقط (56px، أكبر من حدّ لمس 44px)، والاسم الكامل في aria-label */
+  .wa-float-wrap {
+    align-self: flex-end;
+  }
+  .wa-float {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    padding: 0;
+  }
+  .wa-float .mantine-Button-section {
+    margin: 0;
+  }
+  .wa-float-label {
+    display: none;
+  }
+  /* مساحة تحت التذييل حتى لا يغطي الزر آخر سطر فيه */
+  .site-footer {
+    padding-block-end: 4.5rem;
+  }
+}
+@media print {
+  .float-dock {
+    display: none;
+  }
 }
