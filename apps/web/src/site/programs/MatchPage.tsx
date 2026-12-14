@@ -26,7 +26,7 @@ import {
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BUDGET_CURRENCIES,
@@ -155,6 +155,7 @@ export const MatchPage = () => {
       },
   );
   const [levelError, setLevelError] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
@@ -162,6 +163,12 @@ export const MatchPage = () => {
     mutationFn: fetchMatches,
     onSuccess: (result, input) => {
       lastSearch = { form, result };
+      // على الشاشة الضيقة النتائج تحت النموذج: ننقل العرض إليها
+      if (!window.matchMedia?.('(min-width: 62em)').matches) {
+        requestAnimationFrame(() =>
+          resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        );
+      }
       // وصفي فقط: لا معدل ولا ميزانية في القياس
       track('match_submit', {
         level: input.level,
@@ -317,7 +324,13 @@ export const MatchPage = () => {
             </Box>
           </Grid.Col>
           <Grid.Col span={{ base: 12, md: 7, lg: 8 }}>
-            <Stack gap="lg" aria-live="polite" aria-busy={search.isPending}>
+            <Stack
+              gap="lg"
+              aria-live="polite"
+              aria-busy={search.isPending}
+              ref={resultsRef}
+              style={{ scrollMarginTop: 80 }}
+            >
               {search.isError && (
                 <Alert color="red" role="alert">
                   {errorText(t, search.error)}
