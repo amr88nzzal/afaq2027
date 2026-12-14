@@ -157,14 +157,14 @@ describe('تذكير العربون', () => {
   it('رسائل المتابعة: رابط الإيقاف بلغة المستلم، ووسوم الحملة، والرمز المشبوه مرفوض', () => {
     const payload = { step: 1, unsubscribeToken: 'dXNlcg.c2ln', path: '/portal/applications/1' };
     const ar = render({ ...base, template: 'follow_up_no_application', locale: 'ar', payload });
-    expect(ar.unsubscribe?.pageUrl).toBe('https://afaq.test/unsubscribe?t=dXNlcg.c2ln');
+    expect(ar.unsubscribe?.pageUrl).toBe('https://afaq.test/unsubscribe#token=dXNlcg.c2ln');
     expect(ar.unsubscribe?.oneClickUrl).toBe(
       'https://afaq.test/api/v1/follow-ups/unsubscribe?t=dXNlcg.c2ln',
     );
     expect(ar.action?.url).toBe(
       'https://afaq.test/match?utm_source=follow_up&utm_medium=email&utm_campaign=no_application',
     );
-    expect(toHtml(ar, 'ar')).toContain('https://afaq.test/unsubscribe?t=dXNlcg.c2ln');
+    expect(toHtml(ar, 'ar')).toContain('https://afaq.test/unsubscribe#token=dXNlcg.c2ln');
     expect(toText(ar)).toContain('أوقفها من هنا');
     const en = render({
       ...base,
@@ -172,7 +172,7 @@ describe('تذكير العربون', () => {
       locale: 'en',
       payload: { ...payload, step: 2, programEn: 'MBA' },
     });
-    expect(en.unsubscribe?.pageUrl).toBe('https://afaq.test/en/unsubscribe?t=dXNlcg.c2ln');
+    expect(en.unsubscribe?.pageUrl).toBe('https://afaq.test/unsubscribe?lang=en#token=dXNlcg.c2ln');
     expect(en.subject).toContain('Last reminder');
     expect(en.subject).toContain('MBA');
     for (const bad of ['', 'a"><script>.x', 'https://evil.test', 'a.b.c']) {

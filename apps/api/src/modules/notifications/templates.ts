@@ -262,7 +262,8 @@ const unsubscribeOf = (i: RenderInput): Rendered['unsubscribe'] => {
   if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) throw new Error('invalid unsubscribe token');
   const base = i.publicUrl.replace(/\/+$/, '');
   return {
-    pageUrl: `${base}${i.locale === 'en' ? '/en' : ''}/unsubscribe?t=${token}`,
+    // الرمز في الجزء # كبقية روابط البريد: لا يصل إلى سجلات الخادم ولا إلى القياس
+    pageUrl: `${base}/unsubscribe${i.locale === 'en' ? '?lang=en' : ''}#token=${token}`,
     oneClickUrl: `${base}/api/v1/follow-ups/unsubscribe?t=${token}`,
     label:
       i.locale === 'ar'

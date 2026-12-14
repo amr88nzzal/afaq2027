@@ -465,7 +465,13 @@ describe('الإعدادات', () => {
     expect((await request(app).get('/api/v1/admin/settings').set(as('editor'))).status).toBe(403);
     const res = await request(app).get('/api/v1/admin/settings').set(as('admin'));
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body.data).sort()).toEqual(['analytics', 'contact', 'seo', 'social']);
+    expect(Object.keys(res.body.data).sort()).toEqual([
+      'analytics',
+      'contact',
+      'conversion',
+      'seo',
+      'social',
+    ]);
   });
 
   it('حفظ بيانات التواصل يحوّل الفارغ null ويظهر للزائر', async () => {

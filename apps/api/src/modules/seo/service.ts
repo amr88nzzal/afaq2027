@@ -339,6 +339,8 @@ export const buildSitemap = async (ctx: Ctx, origin: string): Promise<string> =>
     { route: { name: 'home' } },
     { route: { name: 'universities' } },
     { route: { name: 'programs' } },
+    { route: { name: 'match' } },
+    { route: { name: 'costs' } },
     { route: { name: 'articles' } },
     { route: { name: 'consultation' } },
     { route: { name: 'privacy' } },

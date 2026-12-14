@@ -12,10 +12,10 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { IconMapPin, IconMessageCircle } from '@tabler/icons-react';
+import { IconCalculator, IconMapPin, IconMessageCircle } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { clipText, mediaUrl } from '@afaq/shared';
+import { clipText, isCostCountry, mediaUrl } from '@afaq/shared';
 import { track } from '../../analytics';
 import { ApiError } from '../../api/client';
 import { countryName } from '../../features/applications/format';
@@ -177,6 +177,23 @@ export const ProgramPage = ({ university, slug }: { university: string; slug: st
                   >
                     {t('site.university.ask')}
                   </Button>
+                  {isCostCountry(uni.countryCode) && (
+                    <Button
+                      variant="subtle"
+                      fullWidth
+                      leftSection={<IconCalculator size={18} aria-hidden />}
+                      renderRoot={(props) => (
+                        <Link
+                          {...props}
+                          to="/{-$lang}/costs"
+                          params={lp}
+                          search={{ program: p.id }}
+                        />
+                      )}
+                    >
+                      {t('site.costs.forProgram')}
+                    </Button>
+                  )}
                 </Stack>
               </Card>
               <Card withBorder radius="md" padding="lg" className="site-card">

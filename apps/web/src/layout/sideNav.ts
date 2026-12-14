@@ -27,6 +27,7 @@ const SITE_AUTH_PATHS = new Set([
   '/reset-password',
   '/verify-email',
   '/invite',
+  '/unsubscribe',
   '/admin/login',
   '/admin/forgot-password',
 ]);

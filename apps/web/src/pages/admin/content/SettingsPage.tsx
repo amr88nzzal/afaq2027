@@ -1,6 +1,7 @@
 import {
   Button,
   Group,
+  NumberInput,
   SimpleGrid,
   Stack,
   Switch,
@@ -13,10 +14,18 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { whatsappLink, type SettingsKey, type SiteSettings } from '@afaq/shared';
+import {
+  BUDGET_CURRENCIES,
+  DEFAULT_FX,
+  whatsappLink,
+  type BudgetCurrency,
+  type SettingsKey,
+  type SiteSettings,
+} from '@afaq/shared';
 import { api } from '../../../api/client';
 import { errorText } from '../../../auth/errors';
 import { MediaField } from '../../../features/content/MediaPicker';
+import { DateField } from '../../../ui/dates';
 import { notify } from '../../../ui/notify';
 
 type Values = Record<string, string | boolean | null>;
@@ -74,6 +83,83 @@ const Section = <K extends SettingsKey>({
   );
 };
 
+/** أدوات التحويل: المتابعة التلقائية وأسعار الصرف التقريبية (الفارغ = الافتراضي) */
+const ConversionSection = ({ initial }: { initial: SiteSettings['conversion'] }) => {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [followUps, setFollowUps] = useState(initial.followUps !== false);
+  const [fxDate, setFxDate] = useState<string | null>(initial.fxDate || null);
+  const [rates, setRates] = useState<Partial<Record<BudgetCurrency, number | string>>>(() => ({
+    ...(initial.fxRates ?? {}),
+  }));
+  const custom = Object.fromEntries(
+    Object.entries(rates).filter(([, v]) => typeof v === 'number' && v > 0),
+  );
+  const save = useMutation({
+    mutationFn: () =>
+      api.put('/api/v1/admin/settings/conversion', {
+        followUps,
+        fxDate: Object.keys(custom).length ? (fxDate ?? '') : '',
+        fxRates: custom,
+      }),
+    onSuccess: () => {
+      notify({ color: 'teal', message: t('admin.content.saved') });
+      void qc.invalidateQueries({ queryKey: ['admin', 'settings'] });
+    },
+    onError: (err) => notify({ color: 'red', message: errorText(t, err, 'admin.content.errors') }),
+  });
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <Stack pt="md">
+        <Switch
+          label={t('admin.content.followUps')}
+          description={t('admin.content.followUpsHint')}
+          checked={followUps}
+          onChange={(e) => setFollowUps(e.currentTarget.checked)}
+        />
+        <Title order={2} size="h4" mt="md">
+          {t('admin.content.fxTitle')}
+        </Title>
+        <Text size="sm" c="dimmed">
+          {t('admin.content.fxHint', { date: DEFAULT_FX.date })}
+        </Text>
+        <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
+          {BUDGET_CURRENCIES.filter((c) => c !== 'USD').map((c) => (
+            <NumberInput
+              key={c}
+              label={t('admin.content.fxRate', { currency: c })}
+              placeholder={String(DEFAULT_FX.perUsd[c])}
+              value={rates[c] ?? ''}
+              onChange={(v) => setRates((r) => ({ ...r, [c]: v }))}
+              min={0}
+              max={100_000}
+              decimalScale={4}
+              allowNegative={false}
+              dir="ltr"
+            />
+          ))}
+        </SimpleGrid>
+        <DateField
+          label={t('admin.content.fxDate')}
+          description={t('admin.content.fxDateHint')}
+          value={fxDate}
+          onChange={setFxDate}
+        />
+        <Group justify="flex-end">
+          <Button type="submit" loading={save.isPending}>
+            {t('admin.content.save')}
+          </Button>
+        </Group>
+      </Stack>
+    </form>
+  );
+};
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SOCIAL = ['facebook', 'instagram', 'x', 'linkedin', 'youtube', 'tiktok', 'telegram'] as const;
@@ -98,6 +184,7 @@ export const SettingsPage = () => {
             <Tabs.Tab value="social">{t('admin.content.social')}</Tabs.Tab>
             <Tabs.Tab value="seo">{t('admin.content.seo')}</Tabs.Tab>
             <Tabs.Tab value="analytics">{t('admin.content.analytics')}</Tabs.Tab>
+            <Tabs.Tab value="conversion">{t('admin.content.conversion')}</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="contact">
             <Section group="contact" initial={data.contact}>
@@ -292,6 +379,9 @@ export const SettingsPage = () => {
                 );
               }}
             </Section>
+          </Tabs.Panel>
+          <Tabs.Panel value="conversion">
+            <ConversionSection initial={data.conversion} />
           </Tabs.Panel>
         </Tabs>
       )}

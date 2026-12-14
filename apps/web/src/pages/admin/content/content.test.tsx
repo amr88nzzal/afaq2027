@@ -94,6 +94,7 @@ const settings: SiteSettings = {
   social: {},
   seo: {},
   analytics: {},
+  conversion: {},
 };
 
 let user: Me;

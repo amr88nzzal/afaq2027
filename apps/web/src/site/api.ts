@@ -1,6 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type {
   CountryRow,
+  MatchInput,
+  MatchResponse,
+  MatchResult,
   PublicBlock,
   PublicPost,
   PublicPostSummary,
@@ -139,3 +142,11 @@ export const useProgramsByIds = (ids: string[]) =>
     placeholderData: keepPreviousData,
     ...PUBLIC,
   });
+
+/** اقتراح التخصصات: POST كي لا يظهر المعدل والميزانية في الرابط */
+export const fetchMatches = (input: MatchInput) =>
+  apiRequest<MatchResult[], MatchResponse['meta']>(
+    'POST',
+    '/api/v1/catalog/programs/match',
+    input,
+  ) as Promise<MatchResponse>;

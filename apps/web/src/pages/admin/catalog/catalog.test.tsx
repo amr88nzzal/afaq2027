@@ -78,6 +78,7 @@ const leeds: UniversityDetail = {
       tuitionFee: 32000,
       currency: 'GBP',
       ieltsOverall: 6.5,
+      minGradePercent: null,
       descriptionAr: null,
       descriptionEn: null,
       isPublished: true,

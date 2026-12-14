@@ -382,7 +382,7 @@ describe('المتابعة التلقائية', () => {
       'List-Unsubscribe': `<https://afaq.test/api/v1/follow-ups/unsubscribe?t=${token}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     });
-    expect(msg!.text).toContain(`https://afaq.test/unsubscribe?t=${token}`);
+    expect(msg!.text).toContain(`https://afaq.test/unsubscribe#token=${token}`);
     expect(msg!.text).toContain('utm_source=follow_up');
     const left = await owner
       .selectFrom('notificationOutbox')

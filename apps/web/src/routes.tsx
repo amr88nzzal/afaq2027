@@ -9,7 +9,12 @@ import {
 } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { directorySearchSchema, programSearchSchema, shortlistSearchSchema } from '@afaq/shared';
+import {
+  costsSearchSchema,
+  directorySearchSchema,
+  programSearchSchema,
+  shortlistSearchSchema,
+} from '@afaq/shared';
 import { ConsultationPage } from './pages/ConsultationPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ArticlesPage } from './site/ArticlesPage';
@@ -20,6 +25,8 @@ import { PostPage } from './site/PostPage';
 import { ProgramPage } from './site/programs/ProgramPage';
 import { ProgramsPage } from './site/programs/ProgramsPage';
 import { ShortlistPage } from './site/programs/ShortlistPage';
+import { CostsPage } from './site/programs/CostsPage';
+import { MatchPage } from './site/programs/MatchPage';
 import { UniversitiesPage } from './site/UniversitiesPage';
 import { UniversityPage } from './site/UniversityPage';
 import { RequireAuth } from './auth/RequireAuth';
@@ -81,6 +88,10 @@ const ForgotPasswordPage = lazyRouteComponent(
 const ResetPasswordPage = lazyRouteComponent(
   () => import('./pages/auth/ResetPasswordPage'),
   'ResetPasswordPage',
+);
+const UnsubscribePage = lazyRouteComponent(
+  () => import('./pages/auth/UnsubscribePage'),
+  'UnsubscribePage',
 );
 const VerifyEmailPage = lazyRouteComponent(
   () => import('./pages/auth/VerifyEmailPage'),
@@ -213,6 +224,20 @@ const shortlistRoute = createRoute({
     return <ShortlistPage ids={shortlistRoute.useSearch().ids} />;
   },
 });
+const matchRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/match',
+  component: MatchPage,
+});
+const costsRoute = createRoute({
+  getParentRoute: () => langRoute,
+  path: '/costs',
+  validateSearch: costsSearchSchema,
+  component: function Costs() {
+    const { program } = costsRoute.useSearch();
+    return <CostsPage key={program ?? 'manual'} programId={program} />;
+  },
+});
 const destinationRoute = createRoute({
   getParentRoute: () => langRoute,
   path: '/destinations/$code',
@@ -296,6 +321,12 @@ const verifyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/verify-email',
   component: VerifyEmailPage,
+});
+// إيقاف رسائل المتابعة من رابط البريد (الرمز في الجزء #)
+const unsubscribeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/unsubscribe',
+  component: UnsubscribePage,
 });
 const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -615,6 +646,8 @@ const routeTree = rootRoute.addChildren([
     programsRoute,
     programRoute,
     shortlistRoute,
+    matchRoute,
+    costsRoute,
     destinationRoute,
     articlesRoute,
     articleRoute,
@@ -629,6 +662,7 @@ const routeTree = rootRoute.addChildren([
   resetRoute,
   verifyRoute,
   inviteRoute,
+  unsubscribeRoute,
   passwordRoute,
   portalRoute.addChildren([
     portalIndexRoute,
