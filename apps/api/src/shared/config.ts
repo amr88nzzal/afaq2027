@@ -7,6 +7,8 @@ const bool = z.preprocess(
   z.boolean(),
 );
 
+const UMAMI_KEY_RE = /^umami_[A-Za-z0-9]{8,128}$/;
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
@@ -69,13 +71,13 @@ const envSchema = z.object({
     z.string().url().default('http://umami:3000'),
   ),
   /** مفتاح API من Umami (Settings ← API keys)، يبدأ بـ umami_؛ غيابه = قسم الزيارات يطلب ضبطه */
-  UMAMI_API_KEY: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z
-      .string()
-      .regex(/^umami_[A-Za-z0-9]{8,128}$/)
-      .optional(),
-  ),
+  // ميزة اختيارية للتقارير فقط: قيمة بصيغة خاطئة تُعطّل قسم الزيارات مع تحذير، ولا تُسقط الـ API كله
+  UMAMI_API_KEY: z.preprocess((v) => {
+    if (v === '' || v === undefined) return undefined;
+    if (typeof v === 'string' && UMAMI_KEY_RE.test(v)) return v;
+    console.warn('UMAMI_API_KEY ignored: expected umami_<letters/digits>; visits section disabled');
+    return undefined;
+  }, z.string().optional()),
   /** عامل طابور الإشعارات داخل عملية الـ API (مثيل واحد) */
   WORKER_ENABLED: bool.default(true),
 });

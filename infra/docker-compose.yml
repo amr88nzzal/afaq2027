@@ -132,7 +132,9 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: umami
-      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?set in .env for --profile analytics}
+      # «:-» لا «:?»: compose يفسّر كل الخدمات حتى المعطّلة بالـ profile، فـ «:?» يُفشل النشر كله
+      # إن لم تُضبط هذه المتغيرات. صورة postgres نفسها ترفض البدء بكلمة مرور فارغة.
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:-}
       POSTGRES_DB: umami
     volumes:
       - umamidata:/var/lib/postgresql
@@ -148,8 +150,8 @@ services:
     image: ${UMAMI_IMAGE:-ghcr.io/umami-software/umami:3}
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@umami-db:5432/umami
-      APP_SECRET: ${UMAMI_APP_SECRET:?set in .env for --profile analytics}
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:-}@umami-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:-}
       # عنوان الزائر من البوابة (ترويسة Cloudflare)؛ يُستعمل للدولة ثم لا يُحفظ
       CLIENT_IP_HEADER: x-real-ip
       # معرّف الجلسة المجهول يتغير يومياً: لا ربط لزيارات الشخص عبر الأيام
