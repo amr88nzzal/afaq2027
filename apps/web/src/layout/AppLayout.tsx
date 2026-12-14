@@ -27,6 +27,7 @@ import { authStore, useAuth } from '../auth/store';
 import { useTranslation } from 'react-i18next';
 import { setLang, type Lang } from '../i18n';
 import { useLangParam } from '../site/lang';
+import { CookieNotice } from './CookieNotice';
 import { hasAdminSideNav, isSiteAuthPath, SideNavContext } from './sideNav';
 import { SiteFrame } from '../site/SiteFrame';
 
@@ -269,7 +270,7 @@ export const AppLayout = () => {
             </Button>
           ))}
           <Button
-            color="yellow"
+            color="gold.4"
             renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
           >
             {t('site.nav.consultation')}
@@ -319,6 +320,7 @@ export const AppLayout = () => {
             <Outlet />
           )}
         </AppShell.Main>
+        <CookieNotice />
       </AppShell>
     </SideNavContext.Provider>
   );

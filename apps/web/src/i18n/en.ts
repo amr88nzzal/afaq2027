@@ -6,6 +6,12 @@ export const en: Messages = {
     name: BRAND_NAME.en,
     tagline: 'Your way to universities in the UK, Australia and New Zealand',
   },
+  cookies: {
+    label: 'Cookie notice',
+    text: 'We only use essential cookies: to keep you signed in and to remember your language and theme. No analytics or advertising cookies.',
+    more: 'Details in our privacy policy',
+    ok: 'OK',
+  },
   nav: {
     home: 'Home',
     skip: 'Skip to content',
@@ -221,6 +227,14 @@ export const en: Messages = {
           items: [
             'See and correct your data from your profile.',
             'Download a copy of your data, or ask for it to be erased, from "My account" in the portal.',
+          ],
+        },
+        cookies: {
+          title: 'Cookies',
+          items: [
+            'One essential session cookie keeps you signed in (protected, not readable by the page) and is removed when you sign out.',
+            'Your browser stores your language, theme and cookie-notice choice; this is not sent to us.',
+            'We use no analytics, advertising or third-party cookies, so we do not ask for consent to them.',
           ],
         },
         contact: {
@@ -1437,6 +1451,7 @@ export const en: Messages = {
       consultation: 'Book a consultation',
     },
     home: {
+      kicker: 'Your study-abroad admissions advisor',
       heroTitle: 'Start your university journey abroad with confidence',
       heroBody:
         'We help you choose the right university and course in the UK, Australia and New Zealand, and follow your application through to your offer and visa.',

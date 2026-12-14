@@ -60,14 +60,18 @@ table:dir(rtl)
 /* ───────── الموقع العام (المرحلة 7): بأسلوب صفحة HRMS، ألوان الثيم فقط ───────── */
 
 .site {
-  --site-hero: var(--mantine-color-teal-9);
-  --site-hero-text: var(--mantine-color-white);
+  /* أخضر زجاجي عميق + ذهبي هادئ + نص كريمي (لوحة الثيم: teal/gold في theme.ts) */
+  --site-hero: var(--mantine-color-teal-8);
+  --site-hero-deep: var(--mantine-color-teal-9);
+  --site-hero-text: var(--mantine-color-gold-0);
   --site-hero-muted: var(--mantine-color-teal-1);
-  --site-gold: var(--mantine-color-yellow-5);
+  --site-gold: var(--mantine-color-gold-4);
+  /* نص ذهبي صغير على الأخضر: درجة أفتح لتباين ≥ 4.5:1 */
+  --site-gold-text: var(--mantine-color-gold-3);
   --site-display: 'El Messiri', 'Noto Sans Arabic Variable', system-ui, sans-serif;
 }
 :root[data-mantine-color-scheme='light'] .site {
-  --site-alt: var(--mantine-color-gray-0);
+  --site-alt: var(--mantine-color-gold-0);
   --site-rule: var(--mantine-color-gray-3);
 }
 :root[data-mantine-color-scheme='dark'] .site {
@@ -81,24 +85,74 @@ table:dir(rtl)
   font-family: var(--site-display);
 }
 
-/* رأس الموقع العام أخضر داكن متصل بالبطل */
+/* رأس الموقع العام أخضر داكن متصل بالبطل، بخط ذهبي رفيع تحته */
 .site-header {
-  background: var(--site-hero, var(--mantine-color-teal-9));
-  border-block-end-color: transparent;
-  color: var(--mantine-color-white);
+  background: var(--mantine-color-teal-8);
+  border-block-end: 1px solid color-mix(in srgb, var(--mantine-color-gold-4) 35%, transparent);
+  color: var(--mantine-color-gold-0);
 }
 .site-header .site-brand {
-  color: var(--mantine-color-white);
+  color: var(--mantine-color-gold-0);
 }
-/* البطل وشريط رأس الصفحات */
+/* البطل وشريط رأس الصفحات: طبقات الأخضر (توهّج أفتح في الأعلى) والنقش الهندسي فوقها */
 .site-hero,
-.site-band {
-  background: var(--site-hero);
+.site-band,
+.site-cta {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 50% 0%,
+      color-mix(in srgb, var(--mantine-color-teal-7) 70%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, var(--site-hero), var(--site-hero-deep));
   color: var(--site-hero-text);
+}
+/* النقش: نجمة ثمانية متكررة بخط ذهبي خافت (قناع SVG ملوَّن بلون الثيم، لا لون يدوي) */
+.site-hero::before,
+.site-band::before,
+.site-cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--mantine-color-gold-4);
+  opacity: 0.14;
+  mask-image: url('/brand/pattern.svg');
+  mask-size: 96px 96px;
+  mask-repeat: repeat;
+  -webkit-mask-image: url('/brand/pattern.svg');
+  -webkit-mask-size: 96px 96px;
+}
+.site-band::before {
+  opacity: 0.1;
 }
 .site-hero :is(a:not(.mantine-Button-root), .mantine-Breadcrumbs-separator),
 .site-band :is(a:not(.mantine-Button-root), .mantine-Breadcrumbs-separator) {
   color: var(--site-hero-muted);
+}
+/* سطر تمهيدي ذهبي بين خطين قصيرين (كعنوان صغير فوق عنوان البطل) */
+.site-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--site-gold-text);
+  font-weight: 600;
+}
+.site-kicker::before,
+.site-kicker::after {
+  content: '';
+  flex: 0 0 40px;
+  block-size: 1px;
+  background: currentColor;
+}
+/* أزرار البطل والدعوة بحواف دائرية كاملة */
+.site-hero .mantine-Button-root,
+.site-cta .mantine-Button-root {
+  border-radius: 999px;
 }
 .site-lead {
   color: var(--site-hero-muted);
@@ -272,8 +326,6 @@ table:dir(rtl)
 
 /* دعوة الحجز: شريط أخضر داكن بزر ذهبي */
 .site-cta {
-  background: var(--site-hero);
-  color: var(--site-hero-text);
   border-radius: var(--mantine-radius-lg);
   overflow: hidden;
 }
@@ -283,7 +335,7 @@ table:dir(rtl)
 
 .site-footer {
   background: var(--site-alt, var(--mantine-color-default-hover));
-  border-block-start: 4px solid var(--site-gold, var(--mantine-color-yellow-5));
+  border-block-start: 4px solid var(--site-gold, var(--mantine-color-gold-4));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -295,7 +347,7 @@ table:dir(rtl)
   }
 }
 
-/* ───────── رسوم الموقع العام (Scenes.tsx): لوحة teal/yellow من الثيم كما في HRMS ───────── */
+/* ───────── رسوم الموقع العام (Scenes.tsx): لوحة teal/gold من الثيم ───────── */
 .scene {
   display: block;
   inline-size: 100%;
@@ -318,7 +370,7 @@ table:dir(rtl)
 }
 .scene-route {
   fill: none;
-  stroke: var(--mantine-color-yellow-4);
+  stroke: var(--mantine-color-gold-4);
   stroke-width: 3;
   stroke-dasharray: 8 8;
 }
@@ -333,7 +385,7 @@ table:dir(rtl)
 }
 .scene-arc {
   fill: none;
-  stroke: var(--mantine-color-yellow-5);
+  stroke: var(--mantine-color-gold-5);
   stroke-width: 6;
   stroke-linecap: round;
 }
@@ -341,7 +393,7 @@ table:dir(rtl)
   fill: var(--mantine-color-gray-3);
 }
 .scene-book1 {
-  fill: var(--mantine-color-yellow-5);
+  fill: var(--mantine-color-gold-5);
 }
 .scene-book2 {
   fill: var(--mantine-color-teal-2);
@@ -356,7 +408,7 @@ table:dir(rtl)
   fill: var(--mantine-color-teal-5);
 }
 .scene-pot {
-  fill: var(--mantine-color-yellow-5);
+  fill: var(--mantine-color-gold-5);
 }
 .scene-pants {
   fill: var(--mantine-color-gray-0);
@@ -365,7 +417,7 @@ table:dir(rtl)
   fill: var(--mantine-color-dark-8);
 }
 .scene-shoe {
-  fill: var(--mantine-color-yellow-5);
+  fill: var(--mantine-color-gold-5);
 }
 .scene-gown {
   fill: var(--mantine-color-dark-7);
@@ -377,11 +429,11 @@ table:dir(rtl)
   fill: var(--mantine-color-dark-8);
 }
 .scene-tassel {
-  stroke: var(--mantine-color-yellow-5);
+  stroke: var(--mantine-color-gold-5);
   stroke-width: 3;
 }
 .scene-gold {
-  fill: var(--mantine-color-yellow-5);
+  fill: var(--mantine-color-gold-5);
 }
 .scene-diploma {
   fill: var(--mantine-color-gray-0);
@@ -460,4 +512,16 @@ p a[data-inherit='true'],
 /* عنصر «النص الإرشادي» في خانة التاريخ والوقت (ليس ::placeholder): تباين كافٍ في الوضع الداكن */
 :root[data-mantine-color-scheme='dark'] .mantine-InputPlaceholder-placeholder {
   color: var(--mantine-color-dark-1);
+}
+
+/* تنبيه الكوكيز: شريط عائم أسفل الشاشة (بعرض الشاشة على الجوال، وفي زاوية بداية السطر على الشاشات الواسعة) */
+.cookie-notice {
+  position: fixed;
+  inset-block-end: var(--mantine-spacing-md);
+  inset-inline: var(--mantine-spacing-md);
+  z-index: 300;
+  max-inline-size: 640px;
+}
+.cookie-notice-text {
+  flex: 1 1 280px;
 }

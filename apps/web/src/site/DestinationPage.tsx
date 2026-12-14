@@ -46,7 +46,7 @@ export const DestinationPage = ({ code }: { code: string }) => {
       >
         <Group mt="sm">
           <Button
-            color="yellow"
+            color="gold.4"
             renderRoot={(p) => <Link {...p} to="/{-$lang}/consultation" params={lp} />}
           >
             {t('site.nav.consultation')}
