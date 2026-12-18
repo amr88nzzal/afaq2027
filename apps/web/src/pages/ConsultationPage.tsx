@@ -12,9 +12,10 @@ import {
   Text,
   TextInput,
   Textarea,
+  ThemeIcon,
   Title,
 } from '@mantine/core';
-import { IconCircleCheck } from '@tabler/icons-react';
+import { IconCircleCheck, IconClock, IconRoute } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -34,6 +35,7 @@ import { useAuth } from '../auth/store';
 import { countryName, countryOptions } from '../features/applications/format';
 import { localZone, whenText } from '../features/consultations/format';
 import { SlotPicker } from '../features/consultations/SlotPicker';
+import { PageHeader } from '../site/components';
 import { useLangParam } from '../site/lang';
 import { usePageMeta } from '../site/head';
 import { track } from '../analytics';
@@ -178,174 +180,196 @@ export const ConsultationPage = () => {
   }
 
   return (
-    <Container size="md" py="lg">
-      <form onSubmit={submit} noValidate>
-        <Stack gap="lg">
-          <div>
-            <Title order={1}>{t('consultations.public.title')}</Title>
-            <Text c="dimmed">{t('consultations.public.intro')}</Text>
-          </div>
-          {error && (
-            <Alert color="red" role="alert">
-              {error}
-            </Alert>
-          )}
+    <>
+      <PageHeader
+        title={t('consultations.public.title')}
+        description={t('consultations.public.intro')}
+        banner="/images/section-services.webp"
+      />
+      <Container size="md" py="lg">
+        <ul className="site-trust" aria-label={t('consultations.public.title')}>
+          {[
+            { icon: IconCircleCheck, label: t('consultations.public.trustFree') },
+            { icon: IconClock, label: t('consultations.public.trustReply') },
+            { icon: IconRoute, label: t('consultations.public.trustFollowUp') },
+          ].map(({ icon: Icon, label }) => (
+            <li key={label}>
+              <ThemeIcon variant="light" radius="xl" aria-hidden>
+                <Icon size={16} aria-hidden />
+              </ThemeIcon>
+              {label}
+            </li>
+          ))}
+        </ul>
+      </Container>
+      <Container size="md" pb="xl">
+        <form onSubmit={submit} noValidate>
+          <Stack gap="lg">
+            {error && (
+              <Alert color="red" role="alert">
+                {error}
+              </Alert>
+            )}
 
-          <Card withBorder>
-            <Stack>
-              <Title order={2} size="h4">
-                {t('consultations.public.contact')}
-              </Title>
-              <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                <TextInput
-                  label={t('auth.fullName')}
-                  required
-                  autoComplete="name"
-                  maxLength={200}
-                  value={form.fullName}
-                  onChange={(e) => set('fullName')(e.currentTarget.value)}
-                />
-                <TextInput
-                  label={t('auth.email')}
-                  type="email"
-                  required
-                  dir="ltr"
-                  autoComplete="email"
-                  value={form.email}
-                  onChange={(e) => set('email')(e.currentTarget.value)}
-                />
-                <TextInput
-                  label={t('auth.phone')}
-                  type="tel"
-                  dir="ltr"
-                  autoComplete="tel"
-                  maxLength={30}
-                  value={form.phone}
-                  onChange={(e) => set('phone')(e.currentTarget.value)}
-                />
-                <Select
-                  label={t('consultations.residenceCountry')}
-                  searchable
-                  clearable
-                  value={form.residenceCountry}
-                  onChange={set('residenceCountry')}
-                  data={countryOptions(lang)}
-                />
-              </SimpleGrid>
-              {/* حقل فخ: مخفي عن البشر وقارئات الشاشة، والروبوت يملؤه */}
-              <div
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  insetInlineStart: '-10000px',
-                  height: 0,
-                  overflow: 'hidden',
-                }}
-              >
-                <label>
-                  {t('consultations.public.trap')}
-                  <input
-                    type="text"
-                    name="website"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={form.website}
-                    onChange={(e) => set('website')(e.currentTarget.value)}
-                  />
-                </label>
-              </div>
-            </Stack>
-          </Card>
-
-          <Card withBorder>
-            <Stack>
-              <Title order={2} size="h4">
-                {t('consultations.public.plan')}
-              </Title>
-              <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                <Select
-                  label={t('consultations.destination')}
-                  clearable
-                  placeholder={t('consultations.any')}
-                  value={form.destination}
-                  onChange={set('destination')}
-                  data={DESTINATIONS.map((c) => ({ value: c, label: countryName(lang, c) }))}
-                />
-                <Select
-                  label={t('consultations.studyLevel')}
-                  clearable
-                  placeholder={t('consultations.any')}
-                  value={form.studyLevel}
-                  onChange={set('studyLevel')}
-                  data={PROGRAM_LEVELS.map((l) => ({ value: l, label: t(`catalog.levels.${l}`) }))}
-                />
-              </SimpleGrid>
-              <Textarea
-                label={t('consultations.message')}
-                autosize
-                minRows={3}
-                maxLength={2000}
-                value={form.message}
-                onChange={(e) => set('message')(e.currentTarget.value)}
-              />
-            </Stack>
-          </Card>
-
-          <Card withBorder>
-            <Stack>
-              <div>
+            <Card withBorder>
+              <Stack>
                 <Title order={2} size="h4">
-                  {t('consultations.public.slot')}
+                  {t('consultations.public.contact')}
                 </Title>
-                <Text size="sm" c="dimmed">
-                  {t('consultations.public.slotHint')}
-                </Text>
-              </div>
-              <SlotPicker
-                slots={slots.data}
-                loading={slots.isPending}
-                value={slot}
-                onChange={setSlot}
-                label={t('consultations.public.slot')}
-              />
-              {slot && (
-                <Group gap="xs">
-                  <Text size="sm" fw={500}>
-                    {t('consultations.selectedSlot', { when: whenText(lang, slot) })}
-                  </Text>
-                  <Button variant="subtle" size="compact-sm" onClick={() => setSlot(null)}>
-                    {t('consultations.clearSlot')}
-                  </Button>
-                </Group>
-              )}
-            </Stack>
-          </Card>
-
-          <Checkbox
-            checked={privacy}
-            onChange={(e) => setPrivacy(e.currentTarget.checked)}
-            required
-            label={
-              <>
-                {t('consultations.public.privacy')}{' '}
-                <Anchor
-                  renderRoot={(props) => (
-                    <Link {...props} to="/{-$lang}/privacy" params={langParam} target="_blank" />
-                  )}
-                  inherit
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <TextInput
+                    label={t('auth.fullName')}
+                    required
+                    autoComplete="name"
+                    maxLength={200}
+                    value={form.fullName}
+                    onChange={(e) => set('fullName')(e.currentTarget.value)}
+                  />
+                  <TextInput
+                    label={t('auth.email')}
+                    type="email"
+                    required
+                    dir="ltr"
+                    autoComplete="email"
+                    value={form.email}
+                    onChange={(e) => set('email')(e.currentTarget.value)}
+                  />
+                  <TextInput
+                    label={t('auth.phone')}
+                    type="tel"
+                    dir="ltr"
+                    autoComplete="tel"
+                    maxLength={30}
+                    value={form.phone}
+                    onChange={(e) => set('phone')(e.currentTarget.value)}
+                  />
+                  <Select
+                    label={t('consultations.residenceCountry')}
+                    searchable
+                    clearable
+                    value={form.residenceCountry}
+                    onChange={set('residenceCountry')}
+                    data={countryOptions(lang)}
+                  />
+                </SimpleGrid>
+                {/* حقل فخ: مخفي عن البشر وقارئات الشاشة، والروبوت يملؤه */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    insetInlineStart: '-10000px',
+                    height: 0,
+                    overflow: 'hidden',
+                  }}
                 >
-                  {t('consultations.public.privacyLink')}
-                </Anchor>
-              </>
-            }
-          />
-          <Group>
-            <Button type="submit" size="md" loading={send.isPending} disabled={!token.data}>
-              {slot ? t('consultations.public.submitBooking') : t('consultations.public.submit')}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Container>
+                  <label>
+                    {t('consultations.public.trap')}
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={form.website}
+                      onChange={(e) => set('website')(e.currentTarget.value)}
+                    />
+                  </label>
+                </div>
+              </Stack>
+            </Card>
+
+            <Card withBorder>
+              <Stack>
+                <Title order={2} size="h4">
+                  {t('consultations.public.plan')}
+                </Title>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <Select
+                    label={t('consultations.destination')}
+                    clearable
+                    placeholder={t('consultations.any')}
+                    value={form.destination}
+                    onChange={set('destination')}
+                    data={DESTINATIONS.map((c) => ({ value: c, label: countryName(lang, c) }))}
+                  />
+                  <Select
+                    label={t('consultations.studyLevel')}
+                    clearable
+                    placeholder={t('consultations.any')}
+                    value={form.studyLevel}
+                    onChange={set('studyLevel')}
+                    data={PROGRAM_LEVELS.map((l) => ({
+                      value: l,
+                      label: t(`catalog.levels.${l}`),
+                    }))}
+                  />
+                </SimpleGrid>
+                <Textarea
+                  label={t('consultations.message')}
+                  autosize
+                  minRows={3}
+                  maxLength={2000}
+                  value={form.message}
+                  onChange={(e) => set('message')(e.currentTarget.value)}
+                />
+              </Stack>
+            </Card>
+
+            <Card withBorder>
+              <Stack>
+                <div>
+                  <Title order={2} size="h4">
+                    {t('consultations.public.slot')}
+                  </Title>
+                  <Text size="sm" c="dimmed">
+                    {t('consultations.public.slotHint')}
+                  </Text>
+                </div>
+                <SlotPicker
+                  slots={slots.data}
+                  loading={slots.isPending}
+                  value={slot}
+                  onChange={setSlot}
+                  label={t('consultations.public.slot')}
+                />
+                {slot && (
+                  <Group gap="xs">
+                    <Text size="sm" fw={500}>
+                      {t('consultations.selectedSlot', { when: whenText(lang, slot) })}
+                    </Text>
+                    <Button variant="subtle" size="compact-sm" onClick={() => setSlot(null)}>
+                      {t('consultations.clearSlot')}
+                    </Button>
+                  </Group>
+                )}
+              </Stack>
+            </Card>
+
+            <Checkbox
+              checked={privacy}
+              onChange={(e) => setPrivacy(e.currentTarget.checked)}
+              required
+              label={
+                <>
+                  {t('consultations.public.privacy')}{' '}
+                  <Anchor
+                    renderRoot={(props) => (
+                      <Link {...props} to="/{-$lang}/privacy" params={langParam} target="_blank" />
+                    )}
+                    inherit
+                  >
+                    {t('consultations.public.privacyLink')}
+                  </Anchor>
+                </>
+              }
+            />
+            <Group>
+              <Button type="submit" size="md" loading={send.isPending} disabled={!token.data}>
+                {slot ? t('consultations.public.submitBooking') : t('consultations.public.submit')}
+              </Button>
+            </Group>
+          </Stack>
+        </form>
+      </Container>
+    </>
   );
 };

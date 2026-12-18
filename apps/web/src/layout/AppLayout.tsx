@@ -107,9 +107,16 @@ export const AppLayout = () => {
   const compact = useMediaQuery(sideNav ? '(max-width: 47.99em)' : '(max-width: 61.99em)', false, {
     getInitialValueInEffect: false,
   });
-  // الشعار نقطي ذهبي على أسود: يُعرض داخل إطار دائري حتى تصل نسخة SVG شفافة
+  // علامة الشعار SVG المعتمد: كريمية/ذهبية على رأس الموقع الأخضر والوضع الداكن، وزمردية/ذهبية شفافة على الفاتح
   const logo = (
-    <Image src="/brand/logo-96.webp" alt="" w={36} h={36} miw={36} radius="50%" aria-hidden />
+    <Image
+      src={site || colorScheme === 'dark' ? '/brand/afaq-mark-on-dark.svg' : '/brand/afaq-mark.svg'}
+      alt=""
+      w={62}
+      h={51}
+      miw={62}
+      aria-hidden
+    />
   );
   const brand = (
     <UnstyledButton

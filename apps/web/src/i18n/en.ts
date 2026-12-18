@@ -1411,6 +1411,9 @@ export const en: Messages = {
       title: 'Book a free consultation',
       intro:
         'Tell us about your study plans, and pick a time to talk with an admissions counsellor if you like.',
+      trustFree: 'Free consultation',
+      trustReply: 'Reply within one working day',
+      trustFollowUp: 'Follow-up until your visa',
       contact: 'Your details',
       plan: 'Your study plans',
       slot: 'Consultation time (optional)',

@@ -38,6 +38,7 @@ export const DestinationPage = ({ code }: { code: string }) => {
     <>
       <PageHeader
         cover={block?.mediaId ? mediaUrl(block.mediaId) : null}
+        banner={block?.mediaId ? undefined : '/images/section-destinations.webp'}
         title={
           loc(lang, block?.titleAr ?? null, block?.titleEn ?? null) ||
           meta.title.replace('{country}', name)

@@ -304,6 +304,86 @@ table:dir(rtl)
   object-position: center 38%;
 }
 
+/*
+ * بانر صورة في ترويسة الصفحات الداخلية: الصورة خلفية كاملة وتدرّج أخضر من جهة النص
+ * (بداية السطر) يحفظ التباين في العربية والإنجليزية، والنقش الهندسي فوقهما بخفوت.
+ */
+.site-band--banner {
+  overflow: hidden;
+}
+.site-band-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+}
+.site-band-media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 38%;
+}
+.site-band--banner::before {
+  z-index: 1;
+  opacity: 0.05;
+}
+.site-band--banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+[dir='rtl'] .site-band--banner::after {
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--site-hero-deep) 92%, transparent) 0%,
+    color-mix(in srgb, var(--site-hero-deep) 72%, transparent) 45%,
+    color-mix(in srgb, var(--site-hero-deep) 30%, transparent) 75%,
+    color-mix(in srgb, var(--site-hero-deep) 18%, transparent) 100%
+  );
+}
+[dir='ltr'] .site-band--banner::after {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--site-hero-deep) 92%, transparent) 0%,
+    color-mix(in srgb, var(--site-hero-deep) 72%, transparent) 45%,
+    color-mix(in srgb, var(--site-hero-deep) 30%, transparent) 75%,
+    color-mix(in srgb, var(--site-hero-deep) 18%, transparent) 100%
+  );
+}
+.site-band-content {
+  position: relative;
+  z-index: 2;
+}
+@media (max-width: 47.99em) {
+  /* على الجوال التدرّج عمودي أقوى فلا تنافس الصورة العنوان */
+  .site-band--banner::after {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--site-hero-deep) 88%, transparent) 0%,
+      color-mix(in srgb, var(--site-hero-deep) 68%, transparent) 60%,
+      color-mix(in srgb, var(--site-hero-deep) 45%, transparent) 100%
+    );
+  }
+}
+
+/* شريط الثقة تحت بانر الاستشارة */
+.site-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-xl);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-trust li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
 /* صورة الخدمات/الاستشارة في بطاقة الدعوة: تملأ عمودها على سطح المكتب وشريطاً على الجوال */
 .site-cta-media {
   align-self: stretch;
@@ -701,6 +781,10 @@ p a[data-inherit='true'],
    حين يصل النص (CLS). التذييل على الجوال أطول من الشاشة فلا يكفي min-height على الإطار. */
 .site-page {
   min-block-size: calc(100dvh - 60px);
+}
+/* خلفية الصفحات العامة بمسحة خضراء فاتحة جداً بدل الأبيض الصرف، والبطاقات تبقى بسطحها */
+:root[data-mantine-color-scheme='light'] .site-page {
+  background: color-mix(in srgb, var(--mantine-color-teal-0) 45%, var(--mantine-color-white));
 }
 
 /* عنصر «النص الإرشادي» في خانة التاريخ والوقت (ليس ::placeholder): تباين كافٍ في الوضع الداكن */

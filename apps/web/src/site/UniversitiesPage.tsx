@@ -58,7 +58,11 @@ export const UniversitiesPage = ({ search }: { search: DirectorySearch }) => {
 
   return (
     <>
-      <PageHeader title={meta.title} description={meta.description} />
+      <PageHeader
+        title={meta.title}
+        description={meta.description}
+        banner="/images/section-universities.webp"
+      />
       <Container size="lg" py="xl">
         <Stack>
           <Group align="flex-end" grow preventGrowOverflow={false}>
