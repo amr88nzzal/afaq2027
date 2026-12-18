@@ -1604,6 +1604,16 @@ export const en: Messages = {
       ctaTitle: 'Ready for the first step?',
       ctaBody:
         'Book a free consultation with one of our counselors and get a clear plan for your studies.',
+      images: {
+        hero: 'Two Arab students holding an acceptance letter and suitcases by an Arabic archway overlooking landmarks in London, Sydney and Auckland',
+        destinations:
+          'Two students before a green map linked by a golden plane to study destinations in the UK, Australia and New Zealand',
+        universities:
+          'Arab students on a campus blending historic architecture with modern buildings',
+        articles:
+          'Two students reading and researching in a university library overlooking study destinations',
+        services: 'A counselor mapping out a study plan with two students at the Afaq office',
+      },
     },
     destination: {
       studyIn: 'Study in {{country}}',

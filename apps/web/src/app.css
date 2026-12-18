@@ -236,6 +236,127 @@ table:dir(rtl)
   color: var(--site-gold);
 }
 
+/*
+ * صورة البطل التسويقية خلفية كاملة: المشهد في جهة ومساحة خضراء هادئة للنص في الجهة الأخرى
+ * (يميناً في العربية، وتُعكس الصورة في الإنجليزية فتبقى المساحة جهة النص)، مع تدرّج أخضر
+ * من جهة النص يحفظ التباين مهما قصّت الشاشة الصورة.
+ */
+.site-hero {
+  overflow: hidden;
+}
+.site-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+}
+.site-hero-media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 30% center;
+}
+[dir='ltr'] .site-hero-media img {
+  transform: scaleX(-1);
+}
+.site-hero::before {
+  z-index: 1;
+  opacity: 0.07;
+}
+.site-hero::after {
+  z-index: 1;
+}
+[dir='rtl'] .site-hero::after {
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--site-hero-deep) 94%, transparent) 0%,
+    color-mix(in srgb, var(--site-hero-deep) 78%, transparent) 38%,
+    color-mix(in srgb, var(--site-hero-deep) 25%, transparent) 62%,
+    transparent 78%
+  );
+}
+[dir='ltr'] .site-hero::after {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--site-hero-deep) 94%, transparent) 0%,
+    color-mix(in srgb, var(--site-hero-deep) 78%, transparent) 38%,
+    color-mix(in srgb, var(--site-hero-deep) 25%, transparent) 62%,
+    transparent 78%
+  );
+}
+.site-hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* شريط صورة قسم في الرئيسية */
+.site-section-banner {
+  margin: 0 0 var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--mantine-shadow-sm);
+}
+.site-section-banner img {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(180px, 26vw, 300px);
+  object-fit: cover;
+  object-position: center 38%;
+}
+
+/* صورة الخدمات/الاستشارة في بطاقة الدعوة: تملأ عمودها على سطح المكتب وشريطاً على الجوال */
+.site-cta-media {
+  align-self: stretch;
+}
+.site-cta-media img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 280px;
+  object-fit: cover;
+  object-position: center 35%;
+}
+
+@media (max-width: 47.99em) {
+  /* على الجوال الصورة العمودية ظاهرة أسفل نص البطل (لا مخفية)، مقصوصة على المشهد السفلي */
+  .site-hero-media {
+    position: relative;
+    inset: auto;
+    z-index: 2;
+    margin: 0 1rem 1.5rem;
+    border-radius: var(--mantine-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--mantine-shadow-md);
+  }
+  .site-hero-media img {
+    block-size: 380px;
+    object-position: center 84%;
+  }
+  [dir='ltr'] .site-hero-media img {
+    transform: none;
+  }
+  .site-hero::after {
+    background: linear-gradient(to bottom, transparent 55%, var(--site-hero-deep) 100%);
+  }
+  /* الإحصاءات في ثلاثة أعمدة متساوية فلا ينفرد 1:1 بسطر */
+  .site-facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--mantine-spacing-sm);
+  }
+  .site-facts li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  .site-cta-media img {
+    min-block-size: 0;
+    block-size: 220px;
+  }
+}
+
 /* الأقسام المتناوبة بخلفية ورقية */
 .site-alt {
   background: var(--site-alt);
