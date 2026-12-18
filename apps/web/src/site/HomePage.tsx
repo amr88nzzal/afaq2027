@@ -24,7 +24,6 @@ import { useBlock, useCountries, usePosts, usePublicSite, useUniversities } from
 import { ArticleCard, BlockText, Section, UniversityCard } from './components';
 import { usePageMeta } from './head';
 import { useBrand, useLang, useLangParam } from './lang';
-import { HeroScene, MeetingScene } from './Scenes';
 
 const STEPS = ['consult', 'choose', 'apply', 'visa'] as const;
 
@@ -80,6 +79,13 @@ const Facts = () => {
   );
 };
 
+/** شريط صورة قسم في الرئيسية (صور تسويقية ثابتة بهوية آفاق) */
+const SectionBanner = ({ src, alt }: { src: string; alt: string }) => (
+  <figure className="site-section-banner">
+    <img src={src} alt={alt} loading="lazy" width={1600} height={900} />
+  </figure>
+);
+
 const Hero = () => {
   const { t } = useTranslation();
   const lang = useLang();
@@ -89,7 +95,7 @@ const Hero = () => {
   const body = hero ? loc(lang, hero.bodyAr, hero.bodyEn) : '';
   return (
     <Box component="section" aria-labelledby="hero-title" className="site-hero">
-      <Container size="lg" py={{ base: 40, sm: 80, xl: 104 }}>
+      <Container size="lg" className="site-hero-content" py={{ base: 40, sm: 80, xl: 104 }}>
         <Grid align="center" gap={{ base: 'xl', md: 56 }}>
           <Grid.Col span={{ base: 12, md: 6 }}>
             <Stack gap="lg">
@@ -130,16 +136,20 @@ const Hero = () => {
               <Facts />
             </Stack>
           </Grid.Col>
-          <Grid.Col span={{ base: 12, md: 6 }}>
-            {/* صورة حقيقية من فقرة البطل إن رُفعت، وإلا الرسم */}
-            {hero?.mediaId ? (
-              <img src={mediaUrl(hero.mediaId)} alt="" className="site-photo" />
-            ) : (
-              <HeroScene />
-            )}
-          </Grid.Col>
         </Grid>
       </Container>
+      {/* صورة البطل التسويقية: أفقية بسطح المكتب (المشهد يساراً ومساحة النص يميناً في RTL،
+          وتُعكس في LTR)، وعمودية ظاهرة أسفل النص على الجوال */}
+      <picture className="site-hero-media">
+        <source media="(min-width: 48em)" srcSet="/images/hero-desktop.webp" />
+        <img
+          src="/images/hero-mobile.webp"
+          alt={t('site.home.images.hero')}
+          width={1920}
+          height={1080}
+          fetchPriority="high"
+        />
+      </picture>
     </Box>
   );
 };
@@ -183,6 +193,10 @@ const Destinations = () => {
   const countries = useCountries();
   return (
     <Section title={t('site.home.destinations')} id="destinations">
+      <SectionBanner
+        src="/images/section-destinations.webp"
+        alt={t('site.home.images.destinations')}
+      />
       <SimpleGrid cols={{ base: 1, sm: 3 }}>
         {countries.isPending
           ? [1, 2, 3].map((i) => <Skeleton key={i} h={190} radius="md" />)
@@ -308,6 +322,10 @@ const Featured = () => {
         </Anchor>
       }
     >
+      <SectionBanner
+        src="/images/section-universities.webp"
+        alt={t('site.home.images.universities')}
+      />
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
         {unis.isPending
           ? [1, 2, 3].map((i) => <Skeleton key={i} h={280} radius="md" />)
@@ -336,6 +354,7 @@ const LatestArticles = () => {
         </Anchor>
       }
     >
+      <SectionBanner src="/images/section-articles.webp" alt={t('site.home.images.articles')} />
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
         {posts.data.data.map((p) => (
           <ArticleCard key={p.slug} post={p} />
@@ -381,12 +400,14 @@ const Cta = () => {
               </Group>
             </Stack>
           </Grid.Col>
-          <Grid.Col span={{ base: 12, md: 5 }} visibleFrom="md" p="lg">
-            {cta?.mediaId ? (
-              <img src={mediaUrl(cta.mediaId)} alt="" className="site-photo" loading="lazy" />
-            ) : (
-              <MeetingScene />
-            )}
+          <Grid.Col span={{ base: 12, md: 5 }} className="site-cta-media">
+            <img
+              src="/images/section-services.webp"
+              alt={t('site.home.images.services')}
+              loading="lazy"
+              width={1600}
+              height={900}
+            />
           </Grid.Col>
         </Grid>
       </Card>
