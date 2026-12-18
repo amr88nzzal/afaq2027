@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// مهلة findBy الافتراضية ثانية واحدة تنكسر تحت ضغط CPU عند تشغيل ملفات كثيرة بالتوازي
+// (CI بطيء/مشترك)، فتفشل اختبارات سليمة عند البحث عن عناصر تظهر بعد تحميل كسول.
+configure({ asyncUtilTimeout: 10000 });
 
 afterEach(() => cleanup());
 
