@@ -55,7 +55,14 @@ export default defineConfig({
       },
     },
   },
-  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], css: false },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    css: false,
+    // اختبارات الواجهة ثقيلة (Mantine + axe) وتتجاوز مهلة 5 ثوانٍ الافتراضية على CI بطيء
+    testTimeout: 30000,
+    hookTimeout: 20000,
+  },
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:3000', '/health': 'http://localhost:3000' },
