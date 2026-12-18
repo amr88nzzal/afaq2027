@@ -20,7 +20,11 @@ export const ArticlesPage = ({ page = 1 }: { page?: number }) => {
   const pages = Math.ceil((posts.data?.meta?.total ?? 0) / PAGE_SIZE);
   return (
     <>
-      <PageHeader title={meta.title} description={meta.description} />
+      <PageHeader
+        title={meta.title}
+        description={meta.description}
+        banner="/images/section-articles.webp"
+      />
       <Container size="lg" py="xl">
         {posts.isPending ? (
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>

@@ -208,7 +208,11 @@ export const ProgramsPage = ({ search }: { search: ProgramSearch }) => {
 
   return (
     <>
-      <PageHeader title={meta.title} description={meta.description} />
+      <PageHeader
+        title={meta.title}
+        description={meta.description}
+        banner="/images/section-universities.webp"
+      />
       <Container size="lg" py="xl">
         <Grid gap="xl">
           {wide && (

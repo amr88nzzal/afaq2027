@@ -29,10 +29,13 @@ export const PageHeader = ({
   description,
   crumbs = [],
   cover,
+  banner,
   children,
 }: {
   /** صورة حقيقية خلف العنوان (غلاف الجامعة) بطبقة داكنة تحفظ التباين */
   cover?: string | null;
+  /** صورة تسويقية زخرفية خلف العنوان (العنوان نفسه نصّي، فالنص البديل فارغ) */
+  banner?: string;
   title: string;
   description?: string | null;
   crumbs?: { label: string; link: ReactNode }[];
@@ -43,8 +46,8 @@ export const PageHeader = ({
   return (
     <Box
       component="header"
-      className="site-band"
-      py={{ base: 32, sm: cover ? 96 : 56 }}
+      className={banner ? 'site-band site-band--banner' : 'site-band'}
+      py={{ base: banner ? 40 : 32, sm: cover ? 96 : banner ? 72 : 56 }}
       style={
         cover
           ? {
@@ -55,7 +58,12 @@ export const PageHeader = ({
           : undefined
       }
     >
-      <Container size="lg">
+      {banner && (
+        <span className="site-band-media" aria-hidden="true">
+          <img src={banner} alt="" fetchPriority="high" />
+        </span>
+      )}
+      <Container size="lg" className="site-band-content">
         <Stack gap="xs">
           <Breadcrumbs component="nav" aria-label={t('site.breadcrumbs')} separator="›" fz="sm">
             <Anchor renderRoot={(p) => <Link {...p} to="/{-$lang}" params={lp} />} size="sm">
